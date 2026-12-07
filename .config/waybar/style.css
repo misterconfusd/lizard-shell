@@ -1,0 +1,227 @@
+/* Catppuccin Mocha Palette (Clean Matte) */
+@define-color base       rgba(30, 30, 46, 0.94);
+@define-color surface    #313244;
+@define-color surface-hi #45475a;
+@define-color border     rgba(203, 166, 247, 0.45);
+@define-color text       #cdd6f4;
+@define-color subtext    #a6adc8;
+@define-color dim        #6c7086;
+@define-color blue       #89b4fa;
+@define-color green      #a6e3a1;
+@define-color yellow     #f9e2af;
+@define-color mauve      #cba6f7;
+@define-color pink       #f5c2e7;
+@define-color teal       #94e2d5;
+@define-color red        #f38ba8;
+@define-color crust      #11111b;
+
+* {
+  font-family: "JetBrainsMono Nerd Font", "DejaVu Sans Mono";
+  font-size: 12px;
+  font-weight: bold;
+  border: none;
+  box-shadow: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+
+/* Crisp 20px rounded matte outer bar */
+window#waybar {
+  background: @base;
+  color: @text;
+  border-radius: 20px;
+  border: 2px solid @border;
+}
+
+.modules-left,
+.modules-center,
+.modules-right {
+  background: transparent;
+  border: none;
+  padding: 0 10px;
+}
+
+/* Matte 14px workspace container */
+#workspaces {
+  background: @surface;
+  border-radius: 14px;
+  margin: 6px 3px;
+  padding: 0 4px;
+}
+
+#workspaces button {
+  color: @subtext;
+  background: transparent;
+  font-size: 12px;
+  font-weight: bold;
+  padding: 2px 10px;
+  margin: 3px 2px;
+  border-radius: 11px;
+  min-width: 0;
+  transition: all 0.2s ease;
+}
+
+#workspaces button.active {
+  color: @crust;
+  background: linear-gradient(45deg, @mauve, @pink);
+  padding: 2px 14px;
+}
+
+#workspaces button.urgent {
+  color: @crust;
+  background: @red;
+}
+
+#workspaces button:hover {
+  color: @text;
+  background: @surface-hi;
+}
+
+/* Matte 14px icon-only taskbar (centered icons preserved) */
+#taskbar {
+  background: @surface;
+  border-radius: 14px;
+  margin: 6px 3px;
+  padding: 0 5px;
+}
+
+#taskbar.empty {
+  background: transparent;
+  padding: 0;
+  margin: 0;
+}
+
+#taskbar button {
+  background: transparent;
+  border-radius: 11px;
+  min-width: 0;
+  min-height: 0;
+  padding: 3px 7px;
+  margin: 3px 2px;
+  transition: all 0.2s ease;
+}
+
+#taskbar button label {
+  font-size: 0px;
+  padding: 0;
+  margin: 0;
+}
+
+#taskbar button image {
+  margin: 0;
+  padding: 0;
+}
+
+#taskbar button.active {
+  background: @surface-hi;
+}
+
+#taskbar button:hover {
+  background: rgba(203, 166, 247, 0.18);
+}
+
+/* Matte 14px status modules */
+#clock,
+#network,
+#pulseaudio,
+#cpu,
+#memory,
+#tray,
+#custom-menu {
+  background: @surface;
+  border-radius: 14px;
+  padding: 3px 13px;
+  margin: 6px 3px;
+  transition: background 0.2s ease;
+}
+
+#clock {
+  color: @text;
+  letter-spacing: 0.5px;
+}
+
+#clock:hover,
+#network:hover,
+#pulseaudio:hover,
+#cpu:hover,
+#memory:hover {
+  background: @surface-hi;
+}
+
+#network              { color: @teal; }
+#network.disconnected { color: @red; }
+#pulseaudio           { color: @yellow; }
+#pulseaudio.muted     { color: @dim; }
+#cpu                  { color: @green; }
+#memory               { color: @blue; }
+
+#custom-menu {
+  color: @mauve;
+  font-size: 14px;
+  padding: 3px 13px 3px 10px;
+}
+
+#custom-menu:hover {
+  color: @pink;
+  background: @surface-hi;
+}
+
+/* Clean matte tooltips */
+tooltip {
+  background: @base;
+  color: @text;
+  border-radius: 12px;
+  border: 2px solid @border;
+  padding: 6px 10px;
+}
+
+tooltip label {
+  color: @text;
+}
+
+/* Custom Catppuccin Mocha Tray Right-Click Menus & Submenus */
+#tray menu,
+window > menu,
+menu {
+  background-color: #1e1e2e;
+  color: @text;
+  border: 2px solid @border;
+  border-radius: 12px;
+  padding: 6px;
+}
+
+#tray menu menuitem,
+window > menu > menuitem,
+menuitem {
+  background-color: transparent;
+  color: @text;
+  border-radius: 8px;
+  padding: 6px 12px;
+  margin: 2px 0;
+  font-size: 12px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+#tray menu menuitem:hover,
+window > menu > menuitem:hover,
+menuitem:hover,
+menuitem:hover > box,
+menuitem:hover > label,
+menuitem:hover > arrow {
+  background-color: @mauve;
+  color: @crust;
+}
+
+#tray menu menuitem:disabled,
+menuitem:disabled,
+menuitem:disabled > label {
+  color: @dim;
+}
+
+#tray menu separator,
+menu separator {
+  background-color: @surface-hi;
+  min-height: 1px;
+  margin: 4px 8px;
+}

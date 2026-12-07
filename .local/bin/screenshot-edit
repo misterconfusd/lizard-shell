@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+TMP_SHOT="/tmp/niri-shot-$(date +%s).png"
+
+# Trigger Niri's native, unscaled region screenshot
+niri msg action screenshot --path "$TMP_SHOT"
+
+# Wait up to 30s for user to finish selecting the region, then open in Swappy
+for _ in {1..300}; do
+    if [ -s "$TMP_SHOT" ]; then
+        swappy -f "$TMP_SHOT"
+        rm -f "$TMP_SHOT"
+        exit 0
+    fi
+    sleep 0.1
+done

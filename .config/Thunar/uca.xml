@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<actions>
+  <action>
+    <icon />
+    <name>Open Folder As Root</name>
+    <submenu />
+    <unique-id>1795676216867320-1</unique-id>
+    <command>/usr/local/bin/thunar-root %f</command>
+    <description>Open the selected directory with root privileges</description>
+    <range>*</range>
+    <patterns>*</patterns>
+    <directories />
+  </action>
+  <action>
+    <icon>extract-archive</icon>
+    <name>Extract Here</name>
+    <submenu />
+    <unique-id>1733588000000000-1</unique-id>
+    <command>xarchiver -x . %f</command>
+    <description>Extract archive directly into current folder</description>
+    <range>*</range>
+    <patterns>*.zip;*.tar;*.tar.gz;*.tgz;*.tar.xz;*.txz;*.tar.bz2;*.tbz2;*.tar.zst;*.7z;*.rar;*.gz;*.xz;*.bz2</patterns>
+    <other-files />
+  </action>
+</actions>

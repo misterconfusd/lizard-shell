@@ -1,0 +1,48 @@
+window, scrolledwindow, viewport, flowbox, box {
+    background-color: #1E1E2E;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+}
+
+flowboxchild {
+    background-color: transparent;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    padding: 2px;
+    margin: 3px;
+}
+
+flowboxchild:hover {
+    border-color: #45475A;
+}
+
+flowboxchild:selected {
+    border-color: #CBA6F7;
+}
+
+image {
+    border-radius: 8px;
+}
+
+/* Keep controls compact if you ever press 'z' */
+button, combobox button, entry {
+    background-color: #181825;
+    background-image: none;
+    color: #CDD6F4;
+    border: 1px solid #313244;
+    border-radius: 6px;
+    padding: 2px 8px;
+    min-height: 22px;
+    font-size: 11px;
+}
+
+button:hover, combobox button:hover {
+    border-color: #CBA6F7;
+}
+
+scrollbar slider {
+    background-color: #313244;
+    border-radius: 3px;
+    min-width: 4px;
+}

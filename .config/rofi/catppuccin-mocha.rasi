@@ -1,0 +1,90 @@
+* {
+    /* Catppuccin Mocha Palette */
+    bg:          #1e1e2ee6;
+    bg-alt:      #313244d9;
+    fg:          #cdd6f4;
+    fg-muted:    #6c7086;
+    accent:      #cba6f7;
+    border-col:  #cba6f766;
+    urgent:      #f38ba8;
+    crust:       #11111b;
+
+    background-color: transparent;
+    text-color:       @fg;
+    font:             "JetBrainsMono Nerd Font 10";
+}
+
+window {
+    width:            480px;
+    background-color: @bg;
+    border:           2px;
+    border-color:     @border-col;
+    border-radius:    12px;
+    padding:          12px;
+}
+
+mainbox {
+    children: [ inputbar, listview ];
+    spacing:  10px;
+}
+
+inputbar {
+    children:         [ prompt, entry ];
+    background-color: @bg-alt;
+    border-radius:    8px;
+    padding:          10px 14px;
+    spacing:          8px;
+}
+
+prompt {
+    text-color: @accent;
+    font:       "JetBrainsMono Nerd Font Bold 10";
+}
+
+entry {
+    text-color:        @fg;
+    placeholder:       "Search...";
+    placeholder-color: @fg-muted;
+}
+
+listview {
+    lines:        8;
+    columns:      1;
+    fixed-height: false;
+    scrollbar:    false;
+    spacing:      5px;
+}
+
+element {
+    padding:       8px 12px;
+    border-radius: 8px;
+    spacing:       10px;
+    text-color:    @fg;
+}
+
+element normal.urgent,
+element alternate.urgent {
+    text-color: @urgent;
+}
+
+element selected normal,
+element selected active {
+    background-color: @accent;
+    text-color:       @crust;
+}
+
+element selected urgent {
+    background-color: @urgent;
+    text-color:       @crust;
+}
+
+element-icon {
+    size:             20px;
+    background-color: transparent;
+}
+
+element-text {
+    vertical-align: 0.5;
+    text-color:     inherit;
+}
+

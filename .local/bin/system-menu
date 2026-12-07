@@ -1,0 +1,13 @@
+#!/bin/sh
+CHOICE=$(printf "Throne VPN\nBluetooth\nAudio\nBrightness Up\nBrightness Down\nScreenshot\nReload Waybar\nLogout" | \
+  rofi -dmenu -i -p "System")
+case "$CHOICE" in
+  *"Throne VPN"*)   throne ;;
+  *"Bluetooth"*)    blueman-manager ;;
+  *"Audio"*)        pavucontrol ;;
+  *"Brightness Up"*)   brightnessctl set 10%+ ;;
+  *"Brightness Down"*) brightnessctl set 10%- ;;
+  *"Screenshot"*)   niri msg action screenshot ;;
+  *"Reload Waybar"*) pkill waybar; sleep 0.5; waybar -c ~/.config/waybar/config.jsonc -s ~/.config/waybar/style.css & ;;
+  *"Logout"*)       niri msg action quit ;;
+esac

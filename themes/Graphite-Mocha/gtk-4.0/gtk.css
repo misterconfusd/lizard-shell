@@ -1,0 +1,264 @@
+menu,
+.menu,
+.context-menu,
+popover,
+popover.background,
+tooltip,
+tooltip.background {
+    background-color: #181825;
+    background-image: none;
+    color: #CDD6F4;
+    border: 1px solid #45475A;
+}
+
+menu menuitem:hover,
+.menu menuitem:hover,
+.context-menu menuitem:hover,
+popover modelbutton:hover {
+    background-color: #313244;
+    color: #CBA6F7;
+}
+
+menu separator,
+.menu separator,
+popover separator {
+    background-color: #313244;
+}
+menu,
+.menu,
+.context-menu,
+popover,
+popover.background,
+tooltip,
+tooltip.background {
+    background-color: #181825;
+    background-image: none;
+    color: #CDD6F4;
+    border: 1px solid #45475A;
+}
+
+menu menuitem:hover,
+.menu menuitem:hover,
+.context-menu menuitem:hover,
+popover modelbutton:hover {
+    background-color: #313244;
+    color: #CBA6F7;
+}
+
+menu separator,
+.menu separator,
+popover separator {
+    background-color: #313244;
+}
+menu,
+.menu,
+.context-menu,
+popover,
+popover.background,
+tooltip,
+tooltip.background {
+    background-color: #181825;
+    background-image: none;
+    color: #CDD6F4;
+    border: 1px solid #45475A;
+}
+
+menu menuitem:hover,
+.menu menuitem:hover,
+.context-menu menuitem:hover,
+popover modelbutton:hover {
+    background-color: #313244;
+    color: #CBA6F7;
+}
+
+menu separator,
+.menu separator,
+popover separator {
+    background-color: #313244;
+}
+
+/* Dialogs, Confirmation Boxes & Action Bars */
+dialog,
+messagedialog,
+dialog.background,
+messagedialog.background,
+.dialog-vbox,
+.dialog-action-area,
+headerbar,
+actionbar {
+    background-color: #1E1E2E;
+    background-image: none;
+    color: #CDD6F4;
+}
+
+messagedialog .dialog-action-area button,
+dialog .dialog-action-area button {
+    background-color: #313244;
+    background-image: none;
+    color: #CDD6F4;
+    border: 1px solid #45475A;
+    border-radius: 6px;
+}
+
+messagedialog .dialog-action-area button:hover,
+dialog .dialog-action-area button:hover {
+    background-color: #45475A;
+    border-color: #CBA6F7;
+    color: #CBA6F7;
+}
+
+messagedialog .dialog-action-area button.destructive-action {
+    background-color: #F38BA8;
+    color: #11111B;
+    border-color: #F38BA8;
+}
+menu,
+.menu,
+.context-menu,
+popover,
+popover.background,
+tooltip,
+tooltip.background {
+    background-color: #181825;
+    background-image: none;
+    color: #CDD6F4;
+    border: 1px solid #45475A;
+}
+
+menu menuitem:hover,
+.menu menuitem:hover,
+.context-menu menuitem:hover,
+popover modelbutton:hover {
+    background-color: #313244;
+    color: #CBA6F7;
+}
+
+menu separator,
+.menu separator,
+popover separator {
+    background-color: #313244;
+}
+
+/* Dialogs, Confirmation Boxes & Action Bars */
+dialog,
+messagedialog,
+dialog.background,
+messagedialog.background,
+.dialog-vbox,
+.dialog-action-area,
+headerbar,
+actionbar {
+    background-color: #1E1E2E;
+    background-image: none;
+    color: #CDD6F4;
+}
+
+messagedialog .dialog-action-area button,
+dialog .dialog-action-area button {
+    background-color: #313244;
+    background-image: none;
+    color: #CDD6F4;
+    border: 1px solid #45475A;
+    border-radius: 6px;
+}
+
+messagedialog .dialog-action-area button:hover,
+dialog .dialog-action-area button:hover {
+    background-color: #45475A;
+    border-color: #CBA6F7;
+    color: #CBA6F7;
+}
+
+messagedialog .dialog-action-area button.destructive-action {
+    background-color: #F38BA8;
+    color: #11111B;
+    border-color: #F38BA8;
+}
+
+/* Dialog & Window CSD Titlebars */
+window.csd > headerbar.titlebar,
+messagedialog.csd > headerbar.titlebar,
+dialog.csd > headerbar.titlebar,
+.titlebar,
+headerbar.titlebar {
+    background-color: #181825;
+    background-image: none;
+    color: #CDD6F4;
+    border-bottom: 1px solid #313244;
+    box-shadow: none;
+}
+menu,
+.menu,
+.context-menu,
+popover,
+popover.background,
+tooltip,
+tooltip.background {
+    background-color: #181825;
+    background-image: none;
+    color: #CDD6F4;
+    border: 1px solid #45475A;
+}
+
+menu menuitem:hover,
+.menu menuitem:hover,
+.context-menu menuitem:hover,
+popover modelbutton:hover {
+    background-color: #313244;
+    color: #CBA6F7;
+}
+
+menu separator,
+.menu separator,
+popover separator {
+    background-color: #313244;
+}
+
+/* Dialogs, Confirmation Boxes & Action Bars */
+dialog,
+messagedialog,
+dialog.background,
+messagedialog.background,
+.dialog-vbox,
+.dialog-action-area,
+headerbar,
+actionbar {
+    background-color: #1E1E2E;
+    background-image: none;
+    color: #CDD6F4;
+}
+
+messagedialog .dialog-action-area button,
+dialog .dialog-action-area button {
+    background-color: #313244;
+    background-image: none;
+    color: #CDD6F4;
+    border: 1px solid #45475A;
+    border-radius: 6px;
+}
+
+messagedialog .dialog-action-area button:hover,
+dialog .dialog-action-area button:hover {
+    background-color: #45475A;
+    border-color: #CBA6F7;
+    color: #CBA6F7;
+}
+
+messagedialog .dialog-action-area button.destructive-action {
+    background-color: #F38BA8;
+    color: #11111B;
+    border-color: #F38BA8;
+}
+
+/* Dialog & Window CSD Titlebars */
+window.csd > headerbar.titlebar,
+messagedialog.csd > headerbar.titlebar,
+dialog.csd > headerbar.titlebar,
+.titlebar,
+headerbar.titlebar {
+    background-color: #181825;
+    background-image: none;
+    color: #CDD6F4;
+    border-bottom: 1px solid #313244;
+    box-shadow: none;
+}

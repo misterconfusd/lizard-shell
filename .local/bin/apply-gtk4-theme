@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+THEME="$1"
+SRC="$HOME/.local/share/themes/$THEME/gtk-4.0"
+DST="$HOME/.config/gtk-4.0"
+
+mkdir -p "$DST"
+rm -rf "$DST/assets" "$DST/gtk.css" "$DST/gtk-dark.css"
+[ -e "$SRC/assets" ] && ln -s "$SRC/assets" "$DST/assets"
+[ -f "$SRC/gtk.css" ] && ln -s "$SRC/gtk.css" "$DST/gtk.css"
+[ -f "$SRC/gtk-dark.css" ] && ln -s "$SRC/gtk-dark.css" "$DST/gtk-dark.css"

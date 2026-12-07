@@ -1,0 +1,8 @@
+configuration {
+    modi: "drun,run";
+    show-icons: false;
+    drun-display-format: "{name}";
+    disable-history: true;
+}
+
+@theme "~/.config/rofi/catppuccin-mocha.rasi"

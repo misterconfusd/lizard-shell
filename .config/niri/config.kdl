@@ -1,0 +1,182 @@
+prefer-no-csd
+
+hotkey-overlay {
+    skip-at-startup
+}
+
+input {
+    touchpad {
+        tap
+    }
+}
+
+gestures {
+    hot-corners {
+        off
+    }
+}
+
+environment {
+    GDK_BACKEND "wayland"
+    XDG_SESSION_TYPE "wayland"
+    GTK_CSD "0"
+    QT_QPA_PLATFORMTHEME "qt6ct"
+    XCURSOR_SIZE "24"
+}
+
+layout {
+    gaps 12
+    center-focused-column "on-overflow"
+    default-column-width { proportion 1.0; }
+    preset-column-widths {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+        proportion 1.0
+    }
+
+    focus-ring {
+        off
+    }
+
+    border {
+        on
+        width 2
+        // Subtle semi-transparent Catppuccin Mocha Mauve-to-Pink gradient (active & inactive)
+        active-gradient from="#cba6f766" to="#f5c2e766" angle=45 relative-to="workspace-view"
+        inactive-gradient from="#cba6f766" to="#f5c2e766" angle=45 relative-to="workspace-view"
+        urgent-color "#f38ba8"
+    }
+
+    shadow {
+        on
+        softness 24
+        spread 4
+        offset x=0 y=8
+        color "#11111b90"
+    }
+}
+
+overview {
+    // Catppuccin Mocha Crust backdrop behind zoomed-out workspaces
+    backdrop-color "#11111b"
+
+    workspace-shadow {
+        on
+        softness 40
+        spread 10
+        offset x=0 y=10
+        color "#00000090"
+    }
+}
+
+// Global styling: rounded corners + subtle transparency for general apps (active & inactive)
+window-rule {
+    geometry-corner-radius 12
+    clip-to-geometry true
+    opacity 1.0
+}
+
+// 100% solid (no transparency) for browsers, YouTube, video players, image viewers, and Waypaper
+window-rule {
+    match app-id="^(brave-browser|firefox|chromium|google-chrome|mpv|vlc|imv|swayimg|loupe|feh|gwenview|eog|waypaper)$"
+    opacity 1.0
+}
+
+// Catch browser Picture-in-Picture windows by title so floating YouTube videos stay 100% solid
+window-rule {
+    match title="(?i)picture-in-picture"
+    open-floating true
+    opacity 1.0
+}
+
+window-rule {
+    match app-id="waypaper"
+    open-floating true
+    default-column-width { fixed 620; }
+    default-window-height { fixed 480; }
+}
+
+window-rule {
+    match app-id="^waybar-popup$"
+    open-floating true
+    default-column-width { fixed 600; }
+    default-window-height { fixed 400; }
+}
+
+output "HDMI-A-1" {
+    mode "1600x900@60"
+    scale 0.8333
+}
+
+spawn-at-startup "xwayland-satellite"
+spawn-at-startup "dbus-update-activation-environment" "--all"
+spawn-at-startup "sh" "-c" "eval $(gnome-keyring-daemon --start --components=pkcs11,secrets,ssh)"
+spawn-at-startup "pipewire"
+spawn-at-startup "wireplumber"
+spawn-at-startup "pipewire-pulse"
+spawn-at-startup "mako"
+spawn-at-startup "$HOME/.local/bin/waypaper" "--restore"
+spawn-at-startup "xhost" "+si:localuser:root"
+spawn-at-startup "waybar" "-c" "$HOME/.config/waybar/config.jsonc" "-s" "$HOME/.config/waybar/style.css"
+
+binds {
+    Mod+Shift+Slash { show-hotkey-overlay; }
+    Mod+Return { spawn "foot"; }
+    Mod+D { spawn "rofi" "-show" "drun"; }
+    Mod+Period { spawn "rofimoji" "--selector" "rofi" "--clipboarder" "wl-copy" "--action" "copy"; }
+    Mod+B { spawn "brave"; }
+    Mod+Q { close-window; }
+    Print { spawn "$HOME/.local/bin/screenshot-edit"; }
+    Mod+U { spawn "$HOME/.local/bin/record.sh"; }
+
+    // Toggle Niri's themed Overview mode
+    Mod+Tab { toggle-overview; }
+
+    Mod+Left  { focus-column-left; }
+    Mod+Right { focus-column-right; }
+    Mod+Up    { focus-workspace-up; }
+    Mod+Down  { focus-workspace-down; }
+
+    Mod+Shift+Left  { move-column-left; }
+    Mod+Shift+Right { move-column-right; }
+    Mod+Shift+Up    { move-column-to-workspace-up; }
+    Mod+Shift+Down  { move-column-to-workspace-down; }
+
+    Mod+1 { focus-workspace 1; }
+    Mod+2 { focus-workspace 2; }
+    Mod+3 { focus-workspace 3; }
+    Mod+4 { focus-workspace 4; }
+    Mod+Shift+1 { move-column-to-workspace 1; }
+    Mod+Shift+2 { move-column-to-workspace 2; }
+    Mod+Shift+3 { move-column-to-workspace 3; }
+    Mod+Shift+4 { move-column-to-workspace 4; }
+
+    Mod+R { switch-preset-column-width; }
+    Mod+F { maximize-column; }
+    Mod+Shift+F { fullscreen-window; }
+
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "$HOME/.local/bin/osd-notify" "vol-up"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "$HOME/.local/bin/osd-notify" "vol-down"; }
+    XF86AudioMute allow-when-locked=true { spawn "$HOME/.local/bin/osd-notify" "vol-mute"; }
+
+    Mod+Shift+E { quit; }
+
+    Mod+W { spawn "$HOME/.local/bin/wallpaper-picker"; }
+
+    // Toggle floating (i3 style) & switch focus between floating/tiling
+    Mod+Shift+Space { toggle-window-floating; }
+    Mod+Space       { switch-focus-between-floating-and-tiling; }
+
+    // Resize windows with keyboard
+    Mod+Minus       { set-column-width "-5%"; }
+    Mod+Equal       { set-column-width "+5%"; }
+    Mod+Shift+Minus { set-window-height "-5%"; }
+    Mod+Shift+Equal { set-window-height "+5%"; }
+
+    Mod+Ctrl+Left   { set-column-width "-5%"; }
+    Mod+Ctrl+Right  { set-column-width "+5%"; }
+    Mod+Ctrl+Up     { set-window-height "-5%"; }
+    Mod+Ctrl+Down   { set-window-height "+5%"; }
+}
+

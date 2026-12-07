@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+WALL_DIR=$(grep -E "^folder\s*=" ~/.config/waypaper/config.ini | head -n1 | cut -d'=' -f2- | xargs)
+WALL_DIR="${WALL_DIR/#\~/$HOME}"
+CACHE_DIR="$HOME/.cache/wallpaper-thumbs"
+mkdir -p "$CACHE_DIR"
+
+if [ ! -d "$WALL_DIR" ]; then
+    notify-send "Wallpaper Picker" "Folder not found: $WALL_DIR" 2>/dev/null || echo "Folder not found: $WALL_DIR"
+    exit 1
+fi
+
+selected=$(python3 - "$WALL_DIR" "$CACHE_DIR" << 'PY' | rofi -dmenu -i -show-icons -p " " \
+    -theme-str '
+        configuration { show-icons: true; }
+        window {
+            width: 820px;
+            background-color: rgba(30, 30, 46, 0.94);
+            border: 2px;
+            border-color: rgba(203, 166, 247, 0.45);
+            border-radius: 20px;
+            padding: 20px;
+        }
+        mainbox {
+            background-color: transparent;
+            children: [ inputbar, listview ];
+            spacing: 18px;
+        }
+        inputbar {
+            background-color: #181825;
+            border: 1px;
+            border-color: #313244;
+            border-radius: 12px;
+            padding: 10px 16px;
+            children: [ prompt, entry ];
+        }
+        prompt {
+            text-color: #CBA6F7;
+            background-color: transparent;
+            margin: 0 10px 0 0;
+            font: "JetBrainsMono Nerd Font Bold 12";
+        }
+        entry {
+            text-color: #CDD6F4;
+            background-color: transparent;
+            font: "JetBrainsMono Nerd Font 11";
+            placeholder: "Search wallpapers...";
+            placeholder-color: #6C7086;
+        }
+        listview {
+            columns: 3;
+            lines: 2;
+            spacing: 20px;
+            background-color: transparent;
+            fixed-height: true;
+            scrollbar: false;
+        }
+        element, element normal.normal, element alternate.normal, element selected.normal {
+            orientation: vertical;
+            padding: 0px;
+            background-color: transparent;
+            border: 0px;
+        }
+        element-icon {
+            size: 240px;
+            horizontal-align: 0.5;
+            vertical-align: 0.5;
+            background-color: transparent;
+            opacity: 1.0;
+        }
+        element-icon selected {
+            opacity: 0.5;
+        }
+        element-text {
+            enabled: false;
+        }
+    '
+import sys, os, hashlib
+from PIL import Image, ImageOps, ImageDraw
+
+wall_dir, cache_dir = sys.argv[1], sys.argv[2]
+size = 240
+radius = 22
+exts = (".jpg", ".jpeg", ".png", ".webp", ".gif")
+
+mask = None
+
+for root, _, files in os.walk(wall_dir):
+    if os.path.relpath(root, wall_dir).count(os.sep) > 1:
+        continue
+    for f in sorted(files):
+        if f.lower().endswith(exts):
+            src = os.path.join(root, f)
+            rel = os.path.relpath(src, wall_dir)
+            h = hashlib.md5(f"{src}:{os.path.getmtime(src)}".encode()).hexdigest()
+            dst = os.path.join(cache_dir, f"{h}.png")
+            if not os.path.exists(dst):
+                try:
+                    if mask is None:
+                        mask = Image.new("L", (size, size), 0)
+                        ImageDraw.Draw(mask).rounded_rectangle((0, 0, size, size), radius=radius, fill=255)
+                    img = Image.open(src).convert("RGBA")
+                    img = ImageOps.fit(img, (size, size), method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
+                    img.putalpha(mask)
+                    img.save(dst, "PNG")
+                except Exception:
+                    continue
+            sys.stdout.buffer.write(f"{rel}\0icon\x1f{dst}\n".encode())
+PY
+)
+
+[ -n "$selected" ] && waypaper --wallpaper "$WALL_DIR/$selected"

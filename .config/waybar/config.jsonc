@@ -1,0 +1,88 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 43,
+  "margin-top": 12,
+  "margin-left": 12,
+  "margin-right": 12,
+  "fixed-center": true,
+  "spacing": 8,
+  "modules-left": ["niri/workspaces", "wlr/taskbar"],
+  "modules-center": ["clock"],
+  "modules-right": ["network", "pulseaudio", "cpu", "memory", "tray", "custom/menu"],
+
+  "niri/workspaces": {
+    "on-click": "switch",
+    "on-scroll-up": "focus-workspace-down",
+    "on-scroll-down": "focus-workspace-up"
+  },
+
+  "wlr/taskbar": {
+    "format": "{icon}",
+    "icon-size": 18,
+    "spacing": 4,
+    "tooltip-format": "{title}",
+    "on-click": "activate",
+    "on-click-middle": "close",
+    "ignore-list": [
+      "waypaper"
+    ]
+  },
+
+  "clock": {
+    "format": "{:%a %b %d   %H:%M}",
+    "tooltip-format": "<tt>{calendar}</tt>",
+    "interval": 30
+  },
+
+  "cpu": {
+    "format": "CPU {usage}%",
+    "interval": 3,
+    "tooltip": false
+  },
+
+  "memory": {
+    "format": "MEM {percentage}%",
+    "interval": 5,
+    "tooltip-format": "{used:0.1f} / {total:0.1f} GiB"
+  },
+
+"network": {
+  "interface": "wlan0", // Replace with your actual interface (e.g., wlp2s0, eth0, enp3s0)
+  "format-wifi": "{bandwidthUpBytes} UP  {bandwidthDownBytes} DN",
+  "format-ethernet": "{bandwidthUpBytes} UP  {bandwidthDownBytes} DN",
+  "format-disconnected": "OFFLINE",
+  "interval": 1,
+  "tooltip-format-wifi": "{essid}  {signalStrength}%"
+},
+
+  "pulseaudio": {
+    "format": "VOL {volume}%",
+    "format-muted": "MUTED",
+    "on-click": "pactl set-sink-mute @DEFAULT_SINK@ toggle",
+    "on-click-right": "pavucontrol",
+    "scroll-step": 5,
+    "tooltip": false
+  },
+
+  "tray": {
+    "icon-size": 14,
+    "spacing": 12,
+    "show-passive-items": false
+  },
+
+  "custom/menu": {
+    "format": "",
+    "tooltip": false,
+    "menu": "on-click",
+    "menu-file": "$HOME/.config/waybar/menu.xml",
+    "menu-actions": {
+      "files": "thunar",
+      "terminal": "foot",
+      "wallpaper": "$HOME/.local/bin/wallpaper-picker",
+      "qt6ct": "qt6ct",
+      "reboot": "loginctl reboot",
+      "poweroff": "loginctl poweroff"
+    }
+}
+}
