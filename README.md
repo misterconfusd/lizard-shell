@@ -2,6 +2,10 @@
 
 A minimal, matte **Catppuccin Mocha** desktop rice built on **Artix Linux (`dinit`)** with **Niri**, featuring unified GTK 2/3/4, libadwaita, and Qt5/Qt6 theming (`Graphite-Mocha`), native Wayland fractional scaling (`0.833333` on `1600x900`), and custom Rofi/Waybar scripts.
 
+## Screenshots
+
+![Desktop Preview](assets/desktop.png)
+
 ## Quick Install
 
 ```bash
