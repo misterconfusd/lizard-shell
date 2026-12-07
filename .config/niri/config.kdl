@@ -104,11 +104,6 @@ window-rule {
     default-window-height { fixed 400; }
 }
 
-output "HDMI-A-1" {
-    mode "1600x900@60"
-    scale 0.8333
-}
-
 spawn-at-startup "xwayland-satellite"
 spawn-at-startup "dbus-update-activation-environment" "--all"
 spawn-at-startup "sh" "-c" "eval $(gnome-keyring-daemon --start --components=pkcs11,secrets,ssh)"
