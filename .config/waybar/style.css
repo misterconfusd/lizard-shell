@@ -241,3 +241,38 @@ menu separator {
 #memory {
   margin: 6px 0;
 }
+
+/* Inset outermost left & right modules so they sit evenly inside the rounded bar border */
+.modules-left {
+  margin-left: 6px;
+}
+
+.modules-right {
+  margin-right: 6px;
+}
+
+/* Separate individual app icons inside wlr/taskbar & tray by 6px */
+#taskbar button {
+  margin: 6px 6px 6px 0;
+}
+#taskbar button:last-child {
+  margin-right: 0;
+}
+
+#tray > widget {
+  margin: 6px 6px 6px 0;
+}
+#tray > widget:last-child {
+  margin-right: 0;
+}
+
+/* Separate sliding workspace buttons inside group/ws-drawer by 6px */
+#workspaces button {
+  margin: 6px 6px 6px 0;
+}
+#workspaces button:first-child {
+  margin-left: 6px;
+}
+#workspaces button:last-child {
+  margin-right: 0;
+}
