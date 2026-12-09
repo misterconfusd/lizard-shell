@@ -11,12 +11,13 @@ fi
 
 selected=$(python3 - "$WALL_DIR" "$CACHE_DIR" << 'PY' | rofi -dmenu -i -show-icons -p " " \
     -theme-str '
+        @import "colors.rasi"
         configuration { show-icons: true; }
         window {
             width: 820px;
-            background-color: rgba(30, 30, 46, 0.94);
+            background-color: @bg;
             border: 2px;
-            border-color: rgba(203, 166, 247, 0.45);
+            border-color: @border-col;
             border-radius: 20px;
             padding: 20px;
         }
@@ -26,25 +27,25 @@ selected=$(python3 - "$WALL_DIR" "$CACHE_DIR" << 'PY' | rofi -dmenu -i -show-ico
             spacing: 18px;
         }
         inputbar {
-            background-color: #181825;
+            background-color: @bg-alt;
             border: 1px;
-            border-color: #313244;
+            border-color: @border-col;
             border-radius: 12px;
             padding: 10px 16px;
             children: [ prompt, entry ];
         }
         prompt {
-            text-color: #CBA6F7;
+            text-color: @accent;
             background-color: transparent;
             margin: 0 10px 0 0;
             font: "JetBrainsMono Nerd Font Bold 12";
         }
         entry {
-            text-color: #CDD6F4;
+            text-color: @fg;
             background-color: transparent;
             font: "JetBrainsMono Nerd Font 11";
             placeholder: "Search wallpapers...";
-            placeholder-color: #6C7086;
+            placeholder-color: @fg-muted;
         }
         listview {
             columns: 3;
@@ -108,4 +109,4 @@ for root, _, files in os.walk(wall_dir):
 PY
 )
 
-[ -n "$selected" ] && waypaper --wallpaper "$WALL_DIR/$selected"
+[ -n "$selected" ] && waypaper --wallpaper "$WALL_DIR/$selected" && matugen image -m dark --source-color-index 0 "$WALL_DIR/$selected" && echo "matugen image -m dark --source-color-index 0 \"$WALL_DIR/$selected\"" > ~/.config/matugen/last-theme.sh

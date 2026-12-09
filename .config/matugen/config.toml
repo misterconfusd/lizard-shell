@@ -1,0 +1,44 @@
+[config]
+reload_apps = true
+
+[templates.niri]
+input_path = '~/.config/matugen/templates/niri-colors.kdl'
+output_path = '~/.config/niri/colors.kdl'
+
+[templates.waybar]
+input_path = '~/.config/matugen/templates/waybar-colors.css'
+output_path = '~/.config/waybar/colors.css'
+post_hook = 'pkill -SIGUSR2 waybar || true'
+
+[templates.rofi]
+input_path = '~/.config/matugen/templates/rofi-colors.rasi'
+output_path = '~/.config/rofi/colors.rasi'
+
+[templates.mako]
+input_path = '~/.config/matugen/templates/mako'
+output_path = '~/.config/mako/config'
+post_hook = 'makoctl reload || true'
+
+[templates.foot]
+input_path = '~/.config/matugen/templates/foot.ini'
+output_path = '~/.config/foot/foot.ini'
+
+
+[templates.qt6ct]
+input_path = '~/.config/matugen/templates/qt6ct-colors.conf'
+output_path = '~/.config/qt6ct/style-colors.conf'
+
+[templates.graphite_gtk]
+input_path = '~/.config/matugen/templates/recolor-graphite.sh'
+output_path = '~/.cache/matugen/recolor-graphite.sh'
+post_hook = 'bash ~/.cache/matugen/recolor-graphite.sh'
+
+[templates.foot_live]
+input_path = '~/.config/matugen/templates/foot-live.sh'
+output_path = '~/.cache/matugen/foot-live.sh'
+post_hook = 'bash ~/.cache/matugen/foot-live.sh'
+
+[templates.btop]
+input_path = '~/.config/matugen/templates/btop.theme'
+output_path = '~/.config/btop/themes/matugen.theme'
+post_hook = 'pkill -SIGUSR2 btop 2>/dev/null || true'

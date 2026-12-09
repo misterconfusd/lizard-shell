@@ -1,0 +1,11 @@
+layout {
+    border {
+        active-gradient from="{{colors.primary.default.hex}}88" to="{{colors.tertiary.default.hex}}88" angle=45 relative-to="workspace-view"
+        inactive-gradient from="{{colors.surface_container_highest.default.hex}}66" to="{{colors.outline_variant.default.hex}}66" angle=45 relative-to="workspace-view"
+        urgent-color "{{colors.error.default.hex}}"
+    }
+}
+
+overview {
+    backdrop-color "{{colors.surface_container_lowest.default.hex}}"
+}

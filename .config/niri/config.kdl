@@ -1,3 +1,5 @@
+spawn-at-startup "bash" "-c" "[ -f ~/.config/matugen/last-theme.sh ] && bash ~/.config/matugen/last-theme.sh"
+
 prefer-no-csd
 
 hotkey-overlay {
@@ -164,6 +166,7 @@ binds {
     Mod+Shift+E { quit; }
 
     Mod+W { spawn "/home/confusd/.local/bin/wallpaper-picker"; }
+    Mod+C { spawn "/home/confusd/.local/bin/color-picker"; }
     
     Mod+Shift+B { spawn "pkill" "-SIGUSR1" "waybar"; }
 
@@ -183,3 +186,5 @@ binds {
     Mod+Ctrl+Down   { set-window-height "+5%"; }
 }
 
+
+include "colors.kdl"

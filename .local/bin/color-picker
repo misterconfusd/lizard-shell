@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+
+STATE_FILE="$HOME/.config/matugen/last-theme.sh"
+SWATCH_DIR="$HOME/.cache/color-swatches"
+mkdir -p "$SWATCH_DIR"
+
+CHOICE=$(python3 - "$SWATCH_DIR" << 'PY' | rofi -dmenu -i -show-icons -p " " -theme ~/.config/rofi/catppuccin-mocha.rasi
+import sys, os
+from PIL import Image, ImageDraw
+
+swatch_dir = sys.argv[1]
+
+items = [
+    ("Open Color Wheel...",      "#cba6f7", "wheel"),
+    ("Pick Color from Screen",   "#89b4fa", "picker"),
+    ("Custom Hex Input...",      "#f5c2e7", "hex"),
+    ("Mocha Mauve        #cba6f7", "#cba6f7", "swatch"),
+    ("Mocha Blue         #89b4fa", "#89b4fa", "swatch"),
+    ("Mocha Lavender     #b4befe", "#b4befe", "swatch"),
+    ("Mocha Pink         #f5c2e7", "#f5c2e7", "swatch"),
+    ("Mocha Red          #f38ba8", "#f38ba8", "swatch"),
+    ("Mocha Peach        #fab387", "#fab387", "swatch"),
+    ("Mocha Yellow       #f9e2af", "#f9e2af", "swatch"),
+    ("Mocha Green        #a6e3a1", "#a6e3a1", "swatch"),
+    ("Mocha Teal         #94e2d5", "#94e2d5", "swatch"),
+    ("Match Current Wallpaper",  "#a6adc8", "wall"),
+]
+
+size = 48
+for label, hex_col, kind in items:
+    icon_path = os.path.join(swatch_dir, f"{kind}_{hex_col.lstrip('#')}.png")
+    if not os.path.exists(icon_path):
+        img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(img)
+        if kind == "wheel":
+            # Draw a multi-color ring for the color wheel option
+            colors = ["#f38ba8", "#fab387", "#f9e2af", "#a6e3a1", "#89b4fa", "#cba6f7"]
+            for i, c in enumerate(colors):
+                draw.pieslice((4, 4, size-4, size-4), start=i*60, end=(i+1)*60, fill=c)
+            draw.ellipse((15, 15, size-15, size-15), fill=(30, 30, 46, 255))
+        elif kind == "picker":
+            draw.rounded_rectangle((6, 6, size-6, size-6), radius=12, outline=hex_col, width=4)
+            draw.ellipse((18, 18, size-18, size-18), fill=hex_col)
+        elif kind == "hex":
+            draw.rounded_rectangle((6, 6, size-6, size-6), radius=12, outline=hex_col, width=4)
+            draw.line((18, 14, 18, 34), fill=hex_col, width=3)
+            draw.line((30, 14, 30, 34), fill=hex_col, width=3)
+            draw.line((13, 20, 35, 20), fill=hex_col, width=3)
+            draw.line((13, 28, 35, 28), fill=hex_col, width=3)
+        elif kind == "wall":
+            draw.rounded_rectangle((6, 6, size-6, size-6), radius=12, outline=hex_col, width=4)
+            draw.polygon([(12, 34), (21, 22), (28, 30), (33, 25), (38, 34)], fill=hex_col)
+        else:
+            # Solid rounded color swatch with subtle border
+            draw.rounded_rectangle((6, 6, size-6, size-6), radius=12, fill=hex_col)
+        img.save(icon_path, "PNG")
+    sys.stdout.buffer.write(f"{label}\0icon\x1f{icon_path}\n".encode())
+PY
+)
+
+[ -z "$CHOICE" ] && exit 0
+
+if [[ "$CHOICE" == *"Open Color Wheel"* ]]; then
+    HEX=$(python3 - << 'PY'
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk, Gdk
+
+dialog = Gtk.ColorChooserDialog(title="Pick Theme Color")
+dialog.set_use_alpha(False)
+
+try:
+    with open("/home/confusd/.config/waybar/colors.css") as f:
+        for line in f:
+            if "@define-color blue" in line:
+                cur = line.strip().rstrip(";").split()[-1]
+                rgba = Gdk.RGBA()
+                if rgba.parse(cur):
+                    dialog.set_rgba(rgba)
+                break
+except Exception:
+    pass
+
+dialog.set_property("show-editor", True)
+res = dialog.run()
+if res == Gtk.ResponseType.OK:
+    c = dialog.get_rgba()
+    print(f"#{int(c.red*255):02x}{int(c.green*255):02x}{int(c.blue*255):02x}")
+dialog.destroy()
+PY
+)
+    [ -z "$HEX" ] && exit 0
+
+elif [[ "$CHOICE" == *"Custom Hex Input"* ]]; then
+    HEX=$(rofi -dmenu -p "Hex (#RRGGBB): " -theme ~/.config/rofi/catppuccin-mocha.rasi)
+    [ -z "$HEX" ] && exit 0
+    [[ "$HEX" != \#* ]] && HEX="#$HEX"
+
+elif [[ "$CHOICE" == *"Pick Color from Screen"* ]]; then
+    POS=$(slurp -p -b 00000000 -c 00000000) || exit 0
+    HEX=$(grim -g "$POS" -t png - | python3 -c '
+import sys, io
+from PIL import Image
+img = Image.open(io.BytesIO(sys.stdin.buffer.read())).convert("RGB")
+r, g, b = img.getpixel((0, 0))
+print(f"#{r:02x}{g:02x}{b:02x}")
+')
+
+elif [[ "$CHOICE" == *"Match Current Wallpaper"* ]]; then
+    WALL=$(grep -E "^wallpaper\s*=" ~/.config/waypaper/config.ini | head -n1 | cut -d'=' -f2- | xargs)
+    WALL="${WALL/#\~/$HOME}"
+    if [ -f "$WALL" ]; then
+        matugen image -m dark --source-color-index 0 "$WALL"
+        echo "matugen image -m dark --source-color-index 0 \"$WALL\"" > "$STATE_FILE"
+        notify-send "Theme Updated" "Matched current wallpaper"
+    fi
+    exit 0
+
+else
+    HEX=$(echo "$CHOICE" | grep -oE '#[0-9a-fA-F]{6}')
+fi
+
+if [[ "$HEX" =~ ^#[0-9a-fA-F]{6}$ ]]; then
+    matugen color hex -m dark "$HEX"
+    echo "matugen color hex -m dark \"$HEX\"" > "$STATE_FILE"
+    notify-send "Theme Color Updated" "Applied palette for $HEX"
+else
+    notify-send -u critical "Invalid Hex Color" "Please enter a valid 6-digit hex code (e.g. #cba6f7)"
+    exit 1
+fi
