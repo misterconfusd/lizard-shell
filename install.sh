@@ -33,7 +33,7 @@ sudo pacman -S --needed --noconfirm \
 echo "==> 2. Installing File Manager, Media, Screenshot & Recording Tools..."
 sudo pacman -S --needed --noconfirm \
     pcmanfm-qt thunar gvfs-mtp tumbler ffmpegthumbnailer xarchiver \
-    viewnior mpv grim slurp gcolor3-grim
+    viewnior mpv grim slurp
 
 echo "==> 3. Installing Audio, Brightness, Bluetooth & System Utilities..."
 sudo pacman -S --needed --noconfirm \
