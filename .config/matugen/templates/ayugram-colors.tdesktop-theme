@@ -1,0 +1,175 @@
+windowBg: {{colors.surface.default.hex}};
+windowFg: {{colors.on_surface.default.hex}};
+windowBgOver: {{colors.surface_container_high.default.hex}};
+windowBgRipple: {{colors.surface_container_highest.default.hex}};
+windowFgOver: {{colors.on_surface.default.hex}};
+windowSubTextFg: {{colors.on_surface_variant.default.hex}};
+windowSubTextFgOver: {{colors.on_surface.default.hex}};
+windowBoldFg: {{colors.on_surface.default.hex}};
+windowBoldFgOver: {{colors.on_surface.default.hex}};
+windowBgActive: {{colors.primary.default.hex}};
+windowFgActive: {{colors.on_primary.default.hex}};
+windowActiveTextFg: {{colors.primary.default.hex}};
+windowShadowFg: #00000000;
+windowShadowFgFallback: {{colors.surface_container_lowest.default.hex}};
+
+shadowFg: #00000028;
+slideFadeOutBg: #0000003c;
+slideFadeOutShadowFg: windowShadowFg;
+
+imageBg: #000000;
+imageBgTransparent: #ffffff;
+
+activeButtonBg: {{colors.primary.default.hex}};
+activeButtonBgOver: {{colors.primary.default.hex}};
+activeButtonBgRipple: {{colors.primary_container.default.hex}};
+activeButtonFg: {{colors.on_primary.default.hex}};
+activeButtonFgOver: {{colors.on_primary.default.hex}};
+activeButtonSecondaryFg: {{colors.on_primary.default.hex}};
+activeButtonSecondaryFgOver: {{colors.on_primary.default.hex}};
+activeLineFg: {{colors.primary.default.hex}};
+activeLineFgError: {{colors.error.default.hex}};
+
+lightButtonBg: windowBg;
+lightButtonBgOver: windowBgOver;
+lightButtonBgRipple: windowBgRipple;
+lightButtonFg: {{colors.primary.default.hex}};
+lightButtonFgOver: {{colors.primary.default.hex}};
+
+attentionButtonFg: {{colors.error.default.hex}};
+attentionButtonFgOver: {{colors.error.default.hex}};
+attentionButtonBgOver: {{colors.error_container.default.hex}};
+attentionButtonBgRipple: {{colors.error_container.default.hex}};
+
+outlineButtonBg: windowBg;
+outlineButtonBgOver: windowBgOver;
+outlineButtonBgRipple: windowBgRipple;
+outlineButtonOutlineFg: {{colors.primary.default.hex}};
+
+menuBg: {{colors.surface_container_low.default.hex}};
+menuBgOver: windowBgOver;
+menuBgRipple: windowBgRipple;
+menuIconFg: {{colors.on_surface_variant.default.hex}};
+menuIconFgOver: {{colors.primary.default.hex}};
+menuSubmenuArrowFg: {{colors.on_surface_variant.default.hex}};
+menuFgDisabled: {{colors.outline.default.hex}};
+menuSeparatorFg: {{colors.outline_variant.default.hex}};
+
+scrollBarBg: {{colors.outline.default.hex}}55;
+scrollBarBgOver: {{colors.primary.default.hex}}88;
+scrollBg: #00000000;
+scrollBgOver: {{colors.surface_container_low.default.hex}}44;
+
+inputBorderFg: {{colors.outline_variant.default.hex}};
+filterInputBorderFg: {{colors.primary.default.hex}};
+filterInputActiveBg: {{colors.surface_container_high.default.hex}};
+filterInputInactiveBg: {{colors.surface_container_low.default.hex}};
+
+titleBg: {{colors.surface_container_low.default.hex}};
+titleBgActive: titleBg;
+titleButtonBg: titleBg;
+titleButtonFg: {{colors.on_surface_variant.default.hex}};
+titleButtonBgOver: windowBgOver;
+titleButtonFgOver: {{colors.on_surface.default.hex}};
+titleButtonBgActive: titleButtonBg;
+titleButtonFgActive: titleButtonFg;
+titleButtonBgActiveOver: titleButtonBgOver;
+titleButtonFgActiveOver: titleButtonFgOver;
+titleButtonCloseBg: titleBg;
+titleButtonCloseFg: titleButtonFg;
+titleButtonCloseBgOver: {{colors.error.default.hex}};
+titleButtonCloseFgOver: {{colors.on_error.default.hex}};
+titleFg: {{colors.on_surface_variant.default.hex}};
+titleFgActive: {{colors.on_surface.default.hex}};
+
+trayCounterBg: {{colors.primary.default.hex}};
+trayCounterBgMute: {{colors.outline.default.hex}};
+trayCounterFg: {{colors.on_primary.default.hex}};
+
+dialogsBg: {{colors.surface_container_low.default.hex}};
+dialogsNameFg: {{colors.on_surface.default.hex}};
+dialogsChatIconFg: {{colors.primary.default.hex}};
+dialogsDateFg: {{colors.outline.default.hex}};
+dialogsTextFg: {{colors.on_surface_variant.default.hex}};
+dialogsTextFgService: {{colors.tertiary.default.hex}};
+dialogsDraftFg: {{colors.error.default.hex}};
+dialogsVerifiedIconBg: {{colors.primary.default.hex}};
+dialogsVerifiedIconFg: {{colors.on_primary.default.hex}};
+dialogsSendingIconFg: {{colors.outline.default.hex}};
+dialogsSentIconFg: {{colors.primary.default.hex}};
+dialogsUnreadBg: {{colors.primary.default.hex}};
+dialogsUnreadBgMuted: {{colors.outline.default.hex}};
+dialogsUnreadFg: {{colors.on_primary.default.hex}};
+
+dialogsBgOver: {{colors.surface_container_high.default.hex}};
+dialogsNameFgOver: dialogsNameFg;
+dialogsChatIconFgOver: dialogsChatIconFg;
+dialogsDateFgOver: dialogsDateFg;
+dialogsTextFgOver: {{colors.on_surface.default.hex}};
+dialogsTextFgServiceOver: dialogsTextFgService;
+dialogsDraftFgOver: dialogsDraftFg;
+dialogsVerifiedIconBgOver: dialogsVerifiedIconBg;
+dialogsVerifiedIconFgOver: dialogsVerifiedIconFg;
+dialogsSendingIconFgOver: dialogsSendingIconFg;
+dialogsSentIconFgOver: dialogsSentIconFg;
+dialogsUnreadBgOver: dialogsUnreadBg;
+dialogsUnreadBgMutedOver: dialogsUnreadBgMuted;
+dialogsUnreadFgOver: dialogsUnreadFg;
+
+dialogsBgActive: {{colors.primary_container.default.hex}};
+dialogsNameFgActive: {{colors.on_primary_container.default.hex}};
+dialogsChatIconFgActive: {{colors.on_primary_container.default.hex}};
+dialogsDateFgActive: {{colors.on_primary_container.default.hex}};
+dialogsTextFgActive: {{colors.on_primary_container.default.hex}};
+dialogsTextFgServiceActive: {{colors.on_primary_container.default.hex}};
+dialogsDraftFgActive: {{colors.error.default.hex}};
+dialogsVerifiedIconBgActive: {{colors.primary.default.hex}};
+dialogsVerifiedIconFgActive: {{colors.on_primary.default.hex}};
+dialogsSendingIconFgActive: {{colors.on_primary_container.default.hex}};
+dialogsSentIconFgActive: {{colors.on_primary_container.default.hex}};
+dialogsUnreadBgActive: {{colors.primary.default.hex}};
+dialogsUnreadBgMutedActive: {{colors.outline.default.hex}};
+dialogsUnreadFgActive: {{colors.on_primary.default.hex}};
+
+historyComposeAreaBg: {{colors.surface_container_low.default.hex}};
+historyComposeAreaFg: {{colors.on_surface.default.hex}};
+historyComposeAreaFgService: {{colors.on_surface_variant.default.hex}};
+historyComposeIconFg: {{colors.on_surface_variant.default.hex}};
+historyComposeIconFgOver: {{colors.primary.default.hex}};
+historySendIconFg: {{colors.primary.default.hex}};
+historySendIconFgOver: {{colors.primary.default.hex}};
+
+msgInBg: {{colors.surface_container.default.hex}};
+msgInBgSelected: {{colors.surface_container_highest.default.hex}};
+msgOutBg: {{colors.primary_container.default.hex}};
+msgOutBgSelected: {{colors.primary.default.hex}}44;
+msgSelectOverlay: {{colors.primary.default.hex}}33;
+msgStickerOverlay: {{colors.primary.default.hex}}44;
+msgInServiceFg: {{colors.primary.default.hex}};
+msgInServiceFgSelected: {{colors.primary.default.hex}};
+msgOutServiceFg: {{colors.on_primary_container.default.hex}};
+msgOutServiceFgSelected: {{colors.on_primary_container.default.hex}};
+msgInShadow: #00000000;
+msgInShadowSelected: #00000000;
+msgOutShadow: #00000000;
+msgOutShadowSelected: #00000000;
+msgInDateFg: {{colors.outline.default.hex}};
+msgInDateFgSelected: {{colors.on_surface_variant.default.hex}};
+msgOutDateFg: {{colors.on_primary_container.default.hex}}aa;
+msgOutDateFgSelected: {{colors.on_primary_container.default.hex}};
+msgServiceFg: {{colors.on_surface.default.hex}};
+msgServiceBg: {{colors.surface_container_high.default.hex}}cc;
+msgServiceBgSelected: {{colors.surface_container_highest.default.hex}}dd;
+msgInReplyBarColor: {{colors.primary.default.hex}};
+msgInReplyBarSelColor: {{colors.primary.default.hex}};
+msgOutReplyBarColor: {{colors.on_primary_container.default.hex}};
+msgOutReplyBarSelColor: {{colors.on_primary_container.default.hex}};
+
+historyTextInFg: {{colors.on_surface.default.hex}};
+historyTextInFgSelected: {{colors.on_surface.default.hex}};
+historyTextOutFg: {{colors.on_primary_container.default.hex}};
+historyTextOutFgSelected: {{colors.on_primary_container.default.hex}};
+historyLinkInFg: {{colors.primary.default.hex}};
+historyLinkInFgSelected: {{colors.primary.default.hex}};
+historyLinkOutFg: {{colors.on_primary_container.default.hex}};
+historyLinkOutFgSelected: {{colors.on_primary_container.default.hex}};

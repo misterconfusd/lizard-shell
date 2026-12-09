@@ -1,0 +1,175 @@
+windowBg: #111318;
+windowFg: #e1e2e9;
+windowBgOver: #282a2f;
+windowBgRipple: #33353a;
+windowFgOver: #e1e2e9;
+windowSubTextFg: #c4c6cf;
+windowSubTextFgOver: #e1e2e9;
+windowBoldFg: #e1e2e9;
+windowBoldFgOver: #e1e2e9;
+windowBgActive: #a8c8ff;
+windowFgActive: #06305f;
+windowActiveTextFg: #a8c8ff;
+windowShadowFg: #00000000;
+windowShadowFgFallback: #0c0e13;
+
+shadowFg: #00000028;
+slideFadeOutBg: #0000003c;
+slideFadeOutShadowFg: windowShadowFg;
+
+imageBg: #000000;
+imageBgTransparent: #ffffff;
+
+activeButtonBg: #a8c8ff;
+activeButtonBgOver: #a8c8ff;
+activeButtonBgRipple: #254777;
+activeButtonFg: #06305f;
+activeButtonFgOver: #06305f;
+activeButtonSecondaryFg: #06305f;
+activeButtonSecondaryFgOver: #06305f;
+activeLineFg: #a8c8ff;
+activeLineFgError: #ffb4ab;
+
+lightButtonBg: windowBg;
+lightButtonBgOver: windowBgOver;
+lightButtonBgRipple: windowBgRipple;
+lightButtonFg: #a8c8ff;
+lightButtonFgOver: #a8c8ff;
+
+attentionButtonFg: #ffb4ab;
+attentionButtonFgOver: #ffb4ab;
+attentionButtonBgOver: #93000a;
+attentionButtonBgRipple: #93000a;
+
+outlineButtonBg: windowBg;
+outlineButtonBgOver: windowBgOver;
+outlineButtonBgRipple: windowBgRipple;
+outlineButtonOutlineFg: #a8c8ff;
+
+menuBg: #191c20;
+menuBgOver: windowBgOver;
+menuBgRipple: windowBgRipple;
+menuIconFg: #c4c6cf;
+menuIconFgOver: #a8c8ff;
+menuSubmenuArrowFg: #c4c6cf;
+menuFgDisabled: #8e9099;
+menuSeparatorFg: #43474e;
+
+scrollBarBg: #8e909955;
+scrollBarBgOver: #a8c8ff88;
+scrollBg: #00000000;
+scrollBgOver: #191c2044;
+
+inputBorderFg: #43474e;
+filterInputBorderFg: #a8c8ff;
+filterInputActiveBg: #282a2f;
+filterInputInactiveBg: #191c20;
+
+titleBg: #191c20;
+titleBgActive: titleBg;
+titleButtonBg: titleBg;
+titleButtonFg: #c4c6cf;
+titleButtonBgOver: windowBgOver;
+titleButtonFgOver: #e1e2e9;
+titleButtonBgActive: titleButtonBg;
+titleButtonFgActive: titleButtonFg;
+titleButtonBgActiveOver: titleButtonBgOver;
+titleButtonFgActiveOver: titleButtonFgOver;
+titleButtonCloseBg: titleBg;
+titleButtonCloseFg: titleButtonFg;
+titleButtonCloseBgOver: #ffb4ab;
+titleButtonCloseFgOver: #690005;
+titleFg: #c4c6cf;
+titleFgActive: #e1e2e9;
+
+trayCounterBg: #a8c8ff;
+trayCounterBgMute: #8e9099;
+trayCounterFg: #06305f;
+
+dialogsBg: #191c20;
+dialogsNameFg: #e1e2e9;
+dialogsChatIconFg: #a8c8ff;
+dialogsDateFg: #8e9099;
+dialogsTextFg: #c4c6cf;
+dialogsTextFgService: #dbbce1;
+dialogsDraftFg: #ffb4ab;
+dialogsVerifiedIconBg: #a8c8ff;
+dialogsVerifiedIconFg: #06305f;
+dialogsSendingIconFg: #8e9099;
+dialogsSentIconFg: #a8c8ff;
+dialogsUnreadBg: #a8c8ff;
+dialogsUnreadBgMuted: #8e9099;
+dialogsUnreadFg: #06305f;
+
+dialogsBgOver: #282a2f;
+dialogsNameFgOver: dialogsNameFg;
+dialogsChatIconFgOver: dialogsChatIconFg;
+dialogsDateFgOver: dialogsDateFg;
+dialogsTextFgOver: #e1e2e9;
+dialogsTextFgServiceOver: dialogsTextFgService;
+dialogsDraftFgOver: dialogsDraftFg;
+dialogsVerifiedIconBgOver: dialogsVerifiedIconBg;
+dialogsVerifiedIconFgOver: dialogsVerifiedIconFg;
+dialogsSendingIconFgOver: dialogsSendingIconFg;
+dialogsSentIconFgOver: dialogsSentIconFg;
+dialogsUnreadBgOver: dialogsUnreadBg;
+dialogsUnreadBgMutedOver: dialogsUnreadBgMuted;
+dialogsUnreadFgOver: dialogsUnreadFg;
+
+dialogsBgActive: #254777;
+dialogsNameFgActive: #d5e3ff;
+dialogsChatIconFgActive: #d5e3ff;
+dialogsDateFgActive: #d5e3ff;
+dialogsTextFgActive: #d5e3ff;
+dialogsTextFgServiceActive: #d5e3ff;
+dialogsDraftFgActive: #ffb4ab;
+dialogsVerifiedIconBgActive: #a8c8ff;
+dialogsVerifiedIconFgActive: #06305f;
+dialogsSendingIconFgActive: #d5e3ff;
+dialogsSentIconFgActive: #d5e3ff;
+dialogsUnreadBgActive: #a8c8ff;
+dialogsUnreadBgMutedActive: #8e9099;
+dialogsUnreadFgActive: #06305f;
+
+historyComposeAreaBg: #191c20;
+historyComposeAreaFg: #e1e2e9;
+historyComposeAreaFgService: #c4c6cf;
+historyComposeIconFg: #c4c6cf;
+historyComposeIconFgOver: #a8c8ff;
+historySendIconFg: #a8c8ff;
+historySendIconFgOver: #a8c8ff;
+
+msgInBg: #1d2024;
+msgInBgSelected: #33353a;
+msgOutBg: #254777;
+msgOutBgSelected: #a8c8ff44;
+msgSelectOverlay: #a8c8ff33;
+msgStickerOverlay: #a8c8ff44;
+msgInServiceFg: #a8c8ff;
+msgInServiceFgSelected: #a8c8ff;
+msgOutServiceFg: #d5e3ff;
+msgOutServiceFgSelected: #d5e3ff;
+msgInShadow: #00000000;
+msgInShadowSelected: #00000000;
+msgOutShadow: #00000000;
+msgOutShadowSelected: #00000000;
+msgInDateFg: #8e9099;
+msgInDateFgSelected: #c4c6cf;
+msgOutDateFg: #d5e3ffaa;
+msgOutDateFgSelected: #d5e3ff;
+msgServiceFg: #e1e2e9;
+msgServiceBg: #282a2fcc;
+msgServiceBgSelected: #33353add;
+msgInReplyBarColor: #a8c8ff;
+msgInReplyBarSelColor: #a8c8ff;
+msgOutReplyBarColor: #d5e3ff;
+msgOutReplyBarSelColor: #d5e3ff;
+
+historyTextInFg: #e1e2e9;
+historyTextInFgSelected: #e1e2e9;
+historyTextOutFg: #d5e3ff;
+historyTextOutFgSelected: #d5e3ff;
+historyLinkInFg: #a8c8ff;
+historyLinkInFgSelected: #a8c8ff;
+historyLinkOutFg: #d5e3ff;
+historyLinkOutFgSelected: #d5e3ff;

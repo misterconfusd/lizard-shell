@@ -46,3 +46,12 @@ post_hook = 'pkill -SIGUSR2 btop 2>/dev/null || true'
 [templates.brave]
 input_path = '~/.config/matugen/templates/brave-manifest.json'
 output_path = '~/.config/matugen/brave-theme/manifest.json'
+
+[templates.ayugram]
+input_path = '~/.config/matugen/templates/ayugram-colors.tdesktop-theme'
+output_path = '~/.config/matugen/ayugram/colors.tdesktop-theme'
+
+[templates.zapfast]
+input_path = '~/.config/matugen/templates/zapfast-theme.json'
+output_path = '~/.config/zapfast/themes/Matugen Dynamic.json'
+post_hook = 'python3 ~/.config/matugen/templates/update-zapfast.py'
