@@ -41,6 +41,7 @@ sed -i \
     -e 's/^translucent_windows=.*/translucent_windows=false/' \
     -e 's/^popup_blurring=.*/popup_blurring=false/' \
     -e 's/^opaque=.*/opaque=true/' \
+    -e "s/^icons_in_menus=.*/icons_in_menus=false/" \
     -e "s/^layout_margin=.*/layout_margin=12/" \
     -e "s/^layout_spacing=.*/layout_spacing=8/" \
     "$DST/MatugenDynamic.kvconfig"

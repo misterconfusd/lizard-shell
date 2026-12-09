@@ -3,3 +3,160 @@ QStatusBar QLabel {
     padding-left: 12px;
     padding-bottom: 4px;
 }
+
+/* Fix embedded QLineEdit filter boxes inside table headers (Throne VPN / NekoBox) */
+QHeaderView QLineEdit {
+    padding: 1px 4px;
+    margin: 0px;
+    min-height: 0px;
+    max-height: 20px;
+    border-radius: 4px;
+}
+
+QHeaderView::section {
+    padding-top: 2px;
+    padding-bottom: 2px;
+}
+
+/* Clean Waybar-style Text-Only QMenu (Aligned Columns & No Clipping) */
+QMenu {
+    icon-size: 0px;
+    background-color: {{colors.surface_container_lowest.default.hex}};
+    color: {{colors.on_surface.default.hex}};
+    border: 2px solid {{colors.primary.default.hex}};
+    border-radius: 10px;
+    padding: 6px;
+}
+
+QMenu::item {
+    background-color: transparent;
+    color: {{colors.on_surface.default.hex}};
+    padding: 6px 26px 6px 12px;
+    margin: 2px 0px;
+    border-radius: 6px;
+}
+
+QMenu::icon {
+    width: 0px;
+    height: 0px;
+}
+
+QMenu::indicator {
+    width: 0px;
+    height: 0px;
+}
+
+QMenu::item:selected {
+    background-color: {{colors.surface_container_high.default.hex}};
+    color: {{colors.primary.default.hex}};
+}
+
+QMenu::item:disabled {
+    background-color: transparent;
+    color: {{colors.outline.default.hex}};
+}
+
+QMenu::separator {
+    height: 1px;
+    background: {{colors.outline_variant.default.hex}};
+    margin: 4px 8px;
+}
+
+/* Properties Dialog, Tabs & Button Spacing */
+QDialog {
+    background-color: {{colors.surface_container_lowest.default.hex}};
+    color: {{colors.on_surface.default.hex}};
+}
+
+QDialog > QTabWidget {
+    margin: 12px 12px 6px 12px;
+}
+
+QTabWidget::pane {
+    background-color: {{colors.surface_container_low.default.hex}};
+    border: 1px solid {{colors.outline_variant.default.hex}};
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 6px;
+}
+
+QTabBar::tab {
+    background-color: {{colors.surface_container.default.hex}};
+    color: {{colors.on_surface_variant.default.hex}};
+    padding: 6px 14px;
+    margin-right: 6px;
+    border-radius: 8px;
+}
+
+QTabBar::tab:selected {
+    background-color: {{colors.primary.default.hex}};
+    color: {{colors.on_primary.default.hex}};
+}
+
+QDialogButtonBox {
+    margin: 6px 12px 12px 12px;
+}
+
+QDialogButtonBox QPushButton {
+    background-color: {{colors.surface_container.default.hex}};
+    color: {{colors.on_surface.default.hex}};
+    border: 1px solid {{colors.outline_variant.default.hex}};
+    padding: 6px 18px;
+    margin-left: 8px;
+    border-radius: 8px;
+}
+
+QDialogButtonBox QPushButton:hover {
+    background-color: {{colors.surface_container_high.default.hex}};
+    border: 1px solid {{colors.primary.default.hex}};
+    color: {{colors.primary.default.hex}};
+}
+
+/* Selected Desktop Icon Label */
+Fm--DesktopWindow QListView::item:selected {
+    background-color: {{colors.primary.default.hex}};
+    color: {{colors.on_primary.default.hex}};
+    border-radius: 6px;
+}
+
+/* Clean Matte QToolTip matching Waybar */
+QToolTip {
+    background-color: {{colors.surface_container_lowest.default.hex}};
+    color: {{colors.on_surface.default.hex}};
+    border: 2px solid {{colors.primary.default.hex}};
+    border-radius: 10px;
+    padding: 8px 12px;
+}
+
+/* Theme QTreeView / QListView selections inside dialogs (Open With, Preferences, etc.) */
+QDialog QTreeView, QDialog QListView {
+    background-color: {{colors.surface_container_low.default.hex}};
+    color: {{colors.on_surface.default.hex}};
+    border: 1px solid {{colors.outline_variant.default.hex}};
+    border-radius: 8px;
+    padding: 4px;
+    outline: 0px;
+}
+
+QDialog QTreeView::item, QDialog QListView::item {
+    padding: 4px 8px;
+    border-radius: 6px;
+}
+
+QDialog QTreeView::item:selected, QDialog QListView::item:selected {
+    background-color: {{colors.primary.default.hex}};
+    color: {{colors.on_primary.default.hex}};
+}
+
+QDialog > QVBoxLayout, QDialog > QGridLayout {
+    margin: 12px;
+}
+
+/* Keep pcmanfm-qt desktop canvas transparent so swaybg wallpaper shows behind icons */
+PCManFM--DesktopWindow,
+Fm--DesktopWindow,
+Fm--DesktopWindow > QWidget,
+Fm--DesktopWindow QListView {
+    background-color: transparent;
+    border: none;
+}

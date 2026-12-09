@@ -53,7 +53,17 @@ menu menuitem:hover, .menu menuitem:hover, .context-menu menuitem:hover, popover
 menu separator, .menu separator, popover separator {
     background-color: {{colors.surface_container_high.default.hex}};
 }
+NemoDesktopWindow,
+NemoDesktopWindow > *,
+.nemo-desktop.nemo-window,
+.nemo-desktop.nemo-window > widget,
+.nemo-desktop .view,
+.nemo-desktop GtkLayout {
+    background-color: transparent;
+    background-image: none;
+}
 '
+
 echo "$MATTE_OVERRIDES" >> "$DST/gtk-3.0/gtk.css"
 echo "$MATTE_OVERRIDES" >> "$DST/gtk-4.0/gtk.css"
 
@@ -73,3 +83,4 @@ sed -i "s/^gtk-theme-name=.*/gtk-theme-name=$NEXT/" ~/.config/gtk-3.0/settings.i
 # Trigger live GTK3/GTK4 repaint across all open windows!
 gsettings set org.gnome.desktop.interface gtk-theme "$NEXT"
 rm -rf "$HOME/.themes/$OLD"
+
