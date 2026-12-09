@@ -43,8 +43,8 @@ sudo pacman -S --needed --noconfirm \
 
 echo "==> 4. Installing GTK, Qt & Icon Theme Engines..."
 sudo pacman -S --needed --noconfirm \
-    gtk-engine-murrine gnome-themes-extra nwg-look \
-    qt5ct qt6ct qt6gtk2 qt5-styleplugins kvantum
+    gnome-themes-extra nwg-look \
+    qt5ct qt6ct kvantum
 
 echo "==> 5. Installing Fonts (JetBrainsMono, GoogleSansCode, DejaVu, Noto)..."
 sudo pacman -S --needed --noconfirm \
