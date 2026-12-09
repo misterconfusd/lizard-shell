@@ -42,3 +42,7 @@ post_hook = 'bash ~/.cache/matugen/foot-live.sh'
 input_path = '~/.config/matugen/templates/btop.theme'
 output_path = '~/.config/btop/themes/matugen.theme'
 post_hook = 'pkill -SIGUSR2 btop 2>/dev/null || true'
+
+[templates.brave]
+input_path = '~/.config/matugen/templates/brave-manifest.json'
+output_path = '~/.config/matugen/brave-theme/manifest.json'
