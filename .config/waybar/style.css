@@ -95,7 +95,7 @@ window#waybar {
 }
 
 #taskbar button:hover {
-  background: rgba(203, 166, 247, 0.22);
+  background: @border;
 }
 
 /* Status modules */
@@ -184,7 +184,7 @@ tooltip label {
 #tray menu,
 window > menu,
 menu {
-  background-color: #1e1e2e;
+  background-color: @base;
   color: @text;
   border: 2px solid @border;
   border-radius: 8px;
