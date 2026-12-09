@@ -112,7 +112,7 @@ PY
 if [ -n "$selected" ]; then
     FULL_WALL="$WALL_DIR/$selected"
     sed -i "s|^wallpaper =.*|wallpaper = $FULL_WALL|" ~/.config/waypaper/config.ini
-    QT_QPA_PLATFORMTHEME=qt6ct pcmanfm-qt --set-wallpaper="$FULL_WALL" --wallpaper-mode=zoom
+    QT_QPA_PLATFORMTHEME=qt6ct pcmanfm-qt --set-wallpaper="$FULL_WALL" --wallpaper-mode=zoom --profile=default
     matugen image -m dark --source-color-index 0 "$FULL_WALL"
     echo "matugen image -m dark --source-color-index 0 \"$FULL_WALL\"" > ~/.config/matugen/last-theme.sh
 fi
