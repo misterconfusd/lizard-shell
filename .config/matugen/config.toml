@@ -50,6 +50,7 @@ output_path = '~/.config/matugen/brave-theme/manifest.json'
 [templates.ayugram]
 input_path = '~/.config/matugen/templates/ayugram-colors.tdesktop-theme'
 output_path = '~/.config/matugen/ayugram/colors.tdesktop-theme'
+post_hook = 'python3 ~/.config/matugen/templates/build-ayugram-zip.py'
 
 [templates.zapfast]
 input_path = '~/.config/matugen/templates/zapfast-theme.json'

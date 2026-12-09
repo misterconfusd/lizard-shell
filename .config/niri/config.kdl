@@ -1,4 +1,3 @@
-spawn-at-startup "bash" "-c" "[ -f ~/.config/matugen/last-theme.sh ] && bash ~/.config/matugen/last-theme.sh"
 
 prefer-no-csd
 
@@ -119,7 +118,6 @@ spawn-at-startup "pipewire"
 spawn-at-startup "wireplumber"
 spawn-at-startup "pipewire-pulse"
 spawn-at-startup "mako"
-spawn-at-startup "/home/confusd/.local/bin/waypaper" "--restore"
 spawn-at-startup "xhost" "+si:localuser:root"
 spawn-at-startup "waybar" "-c" "/home/confusd/.config/waybar/config.jsonc" "-s" "/home/confusd/.config/waybar/style.css"
 
@@ -190,7 +188,7 @@ binds {
 include "colors.kdl"
 
 // Desktop icons layer (pcmanfm-qt)
-spawn-at-startup "bash" "-c" "sleep 1.5 && QT_QPA_PLATFORMTHEME=qt6ct pcmanfm-qt --desktop --profile=default"
+spawn-at-startup "env" "QT_QPA_PLATFORMTHEME=qt6ct" "pcmanfm-qt" "--desktop" "--profile=default"
 
 window-rule {
     match app-id="^pcmanfm-qt$"
