@@ -110,13 +110,11 @@ find ~/.config ~/.local/bin -type f -exec sed -i "s|\$HOME|$HOME|g; s|/home/conf
 
 echo "==> 9. Adapting configs for $INIT_SYS..."
 if [ "$INIT_SYS" = "systemd" ]; then
-    sed -i '/spawn-at-startup "pipewire"/d' ~/.config/niri/config.kdl
-    sed -i '/spawn-at-startup "wireplumber"/d' ~/.config/niri/config.kdl
-    sed -i '/spawn-at-startup "pipewire-pulse"/d' ~/.config/niri/config.kdl
+    sed -i '/spawn-at-startup "pipewire"/d; /spawn-at-startup "wireplumber"/d; /spawn-at-startup "pipewire-pulse"/d' ~/.config/niri/config.kdl 2>/dev/null || true
     systemctl --user enable --now pipewire pipewire-pulse wireplumber 2>/dev/null || true
-    find ~/.config ~/.local/bin -type f -exec sed -i 's/loginctl reboot/systemctl reboot/g; s/loginctl poweroff/systemctl poweroff/g' {} + 2>/dev/null
+    find ~/.config ~/.local/bin -type f -exec sed -i 's/loginctl reboot/systemctl reboot/g; s/loginctl poweroff/systemctl poweroff/g' {} + 2>/dev/null || true
 else
-    find ~/.config ~/.local/bin -type f -exec sed -i 's/systemctl reboot/loginctl reboot/g; s/systemctl poweroff/loginctl poweroff/g' {} + 2>/dev/null
+    find ~/.config ~/.local/bin -type f -exec sed -i 's/systemctl reboot/loginctl reboot/g; s/systemctl poweroff/loginctl poweroff/g' {} + 2>/dev/null || true
 fi
 
 echo "==> 10. Initializing Dynamic Matugen Theme & Root Symlinks..."
