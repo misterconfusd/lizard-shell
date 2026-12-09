@@ -74,7 +74,7 @@ done
 
 echo "==> 8. Installing Custom Scripts, Themes, Icons & QSS..."
 cp -r "$REPO_DIR/.local/bin/"* ~/.local/bin/
-chmod +x ~/.local/bin/*
+find ~/.local/bin -maxdepth 1 -type f -exec chmod +x {} +
 
 if [ -d "$REPO_DIR/themes/Graphite-Mocha" ]; then
     cp -r "$REPO_DIR/themes/Graphite-Mocha" ~/.themes/
