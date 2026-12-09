@@ -1,3 +1,6 @@
 *.bak
 *.tmp
 .DS_Store
+
+.local/bin/streamtube
+.local/bin/pdfcraft*
