@@ -1,11 +1,11 @@
 * {
-    bg:          #100d12f2;
-    bg-alt:      #2c292fe6;
-    fg:          #e8e0e8;
-    fg-muted:    #ccc4cf;
-    accent:      #d9bafa;
-    accent-alt:  #f2b7c0;
-    border-col:  #d9bafa80;
+    bg:          #0d0e13f2;
+    bg-alt:      #29292fe6;
+    fg:          #e4e1e9;
+    fg-muted:    #c7c5d0;
+    accent:      #bbc3ff;
+    accent-alt:  #e6bad7;
+    border-col:  #bbc3ff80;
     urgent:      #ffb4ab;
-    crust:       #3d2459;
+    crust:       #232c61;
 }
