@@ -2,6 +2,10 @@
 
 A minimal, matte **Catppuccin Mocha** desktop rice built for **Arch Linux (`systemd`)** and **Artix Linux (`dinit`, `runit`, `openrc`, `s6`)** with **Niri**, featuring unified GTK 2/3/4, libadwaita, and Qt5/Qt6 theming (`Graphite-Mocha`), native Wayland fractional scaling (`0.833333` on `1600x900`), and custom Rofi/Waybar scripts.
 
+I made/tested this rice in artix dinit system. so i can't tell you for sure that this will work well on other systems. also u can do this rice in ubuntu etc too if you have enough experience in tweaking these configs. ram usage may vary depending on which services you use. for me it's under 500mb at idle. if you encountered an error, plz let me know. 
+
+**INSTALL AT YOUR OWN RISK**. thanks
+
 ## Screenshots
 
 ![Desktop Preview](assets/desktop.png)
@@ -19,7 +23,7 @@ cd niri-mocha-dotfiles
 | Category | Software / Theme |
 | :--- | :--- |
 | **OS & Init** | Artix Linux (`dinit` + `elogind`) |
-| **Compositor** | [Niri](https://github.com) (`xwayland-satellite`, `xorg-xhost`) |
+| **Compositor** | [Niri] (`xwayland-satellite`, `xorg-xhost`) |
 | **Status Bar** | Waybar (Matte pill layout + native GTK popup menu) |
 | **App & Emoji Launcher** | Rofi (`rofi` + `rofimoji`) |
 | **Wallpaper Picker** | Custom Rofi + Python (`Pillow`) 1:1 rounded thumbnail picker + `waypaper` / `swaybg` |
