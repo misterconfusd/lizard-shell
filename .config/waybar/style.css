@@ -14,6 +14,7 @@
 
 /* Crisp rounded matte outer bar */
 window#waybar {
+  padding: 0 6px;
   background: @base;
   color: @text;
   border-radius: 14px;
@@ -29,24 +30,24 @@ window#waybar {
 }
 
 #custom-active-ws {
-  color: #fff;
-  background: #0404045d;
+  color: @blue;
+  background: @surface;
   font-size: 10px;
   padding: 3px 14px 3px 10px;
-  margin: 6px 4px 6px 8px;
+  margin: 6px 0;
   border-radius: 8px;
 }
 
 /* Expanded workspace list inside the hover drawer */
 #workspaces {
-  background: transparent;
+  background-color: transparent;
   margin: 0;
   padding: 0 2px;
 }
 
 #workspaces button {
   color: @subtext;
-  background: @crust;
+  background-color: @surface;
   font-size: 13px;
   padding: 2px 12px 2px 9px;
   margin: 7px 3px;
@@ -55,8 +56,8 @@ window#waybar {
 }
 
 #workspaces button.active {
-  color: @mauve;
-  background: @surface-hi;
+  color: @crust;
+  background-color: @blue;
 }
 
 #workspaces button.urgent {
@@ -75,7 +76,7 @@ window#waybar {
   min-width: 0;
   min-height: 0;
   padding: 1px;
-  margin: 6px 6px;
+  margin: 6px 0;
 }
 
 #taskbar button label {
@@ -108,13 +109,13 @@ window#waybar {
   background: @surface;
   border-radius: 8px;
   padding: 3px 13px;
-  margin: 6px 3px;
+  margin: 6px 0;
 }
 
 /* 1. Outer tray container */
 #tray {
   background: transparent;
-  margin: 6px 2px 6px 6px;
+  margin: 6px 0;
   padding: 0;
 }
 
@@ -159,7 +160,7 @@ window#waybar {
   color: @mauve;
   font-size: 14px;
   padding: 3px 13px 3px 10px;
-  margin: 6px 8px;
+  margin: 6px 0;
 }
 
 #custom-menu:hover {
@@ -223,4 +224,20 @@ menu separator {
   background-color: @surface-hi;
   min-height: 1px;
   margin: 4px 8px;
+}
+
+/* Uniform 6px spacing across taskbar, tray, and workspace drawer items */
+#taskbar button,
+#workspaces button,
+#tray > widget {
+  margin: 6px 0;
+}
+#custom-active-ws,
+#custom-menu,
+#clock,
+#network,
+#pulseaudio,
+#cpu,
+#memory {
+  margin: 6px 0;
 }

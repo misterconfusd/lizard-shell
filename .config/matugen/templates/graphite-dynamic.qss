@@ -1,0 +1,5 @@
+/* Inset bottom status bar label without clipping Kvantum's native button heights */
+QStatusBar QLabel {
+    padding-left: 12px;
+    padding-bottom: 4px;
+}

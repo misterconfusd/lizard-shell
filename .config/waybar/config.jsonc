@@ -7,7 +7,7 @@
   "margin-left": 5,
   "margin-right": 5,
   "fixed-center": true,
-  "spacing": 2,
+  "spacing": 6,
   "modules-left": ["group/ws-drawer", "wlr/taskbar"],
   "modules-center": ["clock"],
   "modules-right": ["network", "pulseaudio", "cpu", "memory", "tray", "custom/menu"],
@@ -46,9 +46,10 @@
   },
 
   "wlr/taskbar": {
+    "spacing": 6,
     "format": "{icon}",
     "icon-size": 16,
-    "spacing": 2,
+    "spacing": 6,
     "tooltip-format": "{title}",
     "on-click": "activate",
     "on-click-middle": "close",
@@ -94,8 +95,9 @@
   },
 
   "tray": {
+    "spacing": 6,
     "icon-size": 14,
-    "spacing": 12,
+    "spacing": 6,
     "show-passive-items": false
   },
 
