@@ -190,7 +190,7 @@ binds {
 include "colors.kdl"
 
 // Desktop icons layer (pcmanfm-qt)
-spawn-at-startup "env" "QT_QPA_PLATFORMTHEME=qt6ct" "pcmanfm-qt" "--desktop" "--profile=default"
+spawn-at-startup "bash" "-c" "sleep 1.5 && QT_QPA_PLATFORMTHEME=qt6ct pcmanfm-qt --desktop --profile=default"
 
 window-rule {
     match app-id="^pcmanfm-qt$"
