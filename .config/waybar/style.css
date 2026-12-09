@@ -1,6 +1,6 @@
 /* Catppuccin Mocha Palette (Clean Matte) */
-@define-color base       rgba(30, 30, 46, 0.94);
-@define-color surface    #313244;
+@define-color base       rgba(33, 30, 46, 0.94);
+@define-color surface    #0b0b0b67;
 @define-color surface-hi #45475a;
 @define-color border     rgba(203, 166, 247, 0.45);
 @define-color text       #cdd6f4;
@@ -26,11 +26,11 @@
   padding: 0;
 }
 
-/* Crisp 20px rounded matte outer bar */
+/* Crisp rounded matte outer bar */
 window#waybar {
   background: @base;
   color: @text;
-  border-radius: 20px;
+  border-radius: 14px;
   border: 2px solid @border;
 }
 
@@ -39,33 +39,38 @@ window#waybar {
 .modules-right {
   background: transparent;
   border: none;
-  padding: 0 10px;
+  padding: 1px 1px;
 }
 
-/* Matte 14px workspace container */
+#custom-active-ws {
+  color: #fff;
+  background: #0404045d;
+  font-size: 10px;
+  padding: 3px 14px 3px 10px;
+  margin: 6px 4px 6px 8px;
+  border-radius: 8px;
+}
+
+/* Expanded workspace list inside the hover drawer */
 #workspaces {
-  background: @surface;
-  border-radius: 14px;
-  margin: 6px 3px;
-  padding: 0 4px;
+  background: transparent;
+  margin: 0;
+  padding: 0 2px;
 }
 
 #workspaces button {
   color: @subtext;
-  background: transparent;
-  font-size: 12px;
-  font-weight: bold;
-  padding: 2px 10px;
-  margin: 3px 2px;
-  border-radius: 11px;
+  background: @crust;
+  font-size: 13px;
+  padding: 2px 12px 2px 9px;
+  margin: 7px 3px;
+  border-radius: 8px;
   min-width: 0;
-  transition: all 0.2s ease;
 }
 
 #workspaces button.active {
-  color: @crust;
-  background: linear-gradient(45deg, @mauve, @pink);
-  padding: 2px 14px;
+  color: @mauve;
+  background: @surface-hi;
 }
 
 #workspaces button.urgent {
@@ -78,39 +83,25 @@ window#waybar {
   background: @surface-hi;
 }
 
-/* Matte 14px icon-only taskbar (centered icons preserved) */
-#taskbar {
-  background: @surface;
-  border-radius: 14px;
-  margin: 6px 3px;
-  padding: 0 5px;
-}
-
-#taskbar.empty {
-  background: transparent;
-  padding: 0;
-  margin: 0;
-}
-
 #taskbar button {
-  background: transparent;
-  border-radius: 11px;
+  background: @surface;
+  border-radius: 8px;
   min-width: 0;
   min-height: 0;
-  padding: 3px 7px;
-  margin: 3px 2px;
-  transition: all 0.2s ease;
+  padding: 1px;
+  margin: 6px 6px;
 }
 
 #taskbar button label {
   font-size: 0px;
+  min-width: 0;
   padding: 0;
   margin: 0;
 }
 
 #taskbar button image {
+  padding: 4px 8px;
   margin: 0;
-  padding: 0;
 }
 
 #taskbar button.active {
@@ -118,22 +109,44 @@ window#waybar {
 }
 
 #taskbar button:hover {
-  background: rgba(203, 166, 247, 0.18);
+  background: rgba(203, 166, 247, 0.22);
 }
 
-/* Matte 14px status modules */
+/* Status modules */
 #clock,
 #network,
 #pulseaudio,
 #cpu,
 #memory,
-#tray,
 #custom-menu {
   background: @surface;
-  border-radius: 14px;
+  border-radius: 8px;
   padding: 3px 13px;
   margin: 6px 3px;
-  transition: background 0.2s ease;
+}
+
+/* 1. Outer tray container */
+#tray {
+  background: transparent;
+  margin: 6px 2px 6px 6px;
+  padding: 0;
+}
+
+/* 2. Individual tray icon pills (match the 8px gap between other modules) */
+#tray > widget {
+  background: @surface;
+  border-radius: 8px;
+  min-width: 34px;
+  margin: 0 5px;
+}
+
+/* 3. Center the icon inside each pill */
+#tray > widget > image {
+  padding: 2px 10px;
+}
+
+#tray > widget:hover {
+  background: @surface-hi;
 }
 
 #clock {
@@ -160,6 +173,7 @@ window#waybar {
   color: @mauve;
   font-size: 14px;
   padding: 3px 13px 3px 10px;
+  margin: 6px 8px;
 }
 
 #custom-menu:hover {
@@ -171,7 +185,7 @@ window#waybar {
 tooltip {
   background: @base;
   color: @text;
-  border-radius: 12px;
+  border-radius: 8px;
   border: 2px solid @border;
   padding: 6px 10px;
 }
@@ -187,7 +201,7 @@ menu {
   background-color: #1e1e2e;
   color: @text;
   border: 2px solid @border;
-  border-radius: 12px;
+  border-radius: 8px;
   padding: 6px;
 }
 
@@ -196,11 +210,10 @@ window > menu > menuitem,
 menuitem {
   background-color: transparent;
   color: @text;
-  border-radius: 8px;
-  padding: 6px 12px;
+  border-radius: 6px;
+  padding: 6px 0px;
   margin: 2px 0;
   font-size: 12px;
-  transition: background 0.15s ease, color 0.15s ease;
 }
 
 #tray menu menuitem:hover,

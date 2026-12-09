@@ -3,22 +3,22 @@
   <object class="GtkMenu" id="menu">
     <child>
       <object class="GtkMenuItem" id="files">
-        <property name="label">  Files (Thunar)</property>
+        <property name="label">Files (Thunar)</property>
       </object>
     </child>
     <child>
       <object class="GtkMenuItem" id="terminal">
-        <property name="label">  Terminal</property>
+        <property name="label">Terminal</property>
       </object>
     </child>
     <child>
       <object class="GtkMenuItem" id="wallpaper">
-        <property name="label">  Change Wallpaper</property>
+        <property name="label">Change Wallpaper</property>
       </object>
     </child>
     <child>
       <object class="GtkMenuItem" id="qt6ct">
-        <property name="label">  Qt6 Settings</property>
+        <property name="label">Qt6 Settings</property>
       </object>
     </child>
     <child>
@@ -26,12 +26,12 @@
     </child>
     <child>
       <object class="GtkMenuItem" id="reboot">
-        <property name="label">  Reboot</property>
+        <property name="label">Reboot</property>
       </object>
     </child>
     <child>
       <object class="GtkMenuItem" id="poweroff">
-        <property name="label">  Shutdown</property>
+        <property name="label">Shutdown</property>
       </object>
     </child>
   </object>

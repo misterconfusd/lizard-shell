@@ -1,17 +1,45 @@
 {
   "layer": "top",
-  "position": "top",
+  "position": "bottom",
+  "start_hidden": false,
   "height": 43,
-  "margin-top": 12,
-  "margin-left": 12,
-  "margin-right": 12,
+  "margin-bottom": 5,
+  "margin-left": 5,
+  "margin-right": 5,
   "fixed-center": true,
-  "spacing": 8,
-  "modules-left": ["niri/workspaces", "wlr/taskbar"],
+  "spacing": 2,
+  "modules-left": ["group/ws-drawer", "wlr/taskbar"],
   "modules-center": ["clock"],
   "modules-right": ["network", "pulseaudio", "cpu", "memory", "tray", "custom/menu"],
 
+  "group/ws-drawer": {
+    "orientation": "horizontal",
+    "drawer": {
+      "transition-duration": 250,
+      "children-class": "ws-hidden",
+      "transition-left-to-right": true
+    },
+    "modules": [
+      "custom/active-ws",
+      "niri/workspaces"
+    ]
+  },
+
+  "custom/active-ws": {
+    "exec": "python3 -u -c 'import subprocess, json\nicons = {1: \"\", 2: \"\", 3: \"\", 4: \"\"}\ndef show():\n    ws = json.loads(subprocess.check_output([\"niri\", \"msg\", \"-j\", \"workspaces\"]))\n    a = next((w for w in ws if w.get(\"is_active\")), {})\n    idx = a.get(\"idx\", 1)\n    print(icons.get(idx, \"\"), flush=True)\nshow()\np = subprocess.Popen([\"niri\", \"msg\", \"-j\", \"event-stream\"], stdout=subprocess.PIPE, text=True)\nfor line in p.stdout:\n    if \"WorkspaceActivated\" in line or \"WorkspacesChanged\" in line:\n        show()'",
+    "format": "{}",
+    "tooltip": false
+  },
+
   "niri/workspaces": {
+    "format": "{icon}",
+    "format-icons": {
+      "1": "",
+      "2": "",
+      "3": "",
+      "4": "",
+      "default": ""
+    },
     "on-click": "switch",
     "on-scroll-up": "focus-workspace-down",
     "on-scroll-down": "focus-workspace-up"
@@ -19,8 +47,8 @@
 
   "wlr/taskbar": {
     "format": "{icon}",
-    "icon-size": 18,
-    "spacing": 4,
+    "icon-size": 16,
+    "spacing": 2,
     "tooltip-format": "{title}",
     "on-click": "activate",
     "on-click-middle": "close",
@@ -47,14 +75,14 @@
     "tooltip-format": "{used:0.1f} / {total:0.1f} GiB"
   },
 
-"network": {
-  "interface": "wlan0", // Replace with your actual interface (e.g., wlp2s0, eth0, enp3s0)
-  "format-wifi": "{bandwidthUpBytes} UP  {bandwidthDownBytes} DN",
-  "format-ethernet": "{bandwidthUpBytes} UP  {bandwidthDownBytes} DN",
-  "format-disconnected": "OFFLINE",
-  "interval": 1,
-  "tooltip-format-wifi": "{essid}  {signalStrength}%"
-},
+  "network": {
+    "interface": "wlan0",
+    "format-wifi": "{bandwidthUpBytes} UP  {bandwidthDownBytes} DN",
+    "format-ethernet": "{bandwidthUpBytes} UP  {bandwidthDownBytes} DN",
+    "format-disconnected": "OFFLINE",
+    "interval": 1,
+    "tooltip-format-wifi": "{essid}  {signalStrength}%"
+  },
 
   "pulseaudio": {
     "format": "VOL {volume}%",
@@ -75,14 +103,14 @@
     "format": "",
     "tooltip": false,
     "menu": "on-click",
-    "menu-file": "$HOME/.config/waybar/menu.xml",
+    "menu-file": "/home/confusd/.config/waybar/menu.xml",
     "menu-actions": {
       "files": "thunar",
       "terminal": "foot",
-      "wallpaper": "$HOME/.local/bin/wallpaper-picker",
+      "wallpaper": "/home/confusd/.local/bin/wallpaper-picker",
       "qt6ct": "qt6ct",
       "reboot": "loginctl reboot",
       "poweroff": "loginctl poweroff"
     }
-}
+  }
 }

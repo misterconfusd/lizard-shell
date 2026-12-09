@@ -11,7 +11,7 @@ choice=$(printf "  Files (Thunar)\n  Terminal\n  Wallpaper\n  Qt6 Se
 case "$choice" in
     *"Files"*) thunar & ;;
     *"Terminal"*) foot & ;; # Change to your terminal (kitty, alacritty, etc.)
-    *"Wallpaper"*) $HOME/.local/bin/wallpaper-picker & ;;
+    *"Wallpaper"*) /home/confusd/.local/bin/wallpaper-picker & ;;
     *"Qt6 Settings"*) qt6ct & ;;
     *"Power Menu"*) wlogout & ;;
 esac
