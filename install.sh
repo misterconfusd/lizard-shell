@@ -32,7 +32,7 @@ sudo pacman -S --needed --noconfirm \
 
 echo "==> 2. Installing File Manager, Media, Screenshot & Recording Tools..."
 sudo pacman -S --needed --noconfirm \
-    thunar gvfs-mtp tumbler ffmpegthumbnailer xarchiver \
+    pcmanfm-qt thunar gvfs-mtp tumbler ffmpegthumbnailer xarchiver \
     viewnior mpv grim slurp gcolor3-grim
 
 echo "==> 3. Installing Audio, Brightness, Bluetooth & System Utilities..."
@@ -90,8 +90,18 @@ if [ -d "$REPO_DIR/icons" ]; then
     done
 fi
 
+if [ -d "$REPO_DIR/kvantum-themes" ]; then
+    mkdir -p ~/.config/Kvantum
+    cp -r "$REPO_DIR/kvantum-themes/"* ~/.config/Kvantum/
+fi
+
 if [ -f "$REPO_DIR/qt6ct-qss/graphite-mocha.qss" ]; then
     sudo mkdir -p /usr/share/qt6ct/qss
+if [ -d "$REPO_DIR/kvantum-themes" ]; then
+    mkdir -p ~/.config/Kvantum
+    cp -r "$REPO_DIR/kvantum-themes/"* ~/.config/Kvantum/
+fi
+
     sudo cp "$REPO_DIR/qt6ct-qss/graphite-mocha.qss" /usr/share/qt6ct/qss/
 fi
 

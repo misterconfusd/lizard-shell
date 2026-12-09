@@ -40,6 +40,7 @@ cd niri-mocha-dotfiles
 | **Icon & Cursor Theme** | `Fluent-dark` icons, `Adwaita` (`24px`) cursor |
 | **UI & Code Fonts** | `JetBrainsMono Nerd Font` (`9pt` global default), `GoogleSansCode Nerd Font`, `Noto Fonts Emoji` |
 | **File Manager & Archives** | Thunar (`gvfs-mtp`, `tumbler`, `ffmpegthumbnailer`) + `xarchiver` ("Extract Here" custom action) |
+| **Desktop Icons** | `pcmanfm-qt --desktop` (transparent Wayland layer + custom QSS right-click menu) |
 | **Screenshots & Recording** | `grim` + `slurp` + `swappy` / `satty` (`wl-clipboard`), `gpu-screen-recorder` (60fps hardware HEVC) |
 | **Image & Media Viewers** | Viewnior, `mpv` |
 | **Audio & Utilities** | PipeWire (`pipewire-pulse`, `pipewire-alsa`), `pamixer`, `pavucontrol`, `brightnessctl` |
