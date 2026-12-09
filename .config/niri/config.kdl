@@ -20,13 +20,14 @@ environment {
     GDK_BACKEND "wayland"
     XDG_SESSION_TYPE "wayland"
     GTK_CSD "0"
-    QT_QPA_PLATFORMTHEME "qt6ct"
     XCURSOR_SIZE "24"
+    QT_QPA_PLATFORM "wayland;xcb"
+    QT_QPA_PLATFORMTHEME "qt6ct"
 }
 
 layout {
-    gaps 12
-    center-focused-column "on-overflow"
+    gaps 5
+    center-focused-column "never"
     default-column-width { proportion 1.0; }
     preset-column-widths {
         proportion 0.33333
@@ -49,7 +50,7 @@ layout {
     }
 
     shadow {
-        on
+        off
         softness 24
         spread 4
         offset x=0 y=8
@@ -62,7 +63,7 @@ overview {
     backdrop-color "#11111b"
 
     workspace-shadow {
-        on
+        off
         softness 40
         spread 10
         offset x=0 y=10
@@ -72,9 +73,9 @@ overview {
 
 // Global styling: rounded corners + subtle transparency for general apps (active & inactive)
 window-rule {
-    geometry-corner-radius 12
+    geometry-corner-radius 10
     clip-to-geometry true
-    opacity 1.0
+    opacity 0.99
 }
 
 // 100% solid (no transparency) for browsers, YouTube, video players, image viewers, and Waypaper
@@ -104,6 +105,11 @@ window-rule {
     default-window-height { fixed 400; }
 }
 
+output "HDMI-A-1" {
+    mode "1600x900@60"
+    scale 1.0
+}
+
 spawn-at-startup "xwayland-satellite"
 spawn-at-startup "dbus-update-activation-environment" "--all"
 spawn-at-startup "sh" "-c" "eval $(gnome-keyring-daemon --start --components=pkcs11,secrets,ssh)"
@@ -111,9 +117,9 @@ spawn-at-startup "pipewire"
 spawn-at-startup "wireplumber"
 spawn-at-startup "pipewire-pulse"
 spawn-at-startup "mako"
-spawn-at-startup "$HOME/.local/bin/waypaper" "--restore"
+spawn-at-startup "/home/confusd/.local/bin/waypaper" "--restore"
 spawn-at-startup "xhost" "+si:localuser:root"
-spawn-at-startup "waybar" "-c" "$HOME/.config/waybar/config.jsonc" "-s" "$HOME/.config/waybar/style.css"
+spawn-at-startup "waybar" "-c" "/home/confusd/.config/waybar/config.jsonc" "-s" "/home/confusd/.config/waybar/style.css"
 
 binds {
     Mod+Shift+Slash { show-hotkey-overlay; }
@@ -122,8 +128,8 @@ binds {
     Mod+Period { spawn "rofimoji" "--selector" "rofi" "--clipboarder" "wl-copy" "--action" "copy"; }
     Mod+B { spawn "brave"; }
     Mod+Q { close-window; }
-    Print { spawn "$HOME/.local/bin/screenshot-edit"; }
-    Mod+U { spawn "$HOME/.local/bin/record.sh"; }
+    Print { spawn "/home/confusd/.local/bin/screenshot-edit"; }
+    Mod+U { spawn "/home/confusd/.local/bin/record.sh"; }
 
     // Toggle Niri's themed Overview mode
     Mod+Tab { toggle-overview; }
@@ -151,13 +157,15 @@ binds {
     Mod+F { maximize-column; }
     Mod+Shift+F { fullscreen-window; }
 
-    XF86AudioRaiseVolume allow-when-locked=true { spawn "$HOME/.local/bin/osd-notify" "vol-up"; }
-    XF86AudioLowerVolume allow-when-locked=true { spawn "$HOME/.local/bin/osd-notify" "vol-down"; }
-    XF86AudioMute allow-when-locked=true { spawn "$HOME/.local/bin/osd-notify" "vol-mute"; }
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "/home/confusd/.local/bin/osd-notify" "vol-up"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "/home/confusd/.local/bin/osd-notify" "vol-down"; }
+    XF86AudioMute allow-when-locked=true { spawn "/home/confusd/.local/bin/osd-notify" "vol-mute"; }
 
     Mod+Shift+E { quit; }
 
-    Mod+W { spawn "$HOME/.local/bin/wallpaper-picker"; }
+    Mod+W { spawn "/home/confusd/.local/bin/wallpaper-picker"; }
+    
+    Mod+Shift+B { spawn "pkill" "-SIGUSR1" "waybar"; }
 
     // Toggle floating (i3 style) & switch focus between floating/tiling
     Mod+Shift+Space { toggle-window-floating; }

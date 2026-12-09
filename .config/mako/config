@@ -1,11 +1,11 @@
 font=JetBrainsMono Nerd Font 10
 text-alignment=center
 format=<b>%s</b>
-background-color=#1e1e2ee6
+background-color=#0606064c
 text-color=#cdd6f4
 border-color=#cba6f766
 border-size=2
-border-radius=12
+border-radius=10
 padding=10
 margin=10
 outer-margin=12,12,20,12
@@ -16,7 +16,7 @@ ignore-timeout=0
 icons=0
 progress-color=over #f5c2e780
 layer=overlay
-anchor=bottom-right
+anchor=top-center
 
 [urgency=high]
 border-color=#f38ba8
@@ -26,5 +26,5 @@ default-timeout=0
 group-by=app-name
 default-timeout=1200
 border-color=#cba6f788
-progress-color=over #cba6f780
+progress-color=over #3f3f3f42
 
