@@ -32,7 +32,7 @@ for rp in [os.path.expanduser("~/.config/rofi/colors.rasi"), os.path.expanduser(
     if os.path.exists(rp):
         with open(rp) as f: txt = f.read()
         txt = re.sub(r'(bg\s*:\s*)#[0-9a-fA-F]{6}([0-9a-fA-F]{0,2};)', rf'\g<1>{c["background"]}\g<2>', txt)
-        txt = re.sub(r'(bg-alt\s*:\s*)#[0-9a-fA-F]{6}([0-9a-fA-F]{0,2};)', rf'\g<1>{c["surface"]}\g<2>', txt)
+        txt = re.sub(r'(bg-alt\s*:\s*)[^;]+;', r'\g<1>rgba(255, 255, 255, 0.08);', txt)
         txt = re.sub(r'(fg\s*:\s*)#[0-9a-fA-F]{6}([0-9a-fA-F]{0,2};)', rf'\g<1>{c["text"]}\g<2>', txt)
         txt = re.sub(r'(accent\s*:\s*)#[0-9a-fA-F]{6}([0-9a-fA-F]{0,2};)', rf'\g<1>{c["primary"]}\g<2>', txt)
         with open(rp, "w") as f: f.write(txt)

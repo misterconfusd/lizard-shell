@@ -27,8 +27,8 @@ mainbox {
 
 inputbar {
     background-color: @bg-alt;
-    border-radius: 10px;
-    padding: 9px 12px;
+    border-radius: 12px;
+    padding: 10px 12px;
     spacing: 10px;
     children: [ prompt, entry ];
 }
@@ -44,17 +44,17 @@ entry {
 }
 
 listview {
-    lines: 8;
+    lines: 7;
     columns: 1;
     fixed-height: true;
-    spacing: 8px;
+    spacing: 6px;
     scrollbar: false;
 }
 
 element {
-    padding: 9px 10px;
+    padding: 9px 12px;
     spacing: 10px;
-    border-radius: 10px;
+    border-radius: 12px;
 }
 
 element normal.normal, element alternate.normal {
@@ -68,7 +68,7 @@ element selected.normal {
 }
 
 element-icon {
-    size: 24px;
+    size: 22px;
     vertical-align: 0.5;
 }
 
@@ -84,8 +84,8 @@ mode-switcher {
 button {
     background-color: @bg-alt;
     text-color: @fg-muted;
-    border-radius: 10px;
-    padding: 7px;
+    border-radius: 12px;
+    padding: 8px;
     font: "JetBrainsMono Nerd Font 11";
 }
 
