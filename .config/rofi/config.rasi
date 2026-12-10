@@ -2,11 +2,11 @@ configuration {
     modi: "drun,run,window,filebrowser";
     show-icons: true;
     icon-theme: "Fluent-dark";
-    display-drun: "  ";
+    display-drun: "";
     display-run: "";
     display-window: "";
     display-filebrowser: "";
-    drun-display-format: "{name} <span size='small' alpha='60%'>{generic}</span>";
+    drun-display-format: "{name}";
     hover-select: true;
     me-select-entry: "";
     me-accept-entry: "MousePrimary";
