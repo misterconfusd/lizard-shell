@@ -8,9 +8,15 @@
   "margin-right": 5,
   "fixed-center": true,
   "spacing": 6,
-  "modules-left": ["group/ws-drawer", "wlr/taskbar"],
+  "modules-left": ["custom/launcher", "group/ws-drawer", "wlr/taskbar"],
   "modules-center": ["clock"],
   "modules-right": ["network", "pulseaudio", "cpu", "memory", "tray", "custom/menu"],
+
+  "custom/launcher": {
+    "format": "  ",
+    "tooltip-format": "Applications",
+    "on-click": "rofi -show drun"
+  },
 
   "group/ws-drawer": {
     "orientation": "horizontal",

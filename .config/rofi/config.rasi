@@ -6,3 +6,10 @@ configuration {
 }
 
 @theme "~/.config/rofi/catppuccin-mocha.rasi"
+
+window {
+    location: south west;
+    anchor: south west;
+    x-offset: 6px;
+    y-offset: -54px;
+}

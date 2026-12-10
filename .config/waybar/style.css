@@ -276,3 +276,18 @@ menu separator {
 #workspaces button:last-child {
   margin-right: 0;
 }
+
+/* Bottom-left App Launcher Pill */
+#custom-launcher {
+  background: @surface;
+  color: @blue;
+  font-size: 15px;
+  border-radius: 8px;
+  padding: 3px 13px 3px 11px;
+  margin: 6px 0;
+}
+
+#custom-launcher:hover {
+  background: @surface-hi;
+  color: @mauve;
+}
