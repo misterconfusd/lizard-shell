@@ -31,7 +31,7 @@ window {
     y-offset: -6px;
     width: 350px;
     background-color: @bg;
-    border: 2px solid @border;
+    border: 2px solid @border-col;
     border-radius: 10px;
     padding: 12px;
 }
@@ -56,7 +56,7 @@ prompt {
 
 entry {
     placeholder: "Search apps...";
-    placeholder-color: @fg-alt;
+    placeholder-color: @fg-muted;
 }
 
 listview {
@@ -80,7 +80,7 @@ element normal.normal, element alternate.normal {
 
 element selected.normal {
     background-color: @accent;
-    text-color: #101418;
+    text-color: @crust;
 }
 
 element-icon {
@@ -100,7 +100,7 @@ mode-switcher {
 
 button {
     background-color: @bg-alt;
-    text-color: @fg-alt;
+    text-color: @fg-muted;
     border-radius: 8px;
     padding: 6px;
     font: "JetBrainsMono Nerd Font 11";
@@ -108,5 +108,5 @@ button {
 
 button selected {
     background-color: @accent;
-    text-color: #101418;
+    text-color: @crust;
 }
