@@ -4,18 +4,18 @@
   "name": "Matugen Dynamic Theme",
   "theme": {
     "colors": {
-      "frame": [11, 15, 10],
-      "frame_inactive": [24, 29, 23],
-      "toolbar": [16, 20, 15],
-      "tab_text": [224, 228, 219],
-      "tab_background_text": [194, 201, 189],
-      "bookmark_text": [224, 228, 219],
-      "ntp_background": [11, 15, 10],
-      "ntp_text": [224, 228, 219],
-      "ntp_link": [160, 212, 155],
-      "button_background": [160, 212, 155],
-      "omnibox_background": [39, 43, 37],
-      "omnibox_text": [224, 228, 219]
+      "frame": [13, 14, 19],
+      "frame_inactive": [26, 27, 33],
+      "toolbar": [18, 19, 24],
+      "tab_text": [227, 226, 233],
+      "tab_background_text": [198, 198, 208],
+      "bookmark_text": [227, 226, 233],
+      "ntp_background": [13, 14, 19],
+      "ntp_text": [227, 226, 233],
+      "ntp_link": [181, 196, 255],
+      "button_background": [181, 196, 255],
+      "omnibox_background": [41, 42, 47],
+      "omnibox_text": [227, 226, 233]
     },
     "properties": {
       "ntp_background_alignment": "bottom",
