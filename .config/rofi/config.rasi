@@ -8,6 +8,7 @@ configuration {
 @theme "~/.config/rofi/catppuccin-mocha.rasi"
 
 window {
+    border-radius: 10px;
     width: 340px;
     location: south west;
     anchor: south west;
