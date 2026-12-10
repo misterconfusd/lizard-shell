@@ -138,3 +138,10 @@ echo "==> 11. Rebuilding Font Cache..."
 fc-cache -fv
 
 echo "Done! Configured for $INIT_SYS. Log out and select Niri to apply everything."
+
+# Build native Rust Control Center
+if [ -d "$DOTFILES_DIR/src/control-center" ]; then
+    cargo build --release --manifest-path "$DOTFILES_DIR/src/control-center/Cargo.toml"
+    cp -f "$DOTFILES_DIR/src/control-center/target/release/control-center" ~/.local/bin/control-center
+    chmod +x ~/.local/bin/control-center
+fi
