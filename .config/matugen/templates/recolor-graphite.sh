@@ -94,3 +94,19 @@ if pgrep -f "control-center" >/dev/null 2>&1; then
     pkill -f "control-center" 2>/dev/null || true
     nohup env CC_DAEMON=1 LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so control-center >/dev/null 2>&1 &
 fi
+
+# Live hot-reload GTK3/GTK4/Brave windows without restarting them
+if command -v gsettings >/dev/null 2>&1; then
+    gsettings set org.gnome.desktop.interface gtk-theme "Adwaita" 2>/dev/null || true
+    sleep 0.1
+    gsettings set org.gnome.desktop.interface gtk-theme "Graphite-Dynamic" 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface color-scheme "prefer-dark" 2>/dev/null || true
+fi
+
+if [ -f ~/.config/xsettingsd/xsettingsd.conf ]; then
+    sed -i 's|^Net/ThemeName .*|Net/ThemeName "Adwaita"|' ~/.config/xsettingsd/xsettingsd.conf
+    pkill -HUP xsettingsd 2>/dev/null || true
+    sleep 0.1
+    sed -i 's|^Net/ThemeName .*|Net/ThemeName "Graphite-Dynamic"|' ~/.config/xsettingsd/xsettingsd.conf
+    pkill -HUP xsettingsd 2>/dev/null || (xsettingsd >/dev/null 2>&1 &)
+fi

@@ -100,3 +100,9 @@ subprocess.Popen(["makoctl", "reload"])
 if subprocess.run(["pgrep", "-f", "control-center"], stdout=subprocess.DEVNULL).returncode == 0:
     subprocess.run(["pkill", "-f", "control-center"], check=False)
     subprocess.Popen(["env", "CC_DAEMON=1", "LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so", "control-center"])
+
+# Live hot-reload GTK3/GTK4/Brave windows
+import time
+subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", "gtk-theme", "Adwaita"], check=False)
+time.sleep(0.1)
+subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", "gtk-theme", "Graphite-Dynamic"], check=False)
