@@ -228,3 +228,4 @@ animations {
         spring damping-ratio=0.94 stiffness=1000 epsilon=0.0001
     }
 }
+spawn-at-startup "sh" "-c" "sleep 0.8 && xfdesktop"
