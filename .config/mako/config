@@ -27,3 +27,6 @@ group-by=app-name
 default-timeout=1200
 border-color=#bbc3ffb3
 progress-color=over #29292f80
+
+[mode.do-not-disturb]
+invisible=1
