@@ -5,6 +5,7 @@
     fg-muted:    #d9c1c5;
     accent:      #f38ba8;
     accent-alt:  #89d894;
+    border:      #49454fFF;
     border-col:  #ffb1c480;
     urgent:      #ffb4ab;
     crust:       #5d122f;

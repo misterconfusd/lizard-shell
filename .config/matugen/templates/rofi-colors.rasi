@@ -5,6 +5,7 @@
     fg-muted:    {{colors.on_surface_variant.default.hex}};
     accent:      {{colors.primary.default.hex}};
     accent-alt:  {{colors.tertiary.default.hex}};
+    border:      {{colors.outline_variant.default.hex}}FF;
     border-col:  {{colors.primary.default.hex}}80;
     urgent:      {{colors.error.default.hex}};
     crust:       {{colors.on_primary.default.hex}};
