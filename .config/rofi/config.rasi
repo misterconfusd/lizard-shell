@@ -11,5 +11,5 @@ window {
     location: south west;
     anchor: south west;
     x-offset: 6px;
-    y-offset: -54px;
+    y-offset: -6px;
 }

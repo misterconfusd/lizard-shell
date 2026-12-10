@@ -113,6 +113,12 @@ if [ -n "$selected" ]; then
     FULL_WALL="$WALL_DIR/$selected"
     sed -i "s|^wallpaper =.*|wallpaper = $FULL_WALL|" ~/.config/waypaper/config.ini
     swaybg -i "$FULL_WALL" -m fill &
+    for prop in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep "last-image"); do
+        xfconf-query -c xfce4-desktop -p "$prop" -s "$FULL_WALL"
+    done
+    for prop in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep "image-style"); do
+        xfconf-query -c xfce4-desktop -p "$prop" -s 5
+    done
     matugen image -m dark --source-color-index 0 "$FULL_WALL"
     echo "matugen image -m dark --source-color-index 0 \"$FULL_WALL\"" > ~/.config/matugen/last-theme.sh
 fi

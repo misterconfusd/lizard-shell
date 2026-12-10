@@ -283,7 +283,7 @@ menu separator {
   color: @blue;
   font-size: 15px;
   border-radius: 8px;
-  padding: 3px 13px 3px 11px;
+  padding: 3px 13px;
   margin: 6px 0;
 }
 
