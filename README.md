@@ -31,8 +31,8 @@ cd niri-mocha-dotfiles
 | **Dynamic Color Engine** | `matugen` (Live wallpaper extraction + custom color wheel/eyedropper + reboot persistence) |
 | **Theme Studio (`Mod + C` / `Mod + W`)** | Unified GTK4 + `gtk4-layer-shell` wallpaper gallery (Fit/Fill/Center/Tile), curated presets & 5-channel manual color grader |
 | **Quick Settings Control Center** | Pre-warmed GTK4 Android-style panel (`<2ms` socket toggle) with Wi-Fi/BT drawers, DND, Night Light (`gammastep`) & sliders |
-| **Status Bar** | Waybar (Matte pill layout + dynamic GTK popup menu) |
-| **App & Emoji Launcher** | Rofi (`rofi` + `rofimoji`) |
+| **Status Bar & Control Center** | Waybar matte pill layout + `<2ms` pre-warmed GTK4 Android Quick Settings (`control-center`) |
+| **App & Emoji Launcher** | Rofi bottom-left matte launcher (synced with Waybar/CC) + `rofimoji` |
 | **Terminal & TUI** | Foot (with live OSC hot-reloading) + `btop` dynamic theme |
 | **Notifications** | Mako (`libnotify`) |
 | **GTK 2/3/4 & libadwaita** | `Graphite-Dynamic` (auto-recolored `Graphite-Mocha` + matte menu CSS + root sync) |

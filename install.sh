@@ -26,7 +26,7 @@ esac
 echo "==> Selected init system: $INIT_SYS"
 
 echo "==> 1. Installing Core Compositor, Bar, Launcher & Terminals..."
-sudo pacman -S --needed --noconfirm \
+sudo pacman -S --needed gtk4-layer-shell gammastep xsettingsd --noconfirm \
     niri xwayland-satellite xorg-xhost \
     waybar rofi rofimoji foot mako swaybg wl-clipboard xclip wtype
 
