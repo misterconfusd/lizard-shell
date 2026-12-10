@@ -1,3 +1,2 @@
 #!/usr/bin/env bash
-pkill -f theme-studio 2>/dev/null || true
 TS_TAB=colors LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so exec theme-studio
