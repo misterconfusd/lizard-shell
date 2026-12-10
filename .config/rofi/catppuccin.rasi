@@ -12,7 +12,7 @@ window {
     anchor: south west;
     x-offset: 6px;
     y-offset: -6px;
-    width: 400px;
+    width: 340px;
     background-color: @bg;
     border: 2px;
     border-color: @border;
@@ -44,8 +44,8 @@ entry {
 }
 
 listview {
-    lines: 5;
-    columns: 2;
+    lines: 8;
+    columns: 1;
     fixed-height: true;
     spacing: 8px;
     scrollbar: false;
