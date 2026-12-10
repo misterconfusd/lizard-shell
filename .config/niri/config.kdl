@@ -189,8 +189,6 @@ include "colors.kdl"
 
 // Desktop icons layer (pcmanfm-qt)
 spawn-at-startup "/home/confusd/.local/bin/waypaper" "--restore"
-spawn-at-startup "desktop-icons"
-
-window-rule {
+spawn-at-startup "env" "LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so" "desktop-icons"
 
 window-rule {
