@@ -1,3 +1,5 @@
+@import "colors.rasi"
+
 configuration {
     modi: "drun,run,window,filebrowser";
     show-icons: true;
@@ -13,7 +15,6 @@ configuration {
     font: "JetBrainsMono Nerd Font 10";
 }
 
-@import "colors.rasi"
 
 * {
     background-color: transparent;
