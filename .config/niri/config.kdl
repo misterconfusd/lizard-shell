@@ -229,3 +229,4 @@ animations {
     }
 }
 spawn-at-startup "sh" "-c" "sleep 0.8 && xfdesktop"
+spawn-at-startup "sh" "-c" "sleep 1.0 && CC_DAEMON=1 control-center"
