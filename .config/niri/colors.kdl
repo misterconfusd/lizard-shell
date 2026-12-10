@@ -1,11 +1,11 @@
 layout {
     border {
-        active-gradient from="#bac3ff88" to="#e5bad888" angle=45 relative-to="workspace-view"
-        inactive-gradient from="#34343a66" to="#46464f66" angle=45 relative-to="workspace-view"
+        active-gradient from="#ffb3b488" to="#e6c18d88" angle=45 relative-to="workspace-view"
+        inactive-gradient from="#3d323266" to="#52434366" angle=45 relative-to="workspace-view"
         urgent-color "#ffb4ab"
     }
 }
 
 overview {
-    backdrop-color "#0d0e13"
+    backdrop-color "#140c0c"
 }
