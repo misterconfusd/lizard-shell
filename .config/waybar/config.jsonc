@@ -108,9 +108,9 @@
   },
 
   "custom/menu": {
-    "format": "  ",
+    "format": "",
     "tooltip-format": "Control Center",
-    "on-click": "pkill -f control-center || LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so control-center"
+    "on-click": "bash -c 'pkill -x control-center || LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so control-center &'"
   }
   }
 }
