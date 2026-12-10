@@ -110,7 +110,7 @@
   "custom/menu": {
     "format": "",
     "tooltip-format": "Control Center",
-    "on-click": "bash -c 'now=$(date +%s%3N); last=$(cat ~/.cache/cc.closed 2>/dev/null || echo 0); [ $((now - last)) -lt 350 ] && exit 0; pkill -x control-center || LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so control-center &'"
+    "on-click": "control-center"
   }
   }
 }

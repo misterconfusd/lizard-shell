@@ -189,7 +189,6 @@ include "colors.kdl"
 
 // Desktop icons layer (pcmanfm-qt)
 spawn-at-startup "/home/confusd/.local/bin/waypaper" "--restore"
-spawn-at-startup "sh" "-c" "sleep 0.8 && xfdesktop"
 
 window-rule {
     match title="^Pick a Color$"
