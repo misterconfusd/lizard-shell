@@ -15,7 +15,8 @@ window {
     y-offset: -6px;
     width: 350px;
     background-color: @bg;
-    border: 2px solid @border-col;
+    border: 2px;
+    border-color: @border-col;
     border-radius: 10px;
     padding: 12px;
 }
