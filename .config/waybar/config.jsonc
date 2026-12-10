@@ -108,18 +108,9 @@
   },
 
   "custom/menu": {
-    "on-click": "pkill -f control-center || LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so control-center",
-    "format": "",
-    "tooltip": false,
-    "menu": "on-click",
-    "menu-file": "/home/confusd/.config/waybar/menu.xml",
-    "menu-actions": {
-      "files": "thunar",
-      "terminal": "foot",
-      "wallpaper": "/home/confusd/.local/bin/wallpaper-picker",
-      "qt6ct": "qt6ct",
-      "reboot": "loginctl reboot",
-      "poweroff": "loginctl poweroff"
-    }
+    "format": "  ",
+    "tooltip-format": "Control Center",
+    "on-click": "pkill -f control-center || LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so control-center"
+  }
   }
 }
