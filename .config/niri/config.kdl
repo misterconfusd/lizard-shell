@@ -163,8 +163,8 @@ binds {
 
     Mod+Shift+E { quit; }
 
-    Mod+W { spawn "/home/confusd/.local/bin/wallpaper-picker"; }
-    Mod+C { spawn "/home/confusd/.local/bin/color-picker"; }
+    Mod+W { spawn "wallpaper-picker"; }
+    Mod+C { spawn "color-picker"; }
     
     Mod+Shift+B { spawn "pkill" "-SIGUSR1" "waybar"; }
 
