@@ -12,7 +12,7 @@ window {
     anchor: south west;
     x-offset: 6px;
     y-offset: -6px;
-    width: 420px;
+    width: 400px;
     background-color: @bg;
     border: 2px;
     border-color: @border;
@@ -21,13 +21,13 @@ window {
 }
 
 mainbox {
-    spacing: 12px;
+    spacing: 10px;
     children: [ inputbar, listview, mode-switcher ];
 }
 
 inputbar {
     background-color: @bg-alt;
-    border-radius: 8px;
+    border-radius: 10px;
     padding: 9px 12px;
     spacing: 10px;
     children: [ prompt, entry ];
@@ -47,14 +47,14 @@ listview {
     lines: 5;
     columns: 2;
     fixed-height: true;
-    spacing: 6px;
+    spacing: 8px;
     scrollbar: false;
 }
 
 element {
     padding: 9px 10px;
     spacing: 10px;
-    border-radius: 8px;
+    border-radius: 10px;
 }
 
 element normal.normal, element alternate.normal {
@@ -68,7 +68,7 @@ element selected.normal {
 }
 
 element-icon {
-    size: 26px;
+    size: 24px;
     vertical-align: 0.5;
 }
 
@@ -78,14 +78,14 @@ element-text {
 }
 
 mode-switcher {
-    spacing: 6px;
+    spacing: 8px;
 }
 
 button {
     background-color: @bg-alt;
     text-color: @fg-muted;
-    border-radius: 8px;
-    padding: 6px;
+    border-radius: 10px;
+    padding: 7px;
     font: "JetBrainsMono Nerd Font 11";
 }
 

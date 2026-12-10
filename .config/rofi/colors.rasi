@@ -1,12 +1,10 @@
 * {
-    bg: #121214E6;
-    bg-alt: #1c1c20FF;
-    fg:          #e4e4e7;
-    fg-muted:    #d9c1c5;
-    accent:      #f38ba8;
-    accent-alt:  #89d894;
-    border:      #f38ba8FF;
-    border-col:  #ffb1c480;
-    urgent:      #ffb4ab;
-    crust:       #5d122f;
+    bg:         #101418E6;
+    bg-alt:     rgba(255, 255, 255, 0.07);
+    bg-hover:   rgba(255, 255, 255, 0.13);
+    fg:         #c0caf5FF;
+    fg-muted:   rgba(255, 255, 255, 0.55);
+    accent:     #7aa2f7FF;
+    border:     #7aa2f7FF;
+    crust:      #101418FF;
 }
