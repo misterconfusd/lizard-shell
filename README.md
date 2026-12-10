@@ -29,8 +29,8 @@ cd niri-mocha-dotfiles
 | **OS & Init** | Artix Linux (`dinit` + `elogind`) / Arch Linux (`systemd`) |
 | **Compositor** | [Niri](https://github.com) (`xwayland-satellite`, `xorg-xhost`) with dynamic gradient borders |
 | **Dynamic Color Engine** | `matugen` (Live wallpaper extraction + custom color wheel/eyedropper + reboot persistence) |
-| **Color Picker** | Custom Rofi + GTK3 HSV Color Wheel + Screen Eyedropper (`color-picker`) |
-| **Wallpaper Picker** | Custom Rofi + Python (`Pillow`) 1:1 rounded thumbnail picker + `waypaper` / `swaybg` |
+| **Theme Studio (`Mod + C` / `Mod + W`)** | Unified GTK4 + `gtk4-layer-shell` wallpaper gallery (Fit/Fill/Center/Tile), curated presets & 5-channel manual color grader |
+| **Quick Settings Control Center** | Pre-warmed GTK4 Android-style panel (`<2ms` socket toggle) with Wi-Fi/BT drawers, DND, Night Light (`gammastep`) & sliders |
 | **Status Bar** | Waybar (Matte pill layout + dynamic GTK popup menu) |
 | **App & Emoji Launcher** | Rofi (`rofi` + `rofimoji`) |
 | **Terminal & TUI** | Foot (with live OSC hot-reloading) + `btop` dynamic theme |
@@ -40,7 +40,7 @@ cd niri-mocha-dotfiles
 | **Icon & Cursor Theme** | `Fluent-dark` icons, `Adwaita` (`24px`) cursor |
 | **UI & Code Fonts** | `JetBrainsMono Nerd Font` (`9pt` global default), `GoogleSansCode Nerd Font`, `Noto Fonts Emoji` |
 | **File Manager & Archives** | Thunar (`gvfs-mtp`, `tumbler`, `ffmpegthumbnailer`) + `xarchiver` ("Extract Here" custom action) |
-| **Desktop Icons** | `pcmanfm-qt --desktop` (transparent Wayland layer + custom QSS right-click menu) |
+| **Desktop Icons** | `xfdesktop` transparent icon overlay with native Thunar folder shortcuts & removable drive support |
 | **Screenshots & Recording** | `grim` + `slurp` + `swappy` / `satty` (`wl-clipboard`), `gpu-screen-recorder` (60fps hardware HEVC) |
 | **Image & Media Viewers** | Viewnior, `mpv` |
 | **Audio & Utilities** | PipeWire (`pipewire-pulse`, `pipewire-alsa`), `pamixer`, `pavucontrol`, `brightnessctl` |
