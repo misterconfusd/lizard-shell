@@ -50,6 +50,10 @@ menu menuitem:hover, .menu menuitem:hover, .context-menu menuitem:hover, popover
     background-color: {{colors.surface_container_high.default.hex}};
     color: {{colors.primary.default.hex}};
 }
+XfdesktopWindow, XfdesktopWindow > *, .xfdesktop-icon-view {
+    background-color: transparent;
+    background-image: none;
+}
 menu separator, .menu separator, popover separator {
     background-color: {{colors.surface_container_high.default.hex}};
 }

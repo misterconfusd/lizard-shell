@@ -8259,6 +8259,10 @@ menu menuitem:hover, .menu menuitem:hover, .context-menu menuitem:hover, popover
     background-color: #29292f;
     color: #bbc3ff;
 }
+XfdesktopWindow, XfdesktopWindow > *, .xfdesktop-icon-view {
+    background-color: transparent;
+    background-image: none;
+}
 menu separator, .menu separator, popover separator {
     background-color: #29292f;
 }
