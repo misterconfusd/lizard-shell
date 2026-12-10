@@ -28,7 +28,7 @@ if os.path.exists(niri_c):
     with open(niri_c, "w") as f: f.write(txt)
 
 # 3. Rofi
-for rp in [os.path.expanduser("~/.config/matugen/rofi-colors.rasi"), os.path.expanduser("~/.config/rofi/colors.rasi")]:
+for rp in [os.path.expanduser("~/.config/rofi/colors.rasi"), os.path.expanduser("~/.config/rofi/colors.rasi")]:
     if os.path.exists(rp):
         with open(rp) as f: txt = f.read()
         txt = re.sub(r'(bg\s*:\s*)#[0-9a-fA-F]{6}([0-9a-fA-F]{0,2};)', rf'\g<1>{c["background"]}\g<2>', txt)
