@@ -113,17 +113,9 @@ if [ -n "$selected" ]; then
     FULL_WALL="$WALL_DIR/$selected"
     sed -i "s|^wallpaper =.*|wallpaper = $FULL_WALL|" ~/.config/waypaper/config.ini
 
-    for prof in default lxqt; do
-        mkdir -p "$HOME/.config/pcmanfm-qt/$prof"
-        CONF="$HOME/.config/pcmanfm-qt/$prof/settings.conf"
-        if [ -f "$CONF" ]; then
-            sed -i "s|^WallpaperMode=.*|WallpaperMode=zoom|; s|^Wallpaper=.*|Wallpaper=$FULL_WALL|" "$CONF"
-            grep -q "^Wallpaper=" "$CONF" || sed -i "/^\[Desktop\]/a Wallpaper=$FULL_WALL" "$CONF"
-        fi
+    for prop in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep "last-image"); do
+        xfconf-query -c xfce4-desktop -p "$prop" -s "$FULL_WALL"
     done
-
-    pkill -9 pcmanfm-qt 2>/dev/null || true
-    QT_QPA_PLATFORMTHEME=qt6ct pcmanfm-qt --desktop --profile=default &
 
     matugen image -m dark --source-color-index 0 "$FULL_WALL"
     echo "matugen image -m dark --source-color-index 0 \"$FULL_WALL\"" > ~/.config/matugen/last-theme.sh

@@ -188,17 +188,17 @@ binds {
 include "colors.kdl"
 
 // Desktop icons layer (pcmanfm-qt)
-spawn-at-startup "env" "QT_QPA_PLATFORMTHEME=qt6ct" "pcmanfm-qt" "--desktop" "--profile=default"
+spawn-at-startup "xfdesktop"
 
 window-rule {
-    match app-id="^pcmanfm-qt$"
+    match app-id="^xfdesktop$"
     open-floating true
     border { off; }
     shadow { off; }
 }
 
 window-rule {
-    match app-id="^pcmanfm-qt$" title="(Properties|Open With|Preferences|Confirm|Rename|Create|File)"
+    match app-id="^xfdesktop$" title="(Properties|Open With|Preferences|Confirm|Rename|Create|File)"
     open-floating true
     border { on; }
     shadow { on; }
