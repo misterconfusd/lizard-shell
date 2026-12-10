@@ -191,3 +191,8 @@ include "colors.kdl"
 spawn-at-startup "/home/confusd/.local/bin/waypaper" "--restore"
 spawn-at-startup "xfdesktop"
 spawn-at-startup "env" "CC_DAEMON=1" "LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so" "control-center"
+
+window-rule {
+    match title="^Pick a Color$"
+    open-floating true
+}
