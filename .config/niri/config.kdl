@@ -188,6 +188,7 @@ binds {
 include "colors.kdl"
 
 // Desktop icons layer (pcmanfm-qt)
+spawn-at-startup "/home/confusd/.local/bin/waypaper" "--restore"
 spawn-at-startup "xfdesktop"
 
 window-rule {
