@@ -1,4 +1,3 @@
-@import "colors.rasi"
 
 configuration {
     modi: "drun,run,window,filebrowser";
@@ -22,6 +21,8 @@ configuration {
     margin: 0;
     padding: 0;
 }
+
+@import "colors.rasi"
 
 window {
     location: south west;
