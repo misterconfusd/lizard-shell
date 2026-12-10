@@ -4,3 +4,7 @@
 
 .local/bin/streamtube
 .local/bin/pdfcraft*
+src/control-center/target/
+**/target/
+**/target/
+.local/bin/control-center

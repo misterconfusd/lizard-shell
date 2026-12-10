@@ -1,9 +1,16 @@
 [package]
 name = "control-center"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 
 [dependencies]
 gtk4 = "0.9"
 gtk4-layer-shell = "0.4"
 glib = "0.20"
+qrcode = { version = "0.14", default-features = false }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
