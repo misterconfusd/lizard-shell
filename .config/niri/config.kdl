@@ -190,13 +190,11 @@ include "colors.kdl"
 // Desktop icons layer (pcmanfm-qt)
 spawn-at-startup "/home/confusd/.local/bin/waypaper" "--restore"
 spawn-at-startup "sh" "-c" "sleep 0.8 && xfdesktop"
-spawn-at-startup "sh" "-c" "sleep 1.2 && CC_DAEMON=1 LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so control-center"
 
 window-rule {
     match title="^Pick a Color$"
     open-floating true
 }
-spawn-at-startup "sh" "-c" "sleep 1.8 && TS_DAEMON=1 LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so theme-studio"
 
 animations {
     slowdown 0.82
