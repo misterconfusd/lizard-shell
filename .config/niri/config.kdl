@@ -189,18 +189,8 @@ include "colors.kdl"
 
 // Desktop icons layer (pcmanfm-qt)
 spawn-at-startup "/home/confusd/.local/bin/waypaper" "--restore"
-spawn-at-startup "xfdesktop"
+spawn-at-startup "desktop-icons"
 
 window-rule {
-    match app-id="^xfdesktop$"
-    open-floating true
-    border { off; }
-    shadow { off; }
-}
 
 window-rule {
-    match app-id="^xfdesktop$" title="(Properties|Open With|Preferences|Confirm|Rename|Create|File)"
-    open-floating true
-    border { on; }
-    shadow { on; }
-}
