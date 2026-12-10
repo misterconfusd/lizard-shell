@@ -1,17 +1,110 @@
 configuration {
-    modi: "drun,run";
-    show-icons: false;
+    modi: "drun,run,window,filebrowser";
+    show-icons: true;
+    icon-theme: "Fluent-dark";
+    display-drun: "";
+    display-run: "";
+    display-window: "";
+    display-filebrowser: "";
     drun-display-format: "{name}";
-    disable-history: true;
+    hover-select: true;
+    me-select-entry: "";
+    me-accept-entry: "MousePrimary";
+    font: "JetBrainsMono Nerd Font 10";
 }
 
-@theme "~/.config/rofi/catppuccin-mocha.rasi"
+@import "colors.rasi"
+
+* {
+    background-color: transparent;
+    text-color: @fg;
+    margin: 0;
+    padding: 0;
+}
 
 window {
-    border-radius: 10px;
-    width: 340px;
     location: south west;
     anchor: south west;
     x-offset: 6px;
     y-offset: -6px;
+    width: 350px;
+    background-color: @bg;
+    border: 2px solid @border;
+    border-radius: 10px;
+    padding: 12px;
+}
+
+mainbox {
+    spacing: 10px;
+    children: [ inputbar, listview, mode-switcher ];
+}
+
+inputbar {
+    background-color: @bg-alt;
+    border-radius: 8px;
+    padding: 9px 12px;
+    spacing: 10px;
+    children: [ prompt, entry ];
+}
+
+prompt {
+    text-color: @accent;
+    font: "JetBrainsMono Nerd Font 11";
+}
+
+entry {
+    placeholder: "Search apps...";
+    placeholder-color: @fg-alt;
+}
+
+listview {
+    lines: 8;
+    columns: 1;
+    fixed-height: true;
+    spacing: 4px;
+    scrollbar: false;
+}
+
+element {
+    padding: 7px 10px;
+    spacing: 10px;
+    border-radius: 8px;
+}
+
+element normal.normal, element alternate.normal {
+    background-color: transparent;
+    text-color: @fg;
+}
+
+element selected.normal {
+    background-color: @accent;
+    text-color: #101418;
+}
+
+element-icon {
+    size: 20px;
+    vertical-align: 0.5;
+}
+
+element-text {
+    vertical-align: 0.5;
+    text-color: inherit;
+}
+
+mode-switcher {
+    spacing: 6px;
+    padding-top: 4px;
+}
+
+button {
+    background-color: @bg-alt;
+    text-color: @fg-alt;
+    border-radius: 8px;
+    padding: 6px;
+    font: "JetBrainsMono Nerd Font 11";
+}
+
+button selected {
+    background-color: @accent;
+    text-color: #101418;
 }
