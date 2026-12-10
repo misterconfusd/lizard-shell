@@ -18,10 +18,10 @@
 
 @keyframes ripple-on-headerbar {
   from {
-    background-image: radial-gradient(circle farthest-corner at center, #bbc3ff 30%, transparent 0%);
+    background-image: radial-gradient(circle farthest-corner at center, #a0d49b 30%, transparent 0%);
   }
   to {
-    background-image: radial-gradient(circle farthest-corner at center, #bbc3ff 100%, transparent 0%);
+    background-image: radial-gradient(circle farthest-corner at center, #a0d49b 100%, transparent 0%);
   }
 }
 
@@ -29,7 +29,7 @@
  * Base States *
  ***************/
 .background {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   color: white;
 }
 
@@ -63,11 +63,11 @@ dialog-host > dialog.view sheet:disabled, iconview:disabled, .view:disabled {
 }
 
 textview text {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
 }
 
 textview border {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   color: rgba(255, 255, 255, 0.7);
 }
 
@@ -78,7 +78,7 @@ iconview:hover, iconview:selected {
 rubberband, .content-view rubberband, .content-view columnview.view > rubberband,
 .content-view treeview.view > rubberband, .content-view .rubberband, columnview.view > rubberband,
 treeview.view > rubberband, gridview > rubberband, flowbox > rubberband {
-  border: 1px solid #bbc3ff;
+  border: 1px solid #a0d49b;
   background-color: rgba(224, 224, 224, 0.3);
 }
 
@@ -101,7 +101,7 @@ gridview > child:selected {
 
 coverflow cover {
   color: white;
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   border: 1px solid black;
 }
 
@@ -126,7 +126,7 @@ label.osd {
 }
 
 label.search-information {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: rgba(0, 0, 0, 0.87);
 }
 
@@ -155,7 +155,7 @@ dialog-host > dialog.osd:not(progressbar):not(button):not(menubutton):not(splitb
 popover.background.touch-selection > contents, popover.background.magnifier > arrow,
 popover.background.magnifier > contents, .osd {
   color: white;
-  background-color: #1b1b21;
+  background-color: #181d17;
   background-clip: padding-box;
   border-radius: 6px;
   border: none;
@@ -262,7 +262,7 @@ entry:focus-within {
   background-color: rgba(255, 255, 255, 0.04);
   box-shadow: inset 0 0 0 2px transparent;
   color: white;
-  outline: 2px solid #bbc3ff;
+  outline: 2px solid #a0d49b;
   outline-offset: -2px;
 }
 
@@ -479,12 +479,12 @@ entry.success:disabled {
 entry > progress,
 entry progress > trough > progress {
   margin: 0;
-  border-bottom: 2px solid #bbc3ff;
+  border-bottom: 2px solid #a0d49b;
   background-color: transparent;
 }
 
 treeview entry.flat, treeview entry {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
 }
 
 treeview entry.flat, treeview entry.flat:focus-within, treeview entry, treeview entry:focus-within {
@@ -541,10 +541,10 @@ editablelabel > stack > text {
  ***********/
 @keyframes needs-attention {
   from {
-    background-image: radial-gradient(farthest-side, #bbc3ff 0%, rgba(224, 224, 224, 0) 0%);
+    background-image: radial-gradient(farthest-side, #a0d49b 0%, rgba(224, 224, 224, 0) 0%);
   }
   to {
-    background-image: radial-gradient(farthest-side, #bbc3ff 95%, rgba(224, 224, 224, 0));
+    background-image: radial-gradient(farthest-side, #a0d49b 95%, rgba(224, 224, 224, 0));
   }
 }
 
@@ -647,7 +647,7 @@ row.spin spinbutton > button.image-button.up:checked:not(.flat):not(.raised):not
 row.spin spinbutton > button.image-button.down:checked:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque),
 row.spin spinbutton > button.image-button.down:checked:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(ltr):last-child,
 row.spin spinbutton > button.image-button.down:checked:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(rtl):first-child, headerbar popover button:checked:not(.suggested-action):not(.destructive-action):not(.flat), button:checked {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: rgba(0, 0, 0, 0.87);
 }
 
@@ -824,7 +824,7 @@ button.text-image-button image:not(:only-child), button.text-button.image-button
 button.osd {
   padding: 12px 16px;
   box-shadow: none;
-  background-color: #1b1b21;
+  background-color: #181d17;
   color: white;
 }
 
@@ -847,7 +847,7 @@ button.osd:disabled {
 }
 
 button.suggested-action {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: rgba(0, 0, 0, 0.87);
 }
 
@@ -878,7 +878,7 @@ button.suggested-action:focus {
 
 button.suggested-action.flat {
   background-color: transparent;
-  color: #bbc3ff;
+  color: #a0d49b;
 }
 
 button.suggested-action.flat:disabled {
@@ -978,9 +978,9 @@ button.card.keyboard-activating, button.card:active {
 
 button.card:checked {
   background-image: none;
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: rgba(0, 0, 0, 0.87);
-  border-color: #bbc3ff;
+  border-color: #a0d49b;
 }
 
 button.card:checked:hover {
@@ -1063,7 +1063,7 @@ menubutton.osd {
 }
 
 menubutton.suggested-action {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: white;
 }
 
@@ -1201,7 +1201,7 @@ splitbutton.flat > menubutton > button {
 }
 
 splitbutton.suggested-action {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: white;
 }
 
@@ -1493,7 +1493,7 @@ list > row button.image-button:not(.flat):checked {
 
 
 list > row button.image-button:not(.flat).suggested-action {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: rgba(0, 0, 0, 0.87);
 }
 
@@ -1547,7 +1547,7 @@ spinbutton:focus-within {
   background-color: rgba(255, 255, 255, 0.04);
   box-shadow: inset 0 0 0 2px transparent;
   color: white;
-  outline: 2px solid #bbc3ff;
+  outline: 2px solid #a0d49b;
   outline-offset: -2px;
 }
 
@@ -1796,7 +1796,7 @@ button.combo:only-child:disabled {
 .toolbar,
 toolbar {
   padding: 3px 6px;
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   border-spacing: 6px;
 }
 
@@ -1810,7 +1810,7 @@ toolbar.osd {
   padding: 6px;
   border-radius: 6px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 3px 4px rgba(0, 0, 0, 0.14), 0 1px 6px rgba(0, 0, 0, 0.12), inset 0 1px rgba(255, 255, 255, 0.1);
-  background-color: #1b1b21;
+  background-color: #181d17;
   color: white;
 }
 
@@ -1891,7 +1891,7 @@ searchbar > revealer > box {
   border-style: solid;
   border-width: 0 0 1px;
   border-color: rgba(255, 255, 255, 0.12);
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   background-clip: border-box;
   box-shadow: none;
 }
@@ -1949,8 +1949,8 @@ headerbar entry {
 }
 
 headerbar entry:focus-within {
-  box-shadow: inset 0 0 0 2px #bbc3ff;
-  outline-color: #bbc3ff;
+  box-shadow: inset 0 0 0 2px #a0d49b;
+  outline-color: #a0d49b;
 }
 
 headerbar entry:disabled {
@@ -1976,7 +1976,7 @@ headerbar {
   margin: 0;
   border: none;
   transition: all 75ms cubic-bezier(0, 0, 0.2, 1);
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   color: white;
   box-shadow: none;
 }
@@ -1986,7 +1986,7 @@ headerbar:disabled {
 }
 
 headerbar:backdrop {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   color: rgba(255, 255, 255, 0.7);
 }
 
@@ -2064,7 +2064,7 @@ headerbar headerbar + separator {
 headerbar stackswitcher {
   margin: 0;
   border-radius: 9999px;
-  border: 2px solid #bbc3ff;
+  border: 2px solid #a0d49b;
 }
 
 headerbar stackswitcher.linked:not(.vertical) > button:not(.suggested-action):not(.destructive-action).text-button {
@@ -2072,14 +2072,14 @@ headerbar stackswitcher.linked:not(.vertical) > button:not(.suggested-action):no
 }
 
 headerbar stackswitcher.linked:not(.vertical) > button:not(.suggested-action):not(.destructive-action).text-button:checked {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: rgba(0, 0, 0, 0.87);
 }
 
 headerbar.selection-mode {
   transition: background-color 0.1ms 225ms, color 75ms cubic-bezier(0, 0, 0.2, 1);
   box-shadow: inset 0 1px rgba(255, 255, 255, 0);
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: rgba(0, 0, 0, 0.87);
 }
 
@@ -2102,7 +2102,7 @@ headerbar.selection-mode .selection-menu .arrow {
 
 headerbar .selection-mode {
   box-shadow: inset 0 1px rgba(255, 255, 255, 0);
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
 }
 
 .tiled headerbar, .tiled-top headerbar, .tiled-right headerbar, .tiled-bottom headerbar, .tiled-left headerbar, .maximized headerbar, .fullscreen headerbar {
@@ -2111,14 +2111,14 @@ headerbar .selection-mode {
 
 headerbar.default-decoration {
   min-height: 36px;
-  background-color: #0d0e13;
-  background-image: image(#0d0e13);
+  background-color: #0b0f0a;
+  background-image: image(#0b0f0a);
   color: white;
 }
 
 headerbar.default-decoration:backdrop {
-  background-color: #0d0e13;
-  background-image: image(#0d0e13);
+  background-color: #0b0f0a;
+  background-image: image(#0b0f0a);
   color: rgba(255, 255, 255, 0.7);
 }
 
@@ -2140,11 +2140,11 @@ headerbar.default-decoration windowcontrols menubutton {
 }
 
 window.devel headerbar.titlebar {
-  background: #0d0e13 cross-fade(10% -gtk-icontheme("system-run-symbolic"), image(transparent)) 90% 0/256px 256px no-repeat, linear-gradient(to right, transparent 65%, rgba(224, 224, 224, 0.1)), linear-gradient(to top, #343434 3px, #393939);
+  background: #0b0f0a cross-fade(10% -gtk-icontheme("system-run-symbolic"), image(transparent)) 90% 0/256px 256px no-repeat, linear-gradient(to right, transparent 65%, rgba(224, 224, 224, 0.1)), linear-gradient(to top, #343434 3px, #393939);
 }
 
 window.devel headerbar.titlebar:backdrop {
-  background: #0d0e13 cross-fade(10% -gtk-icontheme("system-run-symbolic"), image(transparent)) 90% 0/256px 256px no-repeat, image(#0d0e13);
+  background: #0b0f0a cross-fade(10% -gtk-icontheme("system-run-symbolic"), image(transparent)) 90% 0/256px 256px no-repeat, image(#0b0f0a);
   /* background-color would flash */
 }
 
@@ -2316,7 +2316,7 @@ treeview.view.expander:disabled {
 
 columnview.view.progressbar,
 treeview.view.progressbar {
-  border-bottom: 6px solid #bbc3ff;
+  border-bottom: 6px solid #a0d49b;
   box-shadow: none;
   background-color: transparent;
   background-image: none;
@@ -2358,7 +2358,7 @@ treeview.view > header > button:not(:focus):not(:hover):not(:active) {
 columnview.view > header > button, columnview.view > header > button:disabled,
 treeview.view > header > button,
 treeview.view > header > button:disabled {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
 }
 
 columnview.view > header > button:first-child,
@@ -2377,14 +2377,14 @@ treeview.view header.button.dnd {
   border-color: rgba(255, 255, 255, 0.12);
   border-radius: 0;
   box-shadow: none;
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   background-clip: border-box;
-  color: #bbc3ff;
+  color: #a0d49b;
 }
 
 columnview.view acceleditor > label,
 treeview.view acceleditor > label {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
 }
 
 /*********
@@ -2480,16 +2480,16 @@ popover.background > arrow,
 popover.background > contents {
   transition: box-shadow 75ms cubic-bezier(0, 0, 0.2, 1);
   padding: 6px;
-  background-color: #1b1b21;
+  background-color: #181d17;
   background-clip: border-box;
   border-radius: 14px;
   color: white;
-  border: 2px solid #bbc3ff;
+  border: 2px solid #a0d49b;
 }
 
 popover.background:backdrop > arrow,
 popover.background:backdrop > contents {
-  border: 2px solid #bbc3ff;
+  border: 2px solid #a0d49b;
 }
 
 popover.background modelbutton {
@@ -2507,7 +2507,7 @@ popover.background modelbutton {
 
 popover.background modelbutton:hover {
   transition: none;
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: rgba(0, 0, 0, 0.87);
 }
 
@@ -2637,7 +2637,7 @@ frame > paned > notebook > header, notebook.frame > header {
 }
 
 notebook, notebook.frame {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   border-radius: 12px;
 }
 
@@ -2833,7 +2833,7 @@ tabbar tabbox > revealer > indicator {
   min-width: 2px;
   border-radius: 2px;
   margin: 3px 6px;
-  background: alpha(#bbc3ff, 0.5);
+  background: alpha(#a0d49b, 0.5);
 }
 
 tabbar tabbox.single-tab tab, tabbar tabbox.single-tab tab:hover, tabbar tabbox.single-tab tab:active {
@@ -2861,7 +2861,7 @@ tabbar .end-action:dir(ltr) {
 
 dnd tab {
   min-height: 24px;
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   color: white;
   margin: 24px;
   outline: none;
@@ -2886,7 +2886,7 @@ tabbar tab indicator,
 dnd tab indicator {
   min-height: 2px;
   border-radius: 2px;
-  background: alpha(#bbc3ff, 0.5);
+  background: alpha(#a0d49b, 0.5);
   transform: translateY(4px);
 }
 
@@ -2913,12 +2913,12 @@ tabthumbnail .needs-attention:dir(rtl) {
 }
 
 tabthumbnail .needs-attention > widget {
-  background: #bbc3ff;
+  background: #a0d49b;
   min-width: 12px;
   min-height: 12px;
   border-radius: 6px;
   margin: 3px;
-  box-shadow: 0 1px 2px alpha(#bbc3ff, 0.4);
+  box-shadow: 0 1px 2px alpha(#a0d49b, 0.4);
 }
 
 tabthumbnail .card {
@@ -2932,7 +2932,7 @@ tabthumbnail .card picture {
 }
 
 tabthumbnail.pinned .card {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   color: white;
 }
 
@@ -3126,8 +3126,8 @@ switch {
 }
 
 switch:checked {
-  background-color: #bbc3ff;
-  border-color: #bbc3ff;
+  background-color: #a0d49b;
+  border-color: #a0d49b;
 }
 
 switch:disabled {
@@ -3163,8 +3163,8 @@ switch:focus:hover > slider {
 }
 
 switch:checked > slider {
-  background-color: #0d0e13;
-  color: #0d0e13;
+  background-color: #0b0f0a;
+  color: #0b0f0a;
 }
 
 /*************************
@@ -3217,7 +3217,7 @@ check:checked, check:indeterminate,
 radio:checked,
 radio:indeterminate {
   border-color: transparent;
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: rgba(0, 0, 0, 0.87);
 }
 
@@ -3240,7 +3240,7 @@ radio:checked:disabled,
 radio:indeterminate:disabled {
   border-color: transparent;
   background-color: rgba(255, 255, 255, 0.3);
-  color: #0d0e13;
+  color: #0b0f0a;
 }
 
 check:disabled,
@@ -3272,20 +3272,20 @@ popover check:not(:checked):not(:indeterminate):not(:disabled):hover, popover ra
 
 popover check:active, popover check:checked, popover check:indeterminate, popover radio:active, popover radio:checked, popover radio:indeterminate {
   border-color: transparent;
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: rgba(0, 0, 0, 0.87);
 }
 
 popover check:active:hover, popover check:checked:hover, popover check:indeterminate:hover, popover radio:active:hover, popover radio:checked:hover, popover radio:indeterminate:hover {
   border-color: transparent;
   background-color: rgba(0, 0, 0, 0.87);
-  color: #bbc3ff;
+  color: #a0d49b;
 }
 
 popover check:active:disabled, popover check:checked:disabled, popover check:indeterminate:disabled, popover radio:active:disabled, popover radio:checked:disabled, popover radio:indeterminate:disabled {
   border-color: transparent;
   background-color: rgba(255, 255, 255, 0.3);
-  color: #0d0e13;
+  color: #0b0f0a;
 }
 
 popover check, popover check:hover, popover check:active, popover check:disabled, popover radio, popover radio:hover, popover radio:active, popover radio:disabled {
@@ -3373,11 +3373,11 @@ scale trough:disabled {
 
 scale highlight {
   transition: background-image 75ms cubic-bezier(0, 0, 0.2, 1);
-  background-image: image(#bbc3ff);
+  background-image: image(#a0d49b);
 }
 
 scale highlight:disabled {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   background-image: image(rgba(255, 255, 255, 0.3));
 }
 
@@ -3393,17 +3393,17 @@ scale fill:disabled {
 scale slider {
   transition: all 75ms cubic-bezier(0, 0, 0.2, 1);
   border-radius: 9999px;
-  color: #bbc3ff;
-  background-color: #0d0e13;
-  box-shadow: inset 0 0 0 2px #bbc3ff;
+  color: #a0d49b;
+  background-color: #0b0f0a;
+  box-shadow: inset 0 0 0 2px #a0d49b;
 }
 
 scale slider:hover {
-  box-shadow: inset 0 0 0 2px #bbc3ff, 0 0 0 8px rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 2px #a0d49b, 0 0 0 8px rgba(255, 255, 255, 0.12);
 }
 
 scale slider:active {
-  box-shadow: inset 0 0 0 4px #bbc3ff, 0 0 0 8px rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 4px #a0d49b, 0 0 0 8px rgba(255, 255, 255, 0.12);
 }
 
 scale slider:disabled {
@@ -3711,7 +3711,7 @@ progressbar trough {
 
 progressbar progress {
   border-radius: 6px;
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
 }
 
 progressbar.osd {
@@ -3728,7 +3728,7 @@ progressbar.osd trough {
 }
 
 progressbar.osd progress {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
 }
 
 progressbar trough.empty progress {
@@ -3771,7 +3771,7 @@ levelbar block.low {
 }
 
 levelbar block.high, levelbar block:not(.empty) {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
 }
 
 levelbar block.full {
@@ -3795,7 +3795,7 @@ window.dialog.print drawing {
 window.dialog.print drawing paper {
   padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   color: white;
 }
 
@@ -3842,7 +3842,7 @@ actionbar > revealer > box {
   padding: 6px;
   border-spacing: 6px;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   background-clip: border-box;
   box-shadow: none;
 }
@@ -3861,7 +3861,7 @@ stack scrolledwindow.frame viewport.frame list {
 
 scrolledwindow > overshoot.top {
   background-size: 200% 70%;
-  background-image: radial-gradient(farthest-side at top, alpha(#bbc3ff, 0.24) 99%, transparent 100%);
+  background-image: radial-gradient(farthest-side at top, alpha(#a0d49b, 0.24) 99%, transparent 100%);
   background-repeat: no-repeat;
   background-position: center top;
   background-color: transparent;
@@ -3871,7 +3871,7 @@ scrolledwindow > overshoot.top {
 
 scrolledwindow > overshoot.bottom {
   background-size: 200% 70%;
-  background-image: radial-gradient(farthest-side at bottom, alpha(#bbc3ff, 0.24) 99%, transparent 100%);
+  background-image: radial-gradient(farthest-side at bottom, alpha(#a0d49b, 0.24) 99%, transparent 100%);
   background-repeat: no-repeat;
   background-position: center bottom;
   background-color: transparent;
@@ -3881,7 +3881,7 @@ scrolledwindow > overshoot.bottom {
 
 scrolledwindow > overshoot.left {
   background-size: 200% 70%;
-  background-image: radial-gradient(farthest-side at left, alpha(#bbc3ff, 0.24) 99%, transparent 100%);
+  background-image: radial-gradient(farthest-side at left, alpha(#a0d49b, 0.24) 99%, transparent 100%);
   background-repeat: no-repeat;
   background-position: left center;
   background-color: transparent;
@@ -3891,7 +3891,7 @@ scrolledwindow > overshoot.left {
 
 scrolledwindow > overshoot.right {
   background-size: 200% 70%;
-  background-image: radial-gradient(farthest-side at right, alpha(#bbc3ff, 0.24) 99%, transparent 100%);
+  background-image: radial-gradient(farthest-side at right, alpha(#a0d49b, 0.24) 99%, transparent 100%);
   background-repeat: no-repeat;
   background-position: right center;
   background-color: transparent;
@@ -3951,7 +3951,7 @@ list.content:not(.conversation-listbox) {
   border-radius: 7px;
   box-shadow: none;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
 }
 
 listview.boxed-list > row.expander list > row,
@@ -3994,7 +3994,7 @@ list.content:not(.conversation-listbox) > row:not(:last-child) {
 listview,
 list {
   border-color: rgba(255, 255, 255, 0.12);
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   color: rgba(255, 255, 255, 0.7);
 }
 
@@ -4046,7 +4046,7 @@ listview.view.navigation-sidebar > row {
 }
 
 listview.view.navigation-sidebar {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: rgba(0, 0, 0, 0.87);
   margin: 0 0 12px 0;
   border-radius: 0 12px 12px 0;
@@ -4576,7 +4576,7 @@ row.expander > box > list {
 }
 
 row.expander list.nested {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   color: inherit;
 }
 
@@ -4610,7 +4610,7 @@ row.expander:checked image.expander-row-arrow {
 }
 
 row.expander:checked image.expander-row-arrow:not(:disabled) {
-  color: #bbc3ff;
+  color: #a0d49b;
 }
 
 .osd row.expander:checked image.expander-row-arrow:not(:disabled) {
@@ -4632,7 +4632,7 @@ row.button > box > .icon:disabled {
 }
 
 row.button.suggested-action {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: rgba(0, 0, 0, 0.87);
 }
 
@@ -4717,7 +4717,7 @@ list.boxed-list-separate > row:last-child {
 }
 
 list.boxed-list-separate > row.entry:not(:selected).activatable.focused:hover, list.boxed-list-separate > row.entry:not(:selected).activatable.focused:active, list.boxed-list-separate > row.spin:not(:selected).activatable.focused:hover, list.boxed-list-separate > row.spin:not(:selected).activatable.focused:active {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   background-image: none;
 }
 
@@ -4741,12 +4741,12 @@ columnview row:not(:selected) cell editablelabel:not(.editing):focus-within {
 }
 
 columnview row:not(:selected) cell editablelabel.editing:focus-within {
-  outline: 2px solid #bbc3ff;
+  outline: 2px solid #a0d49b;
 }
 
 columnview row:not(:selected) cell editablelabel.editing text selection {
   color: rgba(0, 0, 0, 0.87);
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
 }
 
 .rich-list {
@@ -4779,7 +4779,7 @@ columnview row:not(:selected) cell editablelabel.editing text selection {
 }
 
 .app-notification button.text-button:not(:disabled) {
-  color: #bbc3ff;
+  color: #a0d49b;
 }
 
 .app-notification.frame,
@@ -4897,7 +4897,7 @@ calendar > grid > label.day-number.other-month {
  * Dialogs *
  ***********/
 window.dialog.message.background {
-  background-color: #1b1b21;
+  background-color: #181d17;
 }
 
 window.dialog.message box.dialog-vbox.vertical {
@@ -4907,12 +4907,12 @@ window.dialog.message box.dialog-vbox.vertical {
 window.dialog.message .titlebar {
   min-height: 24px;
   border-style: none;
-  background-color: #1b1b21;
+  background-color: #181d17;
   color: white;
 }
 
 window.dialog.message .titlebar:backdrop {
-  background-color: #1b1b21;
+  background-color: #181d17;
   color: rgba(255, 255, 255, 0.7);
 }
 
@@ -4930,11 +4930,11 @@ window.dialog.message.csd .dialog-action-area > button:not(:last-child) {
 }
 
 window.dialog.message.csd .dialog-action-area > button:not(:disabled) {
-  color: #bbc3ff;
+  color: #a0d49b;
 }
 
 window.dialog.message.csd .dialog-action-area > button.suggested-action:not(:disabled) {
-  color: #bbc3ff;
+  color: #a0d49b;
 }
 
 window.dialog.message.csd .dialog-action-area > button.destructive-action:not(:disabled) {
@@ -4955,11 +4955,11 @@ window.background.messagedialog .response-area > button:not(:last-child) {
 }
 
 window.background.messagedialog .response-area > button:not(:disabled) {
-  color: #bbc3ff;
+  color: #a0d49b;
 }
 
 window.background.messagedialog .response-area > button.suggested-action:not(:disabled) {
-  color: #bbc3ff;
+  color: #a0d49b;
 }
 
 window.background.messagedialog .response-area > button.destructive-action:not(:disabled) {
@@ -4981,7 +4981,7 @@ filechooser .dialog-action-box {
 
 filechooser #pathbarbox {
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
 }
 
 filechooser stack.view frame > border {
@@ -5120,7 +5120,7 @@ separator.sidebar.selection-mode, .selection-mode separator.sidebar {
  * File chooser *
  ****************/
 placessidebar {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
 }
 
 placessidebar > viewport.frame {
@@ -5165,7 +5165,7 @@ placessidebar .navigation-sidebar > row.sidebar-placeholder-row {
 }
 
 placessidebar .navigation-sidebar > row.sidebar-new-bookmark-row {
-  color: #bbc3ff;
+  color: #a0d49b;
 }
 
 placessidebar .navigation-sidebar > row:selected {
@@ -5209,7 +5209,7 @@ paned > separator {
 paned > separator.wide {
   min-width: 6px;
   min-height: 6px;
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   background-image: image(#4b4b4b), image(#4b4b4b);
   background-size: 1px 1px, 1px 1px;
 }
@@ -5294,8 +5294,8 @@ paned.vertical > separator.wide {
 
 .sidebar-pane toolbarview > scrolledwindow .navigation-sidebar > row:selected,
 .sidebar-pane toolbarview > stacksidebar.sidebar > scrolledwindow .navigation-sidebar > row:selected, listview.view.navigation-sidebar > row:selected {
-  background-color: #0d0e13;
-  color: #bbc3ff;
+  background-color: #0b0f0a;
+  color: #a0d49b;
 }
 
 .sidebar-pane toolbarview > scrolledwindow .navigation-sidebar > row:selected:hover, listview.view.navigation-sidebar > row:selected:hover {
@@ -5308,7 +5308,7 @@ paned.vertical > separator.wide {
 }
 
 .sidebar-pane {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   color: white;
 }
 
@@ -5331,7 +5331,7 @@ paned.vertical > separator.wide {
 .sidebar-pane toolbarview > scrolledwindow,
 .sidebar-pane toolbarview > placessidebar > scrolledwindow,
 .sidebar-pane toolbarview > stacksidebar.sidebar > scrolledwindow {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: rgba(0, 0, 0, 0.87);
   margin: 0 0 12px 0;
   border-radius: 0 12px 12px 0;
@@ -5466,13 +5466,13 @@ paned.vertical > separator.wide {
 }
 
 .sidebar-pane placessidebar .navigation-sidebar > row:selected {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
 }
 
 .sidebar-pane placessidebar .navigation-sidebar > row:selected,
 .sidebar-pane placessidebar .navigation-sidebar > row:selected label.sidebar-label,
 .sidebar-pane placessidebar .navigation-sidebar > row:selected image.sidebar-icon {
-  color: #bbc3ff;
+  color: #a0d49b;
 }
 
 .sidebar-pane placessidebar .navigation-sidebar > row:selected:hover {
@@ -5552,7 +5552,7 @@ window:not(.nautilus-window) > dialog-host toastoverlay navigation-split-view.dr
 
 window:not(.nautilus-window) > dialog-host toastoverlay overlay-split-view.drop-target .sidebar-pane button:not(.suggested-action):not(.destructive-action):checked,
 window:not(.nautilus-window) > dialog-host toastoverlay navigation-split-view.drop-target .sidebar-pane button:not(.suggested-action):not(.destructive-action):checked {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: rgba(0, 0, 0, 0.87);
 }
 
@@ -5579,7 +5579,7 @@ window:not(.nautilus-window) > dialog-host toastoverlay navigation-split-view.dr
 window:not(.nautilus-window) > dialog-host toastoverlay overlay-split-view.drop-target .sidebar-pane entry:focus-within,
 window:not(.nautilus-window) > dialog-host toastoverlay navigation-split-view.drop-target .sidebar-pane entry:focus-within {
   color: white;
-  outline-color: #bbc3ff;
+  outline-color: #a0d49b;
 }
 
 window:not(.nautilus-window) > dialog-host toastoverlay overlay-split-view.drop-target .sidebar-pane entry:focus-within image,
@@ -6015,13 +6015,13 @@ toolbarview > .bottom-bar .collapse-spacing headerbar.default-decoration > windo
 
 toolbarview > .top-bar.raised,
 toolbarview > .bottom-bar.raised {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   color: white;
 }
 
 toolbarview > .top-bar.raised:backdrop,
 toolbarview > .bottom-bar.raised:backdrop {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
 }
 
 toolbarview > .top-bar:backdrop > windowhandle,
@@ -6085,11 +6085,11 @@ infobar > revealer > box {
 }
 
 infobar.info > revealer > box button, infobar.info > revealer > box button.text-button:not(:disabled), infobar.info:hover > revealer > box button, infobar.info:hover > revealer > box button.text-button:not(:disabled), infobar.info:backdrop > revealer > box button, infobar.info:backdrop > revealer > box button.text-button:not(:disabled) {
-  color: #bbc3ff;
+  color: #a0d49b;
 }
 
 infobar.action > revealer > box, infobar.action:backdrop > revealer > box, infobar.question > revealer > box, infobar.question:backdrop > revealer > box {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: rgba(0, 0, 0, 0.87);
 }
 
@@ -6222,7 +6222,7 @@ colorswatch#add-color-button:only-child {
 }
 
 colorswatch#add-color-button overlay {
-  background-color: #1b1b21;
+  background-color: #181d17;
 }
 
 colorswatch:disabled {
@@ -6245,7 +6245,7 @@ colorchooser .popover.osd {
   transition: box-shadow 75ms cubic-bezier(0, 0, 0.2, 1);
   border-radius: 6px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 3px 4px rgba(0, 0, 0, 0.14), 0 1px 6px rgba(0, 0, 0, 0.12), inset 0 1px rgba(255, 255, 255, 0.1);
-  background-color: #1b1b21;
+  background-color: #181d17;
 }
 
 colorchooser .popover.osd:backdrop {
@@ -6256,7 +6256,7 @@ colorchooser .popover.osd:backdrop {
  * Misc *
  ********/
 .content-view {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
 }
 
 /**********************
@@ -6272,12 +6272,12 @@ window.csd {
   transition: none;
   margin: 0;
   padding: 0;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2), 0 10px 18px rgba(0, 0, 0, 0.14), 0 8px 24px rgba(0, 0, 0, 0.12), 0 0 0 2px #bbc3ff, 0 1px 2px transparent, 0 3px 4px transparent, 0 1px 6px transparent;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2), 0 10px 18px rgba(0, 0, 0, 0.14), 0 8px 24px rgba(0, 0, 0, 0.12), 0 0 0 2px #a0d49b, 0 1px 2px transparent, 0 3px 4px transparent, 0 1px 6px transparent;
 }
 
 window.csd:backdrop {
   transition: none;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 3px 4px rgba(0, 0, 0, 0.14), 0 1px 6px rgba(0, 0, 0, 0.12), 0 0 0 2px #bbc3ff, 0 3px 8px transparent, 0 10px 18px transparent, 0 8px 24px transparent;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 3px 4px rgba(0, 0, 0, 0.14), 0 1px 6px rgba(0, 0, 0, 0.12), 0 0 0 2px #a0d49b, 0 3px 8px transparent, 0 10px 18px transparent, 0 8px 24px transparent;
 }
 
 window.csd.maximized, window.csd.fullscreen, window.csd.tiled, window.csd.tiled-top, window.csd.tiled-right, window.csd.tiled-bottom, window.csd.tiled-left {
@@ -6301,16 +6301,16 @@ window.solid-csd {
   margin: 0;
   padding: 2px;
   border-radius: 0;
-  background-color: #0d0e13;
-  border: 2px solid #bbc3ff;
+  background-color: #0b0f0a;
+  border: 2px solid #a0d49b;
 }
 
 window.solid-csd:backdrop {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
 }
 
 window.ssd {
-  box-shadow: 0 0 0 2px #bbc3ff;
+  box-shadow: 0 0 0 2px #a0d49b;
 }
 
 windowcontrols {
@@ -6339,13 +6339,13 @@ windowcontrols > button:not(.suggested-action):not(.destructive-action) image {
 }
 
 windowcontrols > button:not(.suggested-action):not(.destructive-action).close:hover {
-  background-color: #bbc3ff;
-  color: #0d0e13;
+  background-color: #a0d49b;
+  color: #0b0f0a;
 }
 
 windowcontrols > button:not(.suggested-action):not(.destructive-action).close:active {
-  background-color: #c7c5d0;
-  color: #0d0e13;
+  background-color: #c2c9bd;
+  color: #0b0f0a;
 }
 
 gridview > child:selected, row:selected, calendar:selected {
@@ -6353,13 +6353,13 @@ gridview > child:selected, row:selected, calendar:selected {
 }
 
 dialog-host > dialog.view sheet:selected, .view:selected, iconview:selected, flowbox > flowboxchild:selected, calendar > grid > label.today {
-  color: #bbc3ff;
+  color: #a0d49b;
   background-color: rgba(224, 224, 224, 0.2);
 }
 
 text > selection, label > selection, calendar > grid > label.today:selected, stacksidebar row:selected, .navigation-sidebar > row:selected, placessidebar .navigation-sidebar > row:selected {
   color: rgba(0, 0, 0, 0.87);
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
 }
 
 .monospace {
@@ -6370,7 +6370,7 @@ text > selection, label > selection, calendar > grid > label.today:selected, sta
  * Touch Copy & Paste *
  **********************/
 cursor-handle {
-  color: #bbc3ff;
+  color: #a0d49b;
   -gtk-icon-source: -gtk-recolor(url("assets/scalable/cursor-handle-symbolic.svg"));
 }
 
@@ -6401,13 +6401,13 @@ shortcut > .keycap {
   border: solid 1px rgba(255, 255, 255, 0.12);
   border-radius: 7px;
   box-shadow: inset 0 -2px rgba(255, 255, 255, 0.12);
-  background-color: #1b1b21;
+  background-color: #181d17;
   color: white;
   font-size: smaller;
 }
 
 :not(decoration):not(window):drop(active) {
-  caret-color: #bbc3ff;
+  caret-color: #a0d49b;
 }
 
 stackswitcher {
@@ -6416,7 +6416,7 @@ stackswitcher {
   padding: 2px;
   margin: 6px 0;
   background-color: transparent;
-  border: 2px solid #bbc3ff;
+  border: 2px solid #a0d49b;
 }
 
 stackswitcher.linked:not(.vertical) > button:not(.suggested-action):not(.destructive-action) {
@@ -6500,7 +6500,7 @@ button.emoji-section {
 }
 
 button.emoji-section:checked {
-  color: #bbc3ff;
+  color: #a0d49b;
 }
 
 popover.emoji-picker emoji {
@@ -6535,15 +6535,15 @@ popover.entry-completion > contents {
 }
 
 .nautilus-window.background {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
 }
 
 .nautilus-window.background:backdrop {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
 }
 
 .nautilus-window flap.unfolded > placessidebar {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: rgba(0, 0, 0, 0.87);
   margin: 0 0 12px 0;
   border-radius: 0 12px 12px 0;
@@ -6573,12 +6573,12 @@ popover.entry-completion > contents {
 }
 
 .nautilus-window flap.unfolded > placessidebar > scrolledwindow > viewport > list.navigation-sidebar > row.activatable:selected {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   font-weight: 700;
 }
 
 .nautilus-window flap.unfolded > placessidebar > scrolledwindow > viewport > list.navigation-sidebar > row.activatable:selected, .nautilus-window flap.unfolded > placessidebar > scrolledwindow > viewport > list.navigation-sidebar > row.activatable:selected image.sidebar-icon, .nautilus-window flap.unfolded > placessidebar > scrolledwindow > viewport > list.navigation-sidebar > row.activatable:selected label.sidebar-label, .nautilus-window flap.unfolded > placessidebar > scrolledwindow > viewport > list.navigation-sidebar > row.activatable:selected button.sidebar-button {
-  color: #bbc3ff;
+  color: #a0d49b;
 }
 
 .nautilus-window flap.unfolded > placessidebar > scrolledwindow > viewport > list.navigation-sidebar > row.activatable:disabled, .nautilus-window flap.unfolded > placessidebar > scrolledwindow > viewport > list.navigation-sidebar > row.activatable:disabled image.sidebar-icon, .nautilus-window flap.unfolded > placessidebar > scrolledwindow > viewport > list.navigation-sidebar > row.activatable:disabled label.sidebar-label {
@@ -6586,7 +6586,7 @@ popover.entry-completion > contents {
 }
 
 .nautilus-window flap.unfolded > placessidebar > scrolledwindow > scrollbar {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   border: none;
 }
 
@@ -6599,21 +6599,21 @@ popover.entry-completion > contents {
 }
 
 .nautilus-window .nautilus-grid-view, .nautilus-window .nautilus-grid-view .view {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   border-radius: 6px;
 }
 
 .nautilus-window .nautilus-list-view, .nautilus-window .nautilus-list-view columnview.view,
 .nautilus-window .nautilus-network-view,
 .nautilus-window .nautilus-network-view columnview.view {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   border-radius: 6px;
 }
 
 .nautilus-window placesview {
   border-radius: 6px;
   margin: 0 6px 6px 0;
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
 }
 
 .nautilus-window placesview list, .nautilus-window placesview actionbar, .nautilus-window placesview actionbar > revealer > box {
@@ -6638,7 +6638,7 @@ popover.entry-completion > contents {
 
 .nautilus-window tabview stack statuspage {
   color: white;
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   border-radius: 6px;
   margin: 0 6px 6px 0;
 }
@@ -6700,7 +6700,7 @@ popover.entry-completion > contents {
   margin: 6px;
   border-style: none;
   border-radius: 6px;
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: rgba(0, 0, 0, 0.87);
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.2), 0 3px 4px rgba(0, 0, 0, 0.14), 0 1px 5px rgba(0, 0, 0, 0.12);
 }
@@ -6748,7 +6748,7 @@ popover.entry-completion > contents {
 }
 
 .nautilus-list-view listview.view > row.activatable:selected {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: rgba(0, 0, 0, 0.87);
 }
 
@@ -6912,7 +6912,7 @@ preferencesgroup button.accent-button.slate {
 }
 
 .history-view {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
 }
 
 #displayitem {
@@ -6955,7 +6955,7 @@ label.primary-label, label.month-name, label.secondary-label {
 }
 
 label.primary-label, label.month-name {
-  color: #bbc3ff;
+  color: #a0d49b;
 }
 
 label.secondary-label {
@@ -6967,7 +6967,7 @@ calendar-view {
 }
 
 calendar-view:selected {
-  color: #bbc3ff;
+  color: #a0d49b;
   font-weight: bold;
 }
 
@@ -6980,11 +6980,11 @@ label.header {
 
 calendar-view.current,
 weekgrid.current {
-  background-color: alpha(#bbc3ff, 0.3);
+  background-color: alpha(#a0d49b, 0.3);
 }
 
 popover.events {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   padding: 0;
 }
 
@@ -6994,7 +6994,7 @@ popover.events box {
 }
 
 popover.events list {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   border-radius: 6px;
 }
 
@@ -7054,7 +7054,7 @@ popover.event-popover > contents {
 }
 
 .search-viewport {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
 }
 
 .calendar-list {
@@ -7146,7 +7146,7 @@ datechooser button.day.flat.text-button:selected,
 datechooser button.day.flat.text-button.today:selected,
 datechooser button.day.flat.text-button:selected:focus,
 datechooser button.day.flat.text-button.today:selected:focus {
-  background-image: image(#bbc3ff);
+  background-image: image(#a0d49b);
   color: rgba(0, 0, 0, 0.87);
   font-weight: bold;
 }
@@ -7161,12 +7161,12 @@ datechooser button.day.flat.text-button.today:selected:focus dot {
 
 datechooser button.day.text-button.today,
 datechooser button.day.flat.text-button.today {
-  color: #bbc3ff;
+  color: #a0d49b;
 }
 
 datechooser button.day.text-button.today dot,
 datechooser button.day.flat.text-button.today dot {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
 }
 
 datechooser button.day.text-button.other-month:not(:hover), datechooser button.day.text-button.other-month:backdrop,
@@ -7226,7 +7226,7 @@ weekhourbar > label {
 }
 
 weekgrid > widget.now-strip {
-  background-color: alpha(#bbc3ff, 0.8);
+  background-color: alpha(#a0d49b, 0.8);
   margin: 0 0 0 1px;
   min-height: 3px;
 }
@@ -7234,7 +7234,7 @@ weekgrid > widget.now-strip {
 weekgrid:selected, weekgrid.dnd,
 .week-header:selected,
 .week-header.dnd {
-  background-color: alpha(#bbc3ff, 0.25);
+  background-color: alpha(#a0d49b, 0.25);
 }
 
 monthcell {
@@ -7245,17 +7245,17 @@ monthcell {
 }
 
 monthcell:hover:not(.out-of-month):not(.today) {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   transition: background-color 200ms;
   color: white;
 }
 
 monthcell:selected {
-  background-color: alpha(#bbc3ff, 0.1);
+  background-color: alpha(#a0d49b, 0.1);
 }
 
 monthcell:selected:hover {
-  background-color: alpha(#bbc3ff, 0.2);
+  background-color: alpha(#a0d49b, 0.2);
 }
 
 monthcell:selected label.day-label {
@@ -7267,25 +7267,25 @@ monthcell:nth-child(7n + 1) {
 }
 
 monthcell.today {
-  background-color: alpha(#bbc3ff, 0.2);
+  background-color: alpha(#a0d49b, 0.2);
 }
 
 monthcell.today:hover {
-  background-color: alpha(#bbc3ff, 0.3);
-  color: #bbc3ff;
+  background-color: alpha(#a0d49b, 0.3);
+  color: #a0d49b;
 }
 
 monthcell.today:selected {
-  background-color: alpha(#bbc3ff, 0.25);
+  background-color: alpha(#a0d49b, 0.25);
 }
 
 monthcell.today:selected:hover {
-  background-color: alpha(#bbc3ff, 0.35);
+  background-color: alpha(#a0d49b, 0.35);
 }
 
 monthcell.today label.day-label.numeric {
   color: rgba(0, 0, 0, 0.87);
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   border-radius: 9999px;
   padding: 0;
   min-height: 24px;
@@ -7367,7 +7367,7 @@ menubutton stack > box {
 
 window:not(.nautilus-window) > dialog-host toastoverlay overlay-split-view.drop-target .sidebar-pane,
 window:not(.nautilus-window) > dialog-host toastoverlay navigation-split-view.drop-target .sidebar-pane {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   color: white;
 }
 
@@ -7581,7 +7581,7 @@ screenshot-carousel box.frame.view {
 }
 
 .polari-room-list .sidebar > row.activatable:selected {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: rgba(0, 0, 0, 0.87);
 }
 
@@ -7624,7 +7624,7 @@ panelframeswitcher {
 
 .frameheader.header {
   min-height: 24px;
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
@@ -7662,7 +7662,7 @@ panelframeswitcher {
 }
 
 panelstatusbar {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
 }
 
 panelstatusbar > menubutton > button,
@@ -7703,7 +7703,7 @@ panelstatusbar > paneltogglebutton button.image-button {
 }
 
 .style-variant button.toggle:checked > stylevariantpreview > .wallpaper {
-  outline-color: #bbc3ff;
+  outline-color: #a0d49b;
 }
 
 window.dialog > .dialog-vbox > box > scrolledwindow > viewport > widget > list.boxed-list {
@@ -7807,7 +7807,7 @@ avatar.image {
   box-shadow: none;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background-clip: border-box;
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   color: rgba(255, 255, 255, 0.7);
 }
 
@@ -7851,7 +7851,7 @@ preferencesgroup > box button.background-preview-button.toggle:active {
 }
 
 preferencesgroup > box button.background-preview-button.toggle:checked {
-  outline-color: #bbc3ff;
+  outline-color: #a0d49b;
 }
 
 statuspage > scrolledwindow > viewport > box {
@@ -7900,7 +7900,7 @@ toast {
   border-spacing: 6px;
   padding: 6px;
   box-shadow: 0 3px 4px rgba(0, 0, 0, 0.2), 0 12px 14px rgba(0, 0, 0, 0.14), 0 9px 18px rgba(0, 0, 0, 0.12), inset 0 1px rgba(255, 255, 255, 0.1);
-  background-color: #1b1b21;
+  background-color: #181d17;
   color: white;
   border: none;
 }
@@ -7922,7 +7922,7 @@ viewswitcher {
 }
 
 viewswitcher.wide button.toggle:checked, viewswitcher.wide button.toggle.flat:checked {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: rgba(0, 0, 0, 0.87);
 }
 
@@ -7935,7 +7935,7 @@ viewswitcher.wide button.toggle:checked indicatorbin.needs-attention > indicator
 }
 
 viewswitcher.wide button.toggle:checked indicatorbin.needs-attention > indicator > label, viewswitcher.wide button.toggle.flat:checked indicatorbin.needs-attention > indicator > label {
-  color: #bbc3ff;
+  color: #a0d49b;
 }
 
 viewswitcher.narrow button.toggle {
@@ -7953,7 +7953,7 @@ headerbar viewswitcher.narrow button.toggle {
 }
 
 headerbar viewswitcher.narrow button.toggle:checked {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: rgba(0, 0, 0, 0.87);
 }
 
@@ -7962,7 +7962,7 @@ headerbar viewswitcher.narrow button.toggle:checked indicator {
 }
 
 headerbar viewswitcher.narrow button.toggle:checked indicator > label {
-  color: #bbc3ff;
+  color: #a0d49b;
 }
 
 headerbar viewswitcher.narrow button.toggle:checked:backdrop {
@@ -8057,7 +8057,7 @@ indicatorbin > mask {
 }
 
 indicatorbin.needs-attention > indicator {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
 }
 
 indicatorbin.needs-attention > indicator > label {
@@ -8084,17 +8084,17 @@ themeselector checkbutton.follow:checked, themeselector checkbutton.light:checke
 panelthemeselector checkbutton.follow:checked,
 panelthemeselector checkbutton.light:checked,
 panelthemeselector checkbutton.dark:checked {
-  box-shadow: inset 0 0 0 2px #bbc3ff;
+  box-shadow: inset 0 0 0 2px #a0d49b;
 }
 
 themeselector checkbutton.follow,
 panelthemeselector checkbutton.follow {
-  background-image: linear-gradient(to bottom right, #e4e1e9 50%, #202020 50%);
+  background-image: linear-gradient(to bottom right, #e0e4db 50%, #202020 50%);
 }
 
 themeselector checkbutton.light,
 panelthemeselector checkbutton.light {
-  background-color: #e4e1e9;
+  background-color: #e0e4db;
 }
 
 themeselector checkbutton.dark,
@@ -8131,7 +8131,7 @@ panelthemeselector checkbutton.theme-selector radio:checked,
 panelthemeselector checkbutton.theme-selector radio:checked:hover,
 panelthemeselector checkbutton.theme-selector radio:checked:active {
   color: rgba(0, 0, 0, 0.87);
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   box-shadow: 0 2px 3px -1px rgba(0, 0, 0, 0.08), 0 1px 2px 0 rgba(0, 0, 0, 0.1);
 }
 
@@ -8147,7 +8147,7 @@ popover themeswitcher .check {
   margin: 0;
   border-radius: 9999px;
   color: rgba(0, 0, 0, 0.87);
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
 }
 
 popover themeswitcher .check, popover themeswitcher .check:hover, popover themeswitcher .check:active {
@@ -8175,11 +8175,11 @@ popover themeswitcher checkbutton {
 }
 
 popover themeswitcher checkbutton:checked {
-  box-shadow: inset 0 0 0 2px #bbc3ff;
+  box-shadow: inset 0 0 0 2px #a0d49b;
 }
 
 popover themeswitcher checkbutton.system {
-  background: linear-gradient(-45deg, #1b1b21 50%, white 50%);
+  background: linear-gradient(-45deg, #181d17 50%, white 50%);
 }
 
 popover themeswitcher checkbutton.light {
@@ -8189,7 +8189,7 @@ popover themeswitcher checkbutton.light {
 
 popover themeswitcher checkbutton.dark {
   color: white;
-  background-color: #1b1b21;
+  background-color: #181d17;
 }
 
 floating-sheet > dimming {
@@ -8199,7 +8199,7 @@ floating-sheet > dimming {
 floating-sheet > sheet {
   border-radius: 12px;
   outline: none;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2), 0 10px 18px rgba(0, 0, 0, 0.14), 0 8px 24px rgba(0, 0, 0, 0.12), 0 0 0 2px #bbc3ff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2), 0 10px 18px rgba(0, 0, 0, 0.14), 0 8px 24px rgba(0, 0, 0, 0.12), 0 0 0 2px #a0d49b;
 }
 
 dialog.bottom-sheet:not(.narrow) sheet {
@@ -8216,7 +8216,7 @@ dialog-host > dialog.background {
 }
 
 dialog-host > dialog.background sheet {
-  background-color: #0d0e13;
+  background-color: #0b0f0a;
   color: white;
 }
 
@@ -8287,7 +8287,7 @@ toggle-group > toggle:active, toggle-group > toggle.keyboard-activating {
 }
 
 toggle-group > toggle:checked {
-  background-color: #bbc3ff;
+  background-color: #a0d49b;
   color: rgba(0, 0, 0, 0.87);
   box-shadow: none;
 }
@@ -8297,7 +8297,7 @@ toggle-group > toggle:checked:disabled {
 }
 
 toggle-group.osd, .osd toggle-group {
-  background: #1b1b21;
+  background: #181d17;
   color: white;
   border-radius: 9px;
   box-shadow: none;
@@ -8457,25 +8457,25 @@ text color for entries, views and content in general */
 @define-color theme_text_color white;
 /*
 widget base background color */
-@define-color theme_bg_color #0d0e13;
+@define-color theme_bg_color #0b0f0a;
 /*
 text widgets and the like base background color */
-@define-color theme_base_color #0d0e13;
+@define-color theme_base_color #0b0f0a;
 /*
 base background color of selections */
-@define-color theme_selected_bg_color #bbc3ff;
+@define-color theme_selected_bg_color #a0d49b;
 /*
 text/foreground color of selections */
 @define-color theme_selected_fg_color rgba(0, 0, 0, 0.87);
 /*
 base background color of insensitive widgets */
-@define-color insensitive_bg_color #0d0e13;
+@define-color insensitive_bg_color #0b0f0a;
 /*
 text foreground color of insensitive widgets */
 @define-color insensitive_fg_color rgba(255, 255, 255, 0.5);
 /*
 insensitive text widgets and the like base background color */
-@define-color insensitive_base_color #0d0e13;
+@define-color insensitive_base_color #0b0f0a;
 /*
 widget text/foreground color on backdrop windows */
 @define-color theme_unfocused_fg_color white;
@@ -8484,13 +8484,13 @@ text color for entries, views and content in general on backdrop windows */
 @define-color theme_unfocused_text_color white;
 /*
 widget base background color on backdrop windows */
-@define-color theme_unfocused_bg_color #0d0e13;
+@define-color theme_unfocused_bg_color #0b0f0a;
 /*
 text widgets and the like base background color on backdrop windows */
-@define-color theme_unfocused_base_color #0d0e13;
+@define-color theme_unfocused_base_color #0b0f0a;
 /*
 base background color of selections on backdrop windows */
-@define-color theme_unfocused_selected_bg_color #bbc3ff;
+@define-color theme_unfocused_selected_bg_color #a0d49b;
 /*
 text/foreground color of selections on backdrop windows */
 @define-color theme_unfocused_selected_fg_color rgba(0, 0, 0, 0.87);
@@ -8514,14 +8514,14 @@ read if you used those and something break with a version upgrade you're on your
 @define-color wm_title white;
 @define-color wm_unfocused_title rgba(255, 255, 255, 0.7);
 @define-color wm_highlight rgba(255, 255, 255, 0.1);
-@define-color wm_bg #0d0e13;
-@define-color wm_unfocused_bg #0d0e13;
-@define-color wm_button_close_icon #0d0e13;
-@define-color wm_button_close_hover_bg #bbc3ff;
-@define-color wm_button_close_active_bg #c7c5d0;
+@define-color wm_bg #0b0f0a;
+@define-color wm_unfocused_bg #0b0f0a;
+@define-color wm_button_close_icon #0b0f0a;
+@define-color wm_button_close_hover_bg #a0d49b;
+@define-color wm_button_close_active_bg #c2c9bd;
 /*
 FIXME this is really an API */
-@define-color content_view_bg #0d0e13;
+@define-color content_view_bg #0b0f0a;
 @define-color placeholder_text_color silver;
 /* Very contrasty background for text views (@theme_text_color foreground) */
 @define-color text_view_bg #1d1d1d;
@@ -8582,9 +8582,9 @@ FIXME this is really an API */
 /* GTK NAMED COLORS (Libadwaita)
    ----------------
    use responsibly! */
-@define-color accent_bg_color #bbc3ff;
+@define-color accent_bg_color #a0d49b;
 @define-color accent_fg_color rgba(0, 0, 0, 0.87);
-@define-color accent_color #bbc3ff;
+@define-color accent_color #a0d49b;
 @define-color destructive_bg_color #ffb4ab;
 @define-color destructive_fg_color rgba(0, 0, 0, 0.87);
 @define-color destructive_color #ffb4ab;
@@ -8597,23 +8597,23 @@ FIXME this is really an API */
 @define-color error_bg_color #ffb4ab;
 @define-color error_fg_color rgba(0, 0, 0, 0.87);
 @define-color error_color #ffb4ab;
-@define-color window_bg_color #0d0e13;
+@define-color window_bg_color #0b0f0a;
 @define-color window_fg_color white;
-@define-color view_bg_color #0d0e13;
+@define-color view_bg_color #0b0f0a;
 @define-color view_fg_color white;
-@define-color headerbar_bg_color #0d0e13;
+@define-color headerbar_bg_color #0b0f0a;
 @define-color headerbar_fg_color white;
 @define-color headerbar_border_color rgba(255, 255, 255, 0.12);
 @define-color headerbar_backdrop_color @window_bg_color;
 @define-color headerbar_shade_color rgba(0, 0, 0, 0.36);
-@define-color card_bg_color #0d0e13;
+@define-color card_bg_color #0b0f0a;
 @define-color card_fg_color white;
 @define-color card_shade_color rgba(0, 0, 0, 0.36);
-@define-color dialog_bg_color #0d0e13;
+@define-color dialog_bg_color #0b0f0a;
 @define-color dialog_fg_color white;
-@define-color popover_bg_color #0d0e13;
+@define-color popover_bg_color #0b0f0a;
 @define-color popover_fg_color white;
-@define-color thumbnail_bg_color #0d0e13;
+@define-color thumbnail_bg_color #0b0f0a;
 @define-color thumbnail_fg_color white;
 @define-color shade_color rgba(0, 0, 0, 0.36);
 @define-color scrollbar_outline_color rgba(0, 0, 0, 0.5);
