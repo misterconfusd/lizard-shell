@@ -95,20 +95,14 @@ button.nb-task-btn:active {
 
 /* Pure Icon Dock Mode (Mode 2) */
 .dock-sensor {
-    min-width: 420px;
-    min-height: 6px;
-    background-color: rgba(0, 0, 0, 0.01);
+    min-width: 440px;
+    min-height: 4px;
+    background-color: transparent;
 }
 .dock-stadium {
-    border-radius: 22px;
-    padding: 7px 12px;
-    margin: 8px 14px 6px 14px;
-}
-.dock-sep {
-    min-width: 1px;
-    min-height: 24px;
-    margin: 0 6px;
-    opacity: 0.45;
+    border-radius: 18px;
+    padding: 8px 12px;
+    margin: 8px 14px 8px 14px;
 }
 button.dock-circle,
 button.dock-circle:focus,
@@ -116,11 +110,11 @@ button.dock-circle:focus-visible,
 button.dock-circle:active {
     min-width: 42px; max-width: 42px;
     min-height: 42px; max-height: 42px;
-    border-radius: 14px;
-    padding: 0; margin: 0 2px;
-    border: none; outline: none;
+    border-radius: 12px;
+    padding: 0; margin: 0 3px;
+    border: 1px solid transparent; outline: none;
     box-shadow: none; background-image: none;
-    transition: background-color 150ms ease;
+    transition: all 150ms ease;
 }
 button.dock-circle image { -gtk-icon-style: symbolic; }
 button.dock-app,
@@ -129,34 +123,13 @@ button.dock-app:focus-visible,
 button.dock-app:active {
     min-width: 44px; max-width: 44px;
     min-height: 44px; max-height: 44px;
-    border-radius: 14px;
-    padding: 0; margin: 0 2px;
-    border: none; outline: none;
+    border-radius: 12px;
+    padding: 0; margin: 0 3px;
+    border: 1px solid transparent; outline: none;
     box-shadow: none; background-image: none;
     background: transparent;
-    transition: background-color 150ms ease;
+    transition: all 150ms ease;
 }
-.dock-app-dot {
-    min-width: 5px; max-width: 5px;
-    min-height: 3px; max-height: 3px;
-    border-radius: 999px;
-    margin-top: 3px;
-    background: transparent;
-    transition: all 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.dock-app-dot.open { min-width: 5px; max-width: 5px; opacity: 0.55; }
-.dock-app-dot.active { min-width: 14px; max-width: 14px; opacity: 1.0; }
-
-.island-sensor { min-width: 360px; min-height: 6px; background-color: rgba(0, 0, 0, 0.01); }
-.island-pill { border-radius: 12px; padding: 5px 8px 5px 12px; margin: 6px 12px 8px 12px; }
-.island-title { font-size: 9.2pt; font-weight: 600; margin-left: 8px; margin-right: 12px; }
-.island-sep { min-width: 1px; min-height: 16px; margin-right: 8px; }
-button.island-btn, button.island-btn:focus, button.island-btn:focus-visible, button.island-btn:active {
-    min-width: 24px; max-width: 24px; min-height: 24px; max-height: 24px;
-    border-radius: 8px; padding: 0; margin: 0 2px; border: none; outline: none; box-shadow: none; background-image: none;
-}
-button.island-btn image { -gtk-icon-style: symbolic; }
-button.island-close:hover { background-color: #f38ba8; color: #11111b; }
 ";
 
 fn niri_action(args: &[&str]) {
@@ -305,10 +278,16 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             color: {text};
             border: 2px solid {blue};
         }}
-        .dock-sep {{ background-color: {border}; }}
-        button.dock-circle {{
+                button.dock-circle {{
             background-color: {surface};
             color: {text};
+        }}
+        button.dock-app.open {{
+            background-color: {surface};
+        }}
+        button.dock-app.active {{
+            background-color: {surface_hi};
+            border: 1px solid {blue};
         }}
         button.dock-circle:hover, button.dock-app:hover {{
             background-color: {surface_hi};
@@ -948,6 +927,8 @@ fn main() {
 
         let dock_ws = GtkBox::new(Orientation::Horizontal, 0);
         dock_ws.add_css_class("dock-ws-box");
+        dock_ws.set_margin_start(4);
+        dock_ws.set_margin_end(4);
         dock_ws.set_valign(Align::Center);
         let dock_ws_scroll = EventControllerScroll::new(EventControllerScrollFlags::VERTICAL);
         dock_ws_scroll.connect_scroll(|_, _, dy| {
@@ -957,11 +938,6 @@ fn main() {
         });
         dock_ws.add_controller(dock_ws_scroll);
         dock_pill.append(&dock_ws);
-
-        let dock_sep1 = GtkBox::new(Orientation::Vertical, 0);
-        dock_sep1.add_css_class("dock-sep");
-        dock_sep1.set_valign(Align::Center);
-        dock_pill.append(&dock_sep1);
 
         let dock_apps = GtkBox::new(Orientation::Horizontal, 2);
         dock_apps.set_valign(Align::Center);
@@ -1249,31 +1225,32 @@ task_bar_c.append(&b);
 // Update Pure Icon Dock (Pinned Apps + Any Extra Running Windows)
 while let Some(c) = task_dock_c.first_child() { task_dock_c.remove(&c); }
 let mut matched_win_ids = HashSet::new();
+
 for p in pins {
 let p_key = p.id.trim_end_matches(".desktop").to_lowercase();
 let matching_win = win_list.iter().find(|w| {
 let aid = w.app_id.to_lowercase();
 !aid.is_empty() && (aid == p_key || aid.contains(&p_key) || p_key.contains(&aid))
 });
+
 let b = Button::new();
 b.add_css_class("dock-app");
 b.set_can_focus(false);
 b.set_tooltip_text(Some(&p.name));
-let vb = GtkBox::new(Orientation::Vertical, 0);
-vb.set_valign(Align::Center);
-vb.set_halign(Align::Center);
-let ico = make_app_icon(&p.icon, 26);
-ico.set_halign(Align::Center);
-vb.append(&ico);
-let dot = GtkBox::new(Orientation::Horizontal, 0);
-dot.add_css_class("dock-app-dot");
-dot.set_halign(Align::Center);
+
 if let Some(mw) = matching_win {
 matched_win_ids.insert(mw.id);
-if mw.focused { dot.add_css_class("active"); } else { dot.add_css_class("open"); }
+if mw.focused { b.add_css_class("active"); } else { b.add_css_class("open"); }
 }
-vb.append(&dot);
-b.set_child(Some(&vb));
+
+let center = GtkBox::new(Orientation::Horizontal, 0);
+center.set_hexpand(true);
+center.set_vexpand(true);
+center.set_halign(Align::Center);
+center.set_valign(Align::Center);
+center.append(&make_app_icon(&p.icon, 30));
+b.set_child(Some(&center));
+
 if let Some(mw) = matching_win {
 let id_str = mw.id.to_string();
 b.connect_clicked(move |_btn| niri_action(&["focus-window", "--id", &id_str]));
@@ -1283,24 +1260,23 @@ b.connect_clicked(move |_btn| spawn_bg("sh", &["-c", &cmd_str]));
 }
 task_dock_c.append(&b);
 }
+
 for w in &win_list {
 if matched_win_ids.contains(&w.id) { continue; }
 let b = Button::new();
 b.add_css_class("dock-app");
+b.add_css_class(if w.focused { "active" } else { "open" });
 b.set_can_focus(false);
 b.set_tooltip_text(Some(&w.title));
-let vb = GtkBox::new(Orientation::Vertical, 0);
-vb.set_valign(Align::Center);
-vb.set_halign(Align::Center);
-let ico = make_app_icon(&w.app_id, 26);
-ico.set_halign(Align::Center);
-vb.append(&ico);
-let dot = GtkBox::new(Orientation::Horizontal, 0);
-dot.add_css_class("dock-app-dot");
-dot.set_halign(Align::Center);
-if w.focused { dot.add_css_class("active"); } else { dot.add_css_class("open"); }
-vb.append(&dot);
-b.set_child(Some(&vb));
+
+let center = GtkBox::new(Orientation::Horizontal, 0);
+center.set_hexpand(true);
+center.set_vexpand(true);
+center.set_halign(Align::Center);
+center.set_valign(Align::Center);
+center.append(&make_app_icon(&w.app_id, 30));
+b.set_child(Some(&center));
+
 let id_str = w.id.to_string();
 let id_mid = id_str.clone();
 b.connect_clicked(move |_btn| niri_action(&["focus-window", "--id", &id_str]));
