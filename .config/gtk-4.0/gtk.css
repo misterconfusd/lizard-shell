@@ -8931,3 +8931,267 @@ window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; borde
 frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
 button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
 scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 10px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+/* LAYOUT_TUNER_OVERRIDE /
+decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, menu, .menu, .context-menu { border-radius: 14px; border-width: 2px; margin: 2px; }
+frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }

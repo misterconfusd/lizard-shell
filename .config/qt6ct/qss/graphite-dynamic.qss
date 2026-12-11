@@ -166,3 +166,267 @@ QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
 QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
 QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
 QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
+/* LAYOUT_TUNER_QT /
+QMainWindow, QDialog, QMenu { border-radius: 10px; border-width: 1px; }
+QFrame, QGroupBox { border-radius: 10px; border-width: 1px; padding: 12px; }
+QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab { border-radius: 8px; padding: 4px 10px; border-width: 1px; }
+QScrollBar:vertical { width: 6px; } QScrollBar:horizontal { height: 6px; }
+QScrollBar::handle { border-radius: 3px; min-height: 20px; }
