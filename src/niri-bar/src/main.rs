@@ -96,13 +96,13 @@ button.nb-task-btn:active {
 /* Pure Icon Dock Mode (Mode 2) */
 .dock-sensor {
     min-width: 440px;
-    min-height: 4px;
+    min-height: 2px;
     background-color: transparent;
 }
 .dock-stadium {
     border-radius: 18px;
     padding: 8px 12px;
-    margin: 8px 14px 8px 14px;
+    margin: 8px 14px 5px 14px;
 }
 button.dock-circle,
 button.dock-circle:focus,
