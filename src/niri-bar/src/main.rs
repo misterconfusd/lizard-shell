@@ -233,7 +233,8 @@ fn read_bar_cfg() -> BarCfg {
                 "show_vol" => cfg.show_vol = v.trim() == "true",
                 "show_sys" => cfg.show_sys = v.trim() == "true",
                 _ => {}
-            } else if let Ok(n) = v.trim().parse::<i32>() {
+            }
+            if let Ok(n) = v.trim().parse::<i32>() {
                     match k.trim() {
                         "bar_pos" => cfg.mode = n as u32,
                         "bar_h" => cfg.bar_h = n.clamp(32, 56),
@@ -1208,7 +1209,7 @@ if *prev_wins.borrow() != win_list || *prev_pins.borrow() != *pins {
 *prev_pins.borrow_mut() = pins.to_vec();
 // Update center active window title in Full Bar
 if let Some(focused) = win_list.iter().find(|w| w.focused) {
-center_pill_c.set_visible(prev_cfg.borrow().show_center_app);
+center_pill_c.set_visible(read_bar_cfg().show_center_app);
 let _t = if focused.title.is_empty() { &focused.app_id } else { &focused.title };
 center_title_c.set_text(&clean_app_name(&focused.app_id, &focused.title));
                     let raw_t = if focused.title.is_empty() { &focused.app_id } else { &focused.title };
