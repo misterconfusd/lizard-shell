@@ -867,8 +867,6 @@ fn main() {
         });
         music_pill.add_controller(m_scroll);
 
-        let tray_pill = tray::build_tray_pill();
-        right_box.append(&tray_pill);
         right_box.append(&net_pill);
         right_box.append(&vol_pill);
         right_box.append(&cpu_pill);
@@ -890,6 +888,8 @@ fn main() {
         btn_cc.connect_clicked(|_btn| spawn_bg("control-center", &[]));
         clock_cc.append(&btn_cc);
         right_box.append(&clock_cc);
+        let tray_pill = tray::build_tray_pill();
+        right_box.append(&tray_pill);
 
         bar_box.set_start_widget(Some(&left_box));
         bar_box.set_center_widget(Some(&center_pill));
