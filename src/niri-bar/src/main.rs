@@ -1,3 +1,5 @@
+mod cc;
+mod launcher;
 use gtk4::gdk::Display;
 use gtk4::gio::ApplicationFlags;
 use gtk4::prelude::*;
@@ -146,12 +148,12 @@ button.dock-app:active {
 .dock-app-dot.active { min-width: 14px; max-width: 14px; opacity: 1.0; }
 
 .island-sensor { min-width: 360px; min-height: 6px; background-color: rgba(0, 0, 0, 0.01); }
-.island-pill { border-radius: 999px; padding: 5px 8px 5px 12px; margin: 6px 12px 8px 12px; }
+.island-pill { border-radius: 12px; padding: 5px 8px 5px 12px; margin: 6px 12px 8px 12px; }
 .island-title { font-size: 9.2pt; font-weight: 600; margin-left: 8px; margin-right: 12px; }
 .island-sep { min-width: 1px; min-height: 16px; margin-right: 8px; }
 button.island-btn, button.island-btn:focus, button.island-btn:focus-visible, button.island-btn:active {
     min-width: 24px; max-width: 24px; min-height: 24px; max-height: 24px;
-    border-radius: 999px; padding: 0; margin: 0 2px; border: none; outline: none; box-shadow: none; background-image: none;
+    border-radius: 8px; padding: 0; margin: 0 2px; border: none; outline: none; box-shadow: none; background-image: none;
 }
 button.island-btn image { -gtk-icon-style: symbolic; }
 button.island-close:hover { background-color: #f38ba8; color: #11111b; }
@@ -439,34 +441,45 @@ struct WsInfo { idx: u8, active: bool, urgent: bool }
 #[derive(Clone, PartialEq)]
 struct WinInfo { id: u64, title: String, app_id: String, focused: bool }
 
+fn niri_socket_req(req: &str) -> Option<serde_json::Value> {
+    use std::io::{BufRead, BufReader, Write};
+    use std::os::unix::net::UnixStream;
+    let sock_path = std::env::var("NIRI_SOCKET").ok()?;
+    let mut stream = UnixStream::connect(sock_path).ok()?;
+    let _ = stream.set_read_timeout(Some(Duration::from_millis(80)));
+    stream.write_all(req.as_bytes()).ok()?;
+    stream.write_all(b"
+").ok()?;
+    let mut line = String::new();
+    BufReader::new(stream).read_line(&mut line).ok()?;
+    let root: serde_json::Value = serde_json::from_str(&line).ok()?;
+    root.get("Ok").cloned()
+}
+
 fn query_niri_state() -> (Vec<WsInfo>, Vec<WinInfo>) {
     let mut workspaces = Vec::new();
     let mut windows = Vec::new();
 
-    if let Ok(out) = Command::new("niri").args(["msg", "-j", "workspaces"]).stderr(Stdio::null()).output() {
-        if let Ok(val) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
-            if let Some(arr) = val.as_array() {
-                for item in arr {
-                    let idx = item.get("idx").and_then(|v| v.as_u64()).unwrap_or(0) as u8;
-                    let active = item.get("is_active").and_then(|v| v.as_bool()).unwrap_or(false);
-                    let urgent = item.get("is_urgent").and_then(|v| v.as_bool()).unwrap_or(false);
-                    if idx > 0 { workspaces.push(WsInfo { idx, active, urgent }); }
-                }
+    if let Some(ok) = niri_socket_req(r#""Workspaces""#) {
+        if let Some(arr) = ok.get("Workspaces").and_then(|v| v.as_array()) {
+            for item in arr {
+                let idx = item.get("idx").and_then(|v| v.as_u64()).unwrap_or(0) as u8;
+                let active = item.get("is_active").and_then(|v| v.as_bool()).unwrap_or(false);
+                let urgent = item.get("is_urgent").and_then(|v| v.as_bool()).unwrap_or(false);
+                if idx > 0 { workspaces.push(WsInfo { idx, active, urgent }); }
             }
         }
     }
     workspaces.sort_by_key(|w| w.idx);
 
-    if let Ok(out) = Command::new("niri").args(["msg", "-j", "windows"]).stderr(Stdio::null()).output() {
-        if let Ok(val) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
-            if let Some(arr) = val.as_array() {
-                for item in arr {
-                    let id = item.get("id").and_then(|v| v.as_u64()).unwrap_or(0);
-                    let title = item.get("title").and_then(|v| v.as_str()).unwrap_or("").to_string();
-                    let app_id = item.get("app_id").and_then(|v| v.as_str()).unwrap_or("").to_string();
-                    let focused = item.get("is_focused").and_then(|v| v.as_bool()).unwrap_or(false);
-                    if id > 0 && app_id != "waypaper" { windows.push(WinInfo { id, title, app_id, focused }); }
-                }
+    if let Some(ok) = niri_socket_req(r#""Windows""#) {
+        if let Some(arr) = ok.get("Windows").and_then(|v| v.as_array()) {
+            for item in arr {
+                let id = item.get("id").and_then(|v| v.as_u64()).unwrap_or(0);
+                let title = item.get("title").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let app_id = item.get("app_id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let focused = item.get("is_focused").and_then(|v| v.as_bool()).unwrap_or(false);
+                if id > 0 && app_id != "waypaper" { windows.push(WinInfo { id, title, app_id, focused }); }
             }
         }
     }
@@ -1133,6 +1146,8 @@ win.set_child(Some(&bar_box));
             isl_win.present();
         }
 
+        launcher::mount(app);
+        cc::mount(app);
         apply_mode(&init_cfg);
 win.present();
 // Sync workspaces & windows into both bar and dock containers
@@ -1166,13 +1181,13 @@ container.append(&b);
 }
 }
 }
-if *prev_wins.borrow() != win_list || *prev_pins.borrow() != pins {
+if *prev_wins.borrow() != win_list || *prev_pins.borrow() != *pins {
 *prev_wins.borrow_mut() = win_list.clone();
-*prev_pins.borrow_mut() = pins.clone();
+*prev_pins.borrow_mut() = pins.to_vec();
 // Update center active window title in Full Bar
 if let Some(focused) = win_list.iter().find(|w| w.focused) {
 center_pill_c.set_visible(true);
-let t = if focused.title.is_empty() { &focused.app_id } else { &focused.title };
+let _t = if focused.title.is_empty() { &focused.app_id } else { &focused.title };
 center_title_c.set_text(&clean_app_name(&focused.app_id, &focused.title));
                     let raw_t = if focused.title.is_empty() { &focused.app_id } else { &focused.title };
                     isl_title_c.set_text(raw_t);
@@ -1201,7 +1216,7 @@ if w.focused { b.add_css_class("active"); }
                     b.set_child(Some(&center));
 let id_str = w.id.to_string();
 let id_mid = id_str.clone();
-b.connect_clicked(move |btn| niri_action(&["focus-window", "--id", &id_str]));
+b.connect_clicked(move |_btn| niri_action(&["focus-window", "--id", &id_str]));
 let mid = GestureClick::new();
 mid.set_button(2);
 mid.connect_pressed(move |_g, _n, _x, _y| niri_action(&["close-window", "--id", &id_mid]));
@@ -1211,7 +1226,7 @@ task_bar_c.append(&b);
 // Update Pure Icon Dock (Pinned Apps + Any Extra Running Windows)
 while let Some(c) = task_dock_c.first_child() { task_dock_c.remove(&c); }
 let mut matched_win_ids = HashSet::new();
-for p in &pins {
+for p in pins {
 let p_key = p.id.trim_end_matches(".desktop").to_lowercase();
 let matching_win = win_list.iter().find(|w| {
 let aid = w.app_id.to_lowercase();
@@ -1265,7 +1280,7 @@ vb.append(&dot);
 b.set_child(Some(&vb));
 let id_str = w.id.to_string();
 let id_mid = id_str.clone();
-b.connect_clicked(move |btn| niri_action(&["focus-window", "--id", &id_str]));
+b.connect_clicked(move |_btn| niri_action(&["focus-window", "--id", &id_str]));
 let mid = GestureClick::new();
 mid.set_button(2);
 mid.connect_pressed(move |_g, _n, _x, _y| niri_action(&["close-window", "--id", &id_mid]));
@@ -1341,7 +1356,7 @@ let prev_cfg = Rc::new(RefCell::new(init_cfg));
 glib::timeout_add_local(Duration::from_millis(300), move || {
 let cfg = read_bar_cfg();
 if *prev_cfg.borrow() != cfg {
-let col_changed = prev_cfg.borrow().text != cfg.text;
+let _col_changed = prev_cfg.borrow().text != cfg.text;
                 let mode_changed = prev_cfg.borrow().mode != cfg.mode
 || prev_cfg.borrow().margin_v != cfg.margin_v
 || prev_cfg.borrow().margin_h != cfg.margin_h

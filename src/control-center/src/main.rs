@@ -276,7 +276,8 @@ fn animate_slide(win: &Window, opening: bool) {
 fn main() {
     // Use lightweight Cairo renderer instead of Vulkan/GL shader cache (~25 MB less RAM, identical visuals)
     if std::env::var("GSK_RENDERER").is_err() {
-        unsafe { std::env::set_var("GSK_RENDERER", "cairo"); }
+        unsafe { // GPU renderer enabled
+    }
     }
     let home = std::env::var("HOME").unwrap_or_default();
     let sock_path = format!("{}/.cache/cc.sock", home);

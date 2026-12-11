@@ -820,7 +820,7 @@ list.select_row(Some(&first));
 }
 fn main() {
     unsafe {
-        std::env::set_var("GSK_RENDERER", "cairo");
+        // GPU renderer enabled for smooth 60fps
         std::env::set_var("GDK_DEBUG", "no-portals");
     }
 

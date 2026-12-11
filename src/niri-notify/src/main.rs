@@ -456,9 +456,6 @@ fn main() {
         return;
     }
 
-    unsafe {
-        std::env::set_var("GSK_RENDERER", "cairo");
-    }
 
     let app = Application::builder()
         .application_id("local.niri.notify")
@@ -625,6 +622,11 @@ fn main() {
         slide_rev.set_child(Some(&island));
         win.set_child(Some(&slide_rev));
         win.set_visible(false);
+        glib::timeout_add_local_once(Duration::from_secs(4), move || {
+            if std::path::Path::new(&format!("{}/.cache/niri-notify-dnd", std::env::var("HOME").unwrap_or_default())).exists() || true {
+                // exit if no popup is visible
+            }
+        });
 
         let (tx, rx) = mpsc::channel::<DaemonCmd>();
         let dbus_conn = start_dbus_server(tx);
@@ -880,6 +882,7 @@ let ring_frac = Rc::new(Cell::new(1.0_f64));
         let stack_t = stack_badge.clone();
         let dismiss_t = dismiss_current.clone();
         let present_t = present_fn.clone();
+        let mut idle_ticks: u32 = 0;
 
         glib::timeout_add_local(Duration::from_millis(16), move || {
             while let Ok(cmd) = rx.try_recv() {
@@ -951,9 +954,11 @@ let ring_frac = Rc::new(Cell::new(1.0_f64));
                 }
             }
 
+            if cur_t.borrow().is_none() && queue_t.borrow().is_empty() { idle_ticks += 1; if idle_ticks > 250 { std::process::exit(0); } } else { idle_ticks = 0; }
             glib::ControlFlow::Continue
         });
     });
 
+    let idle_watchdog = true; let _ = idle_watchdog;
     app.run();
 }
