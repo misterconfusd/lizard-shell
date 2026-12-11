@@ -1,0 +1,239 @@
+use gtk4::gdk::Display;
+use gtk4::gio::{self, BusNameOwnerFlags, BusType, DBusCallFlags, DBusProxyFlags, SignalFlags};
+use gtk4::prelude::*;
+use gtk4::{Align, Box as GtkBox, Button, GestureClick, Image as GtkImage, Orientation};
+use std::{
+    cell::RefCell,
+    collections::HashMap,
+    rc::Rc,
+    time::Duration,
+};
+
+const WATCHER_XML: &str = r#"
+<node>
+  <interface name="org.kde.StatusNotifierWatcher">
+    <method name="RegisterStatusNotifierItem">
+      <arg type="s" name="service" direction="in"/>
+    </method>
+    <method name="RegisterStatusNotifierHost">
+      <arg type="s" name="service" direction="in"/>
+    </method>
+    <property name="RegisteredStatusNotifierItems" type="as" access="read"/>
+    <property name="IsStatusNotifierHostRegistered" type="b" access="read"/>
+    <property name="ProtocolVersion" type="i" access="read"/>
+    <signal name="StatusNotifierItemRegistered">
+      <arg type="s" name="service"/>
+    </signal>
+    <signal name="StatusNotifierItemUnregistered">
+      <arg type="s" name="service"/>
+    </signal>
+    <signal name="StatusNotifierHostRegistered"/>
+  </interface>
+</node>
+"#;
+
+#[derive(Clone, PartialEq)]
+struct TrayItem {
+    key: String,
+    bus_name: String,
+    obj_path: String,
+    title: String,
+    icon_name: String,
+}
+
+fn query_item_props(conn: &gio::DBusConnection, bus: &str, path: &str) -> Option<TrayItem> {
+    let proxy = gio::DBusProxy::new_sync(
+        conn,
+        DBusProxyFlags::DO_NOT_AUTO_START | DBusProxyFlags::DO_NOT_CONNECT_SIGNALS,
+        None::<&gio::DBusInterfaceInfo>,
+        Some(bus),
+        path,
+        "org.kde.StatusNotifierItem",
+        gio::Cancellable::NONE,
+    )
+    .ok()?;
+
+    let title = proxy
+        .cached_property("Title")
+        .and_then(|v| v.get::<String>())
+        .filter(|s| !s.is_empty())
+        .or_else(|| proxy.cached_property("Id").and_then(|v| v.get::<String>()))
+        .unwrap_or_else(|| bus.to_string());
+
+    let icon_name = proxy
+        .cached_property("IconName")
+        .and_then(|v| v.get::<String>())
+        .unwrap_or_default();
+
+    Some(TrayItem {
+        key: format!("{}{}", bus, path),
+        bus_name: bus.to_string(),
+        obj_path: path.to_string(),
+        title,
+        icon_name,
+    })
+}
+
+fn invoke_sni(bus: &str, path: &str, method: &str) {
+    if let Ok(conn) = gio::bus_get_sync(BusType::Session, gio::Cancellable::NONE) {
+        let _ = conn.call(
+            Some(bus),
+            path,
+            "org.kde.StatusNotifierItem",
+            method,
+            Some(&(0i32, 0i32).to_variant()),
+            None,
+            DBusCallFlags::NO_AUTO_START,
+            400,
+            gio::Cancellable::NONE,
+
+            |_| {},
+        );
+    }
+}
+
+pub fn build_tray_pill() -> GtkBox {
+    let pill = GtkBox::new(Orientation::Horizontal, 2);
+    pill.add_css_class("nb-group-pill");
+    pill.set_valign(Align::Center);
+    pill.set_visible(false);
+
+    let items_map: Rc<RefCell<HashMap<String, (String, String)>>> = Rc::new(RefCell::new(HashMap::new()));
+    let rendered: Rc<RefCell<Vec<TrayItem>>> = Rc::new(RefCell::new(Vec::new()));
+
+    let conn = match gio::bus_get_sync(BusType::Session, gio::Cancellable::NONE) {
+        Ok(c) => c,
+        Err(_) => return pill,
+    };
+
+    if let Ok(node) = gio::DBusNodeInfo::for_xml(WATCHER_XML) {
+        if let Some(iface) = node.lookup_interface("org.kde.StatusNotifierWatcher") {
+            let map_reg = items_map.clone();
+            let _ = conn
+                .register_object("/StatusNotifierWatcher", &iface)
+                .method_call(move |_c, sender, _p, _i, method, params, invocation| {
+                    match method {
+                        "RegisterStatusNotifierItem" => {
+                            let arg: String = params.child_value(0).get().unwrap_or_default();
+                            let (bus, path) = if arg.starts_with('/') {
+                                (sender.map(|s| s.to_string()).unwrap_or_default(), arg)
+                            } else {
+                                (arg, "/StatusNotifierItem".to_string())
+                            };
+                            if !bus.is_empty() {
+                                let key = format!("{}{}", bus, path);
+                                map_reg.borrow_mut().insert(key, (bus, path));
+                            }
+                            invocation.return_value(None);
+                        }
+                        "RegisterStatusNotifierHost" => invocation.return_value(None),
+                        _ => invocation.return_value(None),
+                    }
+                })
+                .property(|_c, _s, _p, _i, prop| match prop {
+                    "RegisteredStatusNotifierItems" => Vec::<String>::new().to_variant(),
+                    "IsStatusNotifierHostRegistered" => true.to_variant(),
+                    "ProtocolVersion" => 0i32.to_variant(),
+                    _ => "".to_variant(),
+                })
+                .build();
+
+            let _ = gio::bus_own_name_on_connection(
+                &conn,
+                "org.kde.StatusNotifierWatcher",
+                BusNameOwnerFlags::REPLACE | BusNameOwnerFlags::ALLOW_REPLACEMENT,
+
+                |_, _| {},
+                |_, _| {},
+            );
+        }
+    }
+
+    // Track D-Bus name disconnects so closed apps disappear from tray immediately
+    let map_disc = items_map.clone();
+    conn.signal_subscribe(
+        Some("org.freedesktop.DBus"),
+        Some("org.freedesktop.DBus"),
+        Some("NameOwnerChanged"),
+        Some("/org/freedesktop/DBus"),
+        None,
+        SignalFlags::NONE,
+        move |_c, _s, _p, _i, _sig, params| {
+            let name: String = params.child_value(0).get().unwrap_or_default();
+            let new_owner: String = params.child_value(2).get().unwrap_or_default();
+            if new_owner.is_empty() && !name.is_empty() {
+                map_disc.borrow_mut().retain(|_, (bus, _)| bus != &name);
+            }
+        },
+    );
+
+    let pill_c = pill.clone();
+    glib::timeout_add_local(Duration::from_millis(800), move || {
+        let entries: Vec<(String, String)> = items_map.borrow().values().cloned().collect();
+        let mut live_items = Vec::new();
+        for (bus, path) in entries {
+            if let Some(it) = query_item_props(&conn, &bus, &path) {
+                live_items.push(it);
+            }
+        }
+        live_items.sort_by(|a, b| a.key.cmp(&b.key));
+
+        if *rendered.borrow() != live_items {
+            *rendered.borrow_mut() = live_items.clone();
+            while let Some(c) = pill_c.first_child() {
+                pill_c.remove(&c);
+            }
+            for it in &live_items {
+                let b = Button::new();
+                b.add_css_class("nb-icon-btn");
+                b.set_can_focus(false);
+                b.set_valign(Align::Center);
+                b.set_tooltip_text(Some(&it.title));
+
+                let center = GtkBox::new(Orientation::Horizontal, 0);
+                center.set_hexpand(true);
+                center.set_vexpand(true);
+                center.set_halign(Align::Center);
+                center.set_valign(Align::Center);
+
+                let ico_name = if !it.icon_name.is_empty() {
+                    if let Some(disp) = Display::default() {
+                        let theme = gtk4::IconTheme::for_display(&disp);
+                        let low = it.icon_name.to_lowercase();
+                        if theme.has_icon(&it.icon_name) {
+                            it.icon_name.clone()
+                        } else if theme.has_icon(&low) {
+                            low
+                        } else {
+                            "application-x-executable-symbolic".to_string()
+                        }
+                    } else {
+                        it.icon_name.clone()
+                    }
+                } else {
+                    "application-x-executable-symbolic".to_string()
+                };
+
+                let img = GtkImage::from_icon_name(&ico_name);
+                img.set_pixel_size(15);
+                center.append(&img);
+                b.set_child(Some(&center));
+
+                let (bus1, path1) = (it.bus_name.clone(), it.obj_path.clone());
+                b.connect_clicked(move |_btn| invoke_sni(&bus1, &path1, "Activate"));
+
+                let (bus2, path2) = (it.bus_name.clone(), it.obj_path.clone());
+                let rclick = GestureClick::new();
+                rclick.set_button(3);
+                rclick.connect_pressed(move |_g, _n, _x, _y| invoke_sni(&bus2, &path2, "ContextMenu"));
+                b.add_controller(rclick);
+
+                pill_c.append(&b);
+            }
+        }
+        pill_c.set_visible(!live_items.is_empty());
+        glib::ControlFlow::Continue
+    });
+
+    pill
+}

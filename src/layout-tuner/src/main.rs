@@ -59,6 +59,7 @@ struct LayoutCfg {
     show_net: bool,
     show_vol: bool,
     show_sys: bool,
+    show_tray: bool,
     // Tab 3: Dynamic Island & Popups (niri-notify, start-menu, control-center, foot)
     mako_pos: u32, // Dynamic Island position: 0=Top-Center, 1=Top-Right, 2=Bottom-Right, 3=Bottom-Center
     cc_side: u32,  // Control Center side: 0=Right, 1=Left
@@ -100,6 +101,7 @@ impl Default for LayoutCfg {
             show_net: true,
             show_vol: true,
             show_sys: true,
+            show_tray: true,
             mako_pos: 0,
             cc_side: 0,
             mako_timeout: 3200,
@@ -181,6 +183,7 @@ fn load_saved_cfg() -> LayoutCfg {
                         "show_net" => c.show_net = b,
                         "show_vol" => c.show_vol = b,
                         "show_sys" => c.show_sys = b,
+                        "show_tray" => c.show_tray = b,
                         _ => {}
                     }
                 } else if let Ok(n) = val.parse::<i32>() {
@@ -223,10 +226,10 @@ fn apply_all_geometry(c: LayoutCfg) {
     let _ = fs::write(
         format!("{}/.cache/layout-tuner.conf", home),
         format!(
-            "win_r={}\nwin_bw={}\nwin_gaps={}\nwin_struts={}\nanim_on={}\nanim_slowdown={}\ntitlebars={}\nhot_corners={}\nfocus_follows_mouse={}\nalways_center={}\nbar_pos={}\nbar_h={}\nbar_r={}\nbar_bw={}\nbar_pad={}\nbar_margin_v={}\nbar_margin_h={}\nshow_center_app={}\nshow_visualizer={}\nshow_net={}\nshow_vol={}\nshow_sys={}\nmako_pos={}\ncc_side={}\nmako_timeout={}\npop_r={}\npop_bw={}\nterm_pad={}\napp_win_r={}\napp_card_r={}\napp_btn_r={}\napp_bw={}\napp_pad={}\napp_sb={}\n",
+            "win_r={}\nwin_bw={}\nwin_gaps={}\nwin_struts={}\nanim_on={}\nanim_slowdown={}\ntitlebars={}\nhot_corners={}\nfocus_follows_mouse={}\nalways_center={}\nbar_pos={}\nbar_h={}\nbar_r={}\nbar_bw={}\nbar_pad={}\nbar_margin_v={}\nbar_margin_h={}\nshow_center_app={}\nshow_visualizer={}\nshow_net={}\nshow_vol={}\nshow_sys={}\nshow_tray={}\nmako_pos={}\ncc_side={}\nmako_timeout={}\npop_r={}\npop_bw={}\nterm_pad={}\napp_win_r={}\napp_card_r={}\napp_btn_r={}\napp_bw={}\napp_pad={}\napp_sb={}\n",
             c.win_r, c.win_bw, c.win_gaps, c.win_struts, c.anim_on, c.anim_slowdown, c.titlebars, c.hot_corners, c.focus_follows_mouse, c.always_center,
             c.bar_pos, c.bar_h, c.bar_r, c.bar_bw, c.bar_pad, c.bar_margin_v, c.bar_margin_h,
-            c.show_center_app, c.show_visualizer, c.show_net, c.show_vol, c.show_sys,
+            c.show_center_app, c.show_visualizer, c.show_net, c.show_vol, c.show_sys, c.show_tray,
             c.mako_pos, c.cc_side, c.mako_timeout, c.pop_r, c.pop_bw, c.term_pad,
             c.app_win_r, c.app_card_r, c.app_btn_r, c.app_bw, c.app_pad, c.app_sb
         ),
@@ -630,6 +633,7 @@ m_grid.attach(&c_m_viz, 1, 0, 1, 1);
 m_grid.attach(&c_m_net, 0, 1, 1, 1);
 m_grid.attach(&c_m_vol, 1, 1, 1, 1);
 m_grid.attach(&c_m_sys, 0, 2, 1, 1);
+        m_grid.attach(&c_m_tray, 1, 2, 1, 1);
 t_bar.append(&m_grid);
 bind_dd!(dd_bpos, bar_pos);
 bind_slider!(s_bh, v_bh, "px", bar_h);
@@ -643,6 +647,7 @@ bind_chk!(c_m_viz, show_visualizer);
 bind_chk!(c_m_net, show_net);
 bind_chk!(c_m_vol, show_vol);
 bind_chk!(c_m_sys, show_sys);
+        bind_chk!(c_m_tray, show_tray);
 stack.add_titled(&t_bar, Some("bar"), "Bar & Dock");
 // ================= TAB 3: DYNAMIC ISLAND & POPUPS =================
 let t_pop = GtkBox::new(Orientation::Vertical, 10);
@@ -744,6 +749,7 @@ c_m_viz.set_active(def.show_visualizer);
 c_m_net.set_active(def.show_net);
 c_m_vol.set_active(def.show_vol);
 c_m_sys.set_active(def.show_sys);
+            c_m_tray.set_active(def.show_tray);
 dd_mako.set_selected(def.mako_pos);
 dd_cc.set_selected(def.cc_side);
 s_nt.set_value(def.mako_timeout as f64);

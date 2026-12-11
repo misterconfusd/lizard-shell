@@ -1,3 +1,4 @@
+mod tray;
 mod cc;
 mod launcher;
 use gtk4::gdk::Display;
@@ -96,8 +97,8 @@ button.nb-task-btn:active {
 /* Pure Icon Dock Mode (Mode 2) */
 .dock-sensor {
     min-width: 440px;
-    min-height: 2px;
-    background-color: transparent;
+    min-height: 4px;
+    background-color: rgba(0, 0, 0, 0.01);
 }
 .dock-stadium {
     border-radius: 18px;
@@ -151,6 +152,7 @@ struct BarCfg {
     show_net: bool,
     show_vol: bool,
     show_sys: bool,
+    show_tray: bool,
     bar_h: i32,
     bar_r: i32,
     bar_bw: i32,
@@ -178,6 +180,7 @@ fn read_bar_cfg() -> BarCfg {
         show_net: true,
         show_vol: true,
         show_sys: true,
+        show_tray: true,
         bar_h: 41,
         bar_r: 14,
         bar_bw: 2,
@@ -205,6 +208,7 @@ fn read_bar_cfg() -> BarCfg {
                 "show_net" => cfg.show_net = v.trim() == "true",
                 "show_vol" => cfg.show_vol = v.trim() == "true",
                 "show_sys" => cfg.show_sys = v.trim() == "true",
+                "show_tray" => cfg.show_tray = v.trim() == "true",
                 _ => {}
             }
             if let Ok(n) = v.trim().parse::<i32>() {
@@ -863,6 +867,8 @@ fn main() {
         });
         music_pill.add_controller(m_scroll);
 
+        let tray_pill = tray::build_tray_pill();
+        right_box.append(&tray_pill);
         right_box.append(&net_pill);
         right_box.append(&vol_pill);
         right_box.append(&cpu_pill);
@@ -954,7 +960,7 @@ dock_rev.set_child(Some(&dock_pill));
 dock_root.append(&dock_rev);
 let dock_sensor = GtkBox::new(Orientation::Horizontal, 0);
 dock_sensor.add_css_class("dock-sensor");
-dock_sensor.set_size_request(440, 3);
+dock_sensor.set_size_request(440, 4);
         dock_sensor.set_halign(Align::Center);
 dock_root.append(&dock_sensor);
 let hovered = Rc::new(Cell::new(false));
