@@ -125,7 +125,6 @@ spawn-at-startup "pipewire"
 spawn-at-startup "wireplumber"
 spawn-at-startup "pipewire-pulse"
 spawn-at-startup "mako"
-spawn-at-startup "niri-titlebar"
 spawn-at-startup "xhost" "+si:localuser:root"
 spawn-at-startup "niri-bar"
 

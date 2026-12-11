@@ -144,6 +144,17 @@ button.dock-app:active {
 }
 .dock-app-dot.open { min-width: 5px; max-width: 5px; opacity: 0.55; }
 .dock-app-dot.active { min-width: 14px; max-width: 14px; opacity: 1.0; }
+
+.island-sensor { min-width: 360px; min-height: 6px; background-color: rgba(0, 0, 0, 0.01); }
+.island-pill { border-radius: 999px; padding: 5px 8px 5px 12px; margin: 6px 12px 8px 12px; }
+.island-title { font-size: 9.2pt; font-weight: 600; margin-left: 8px; margin-right: 12px; }
+.island-sep { min-width: 1px; min-height: 16px; margin-right: 8px; }
+button.island-btn, button.island-btn:focus, button.island-btn:focus-visible, button.island-btn:active {
+    min-width: 24px; max-width: 24px; min-height: 24px; max-height: 24px;
+    border-radius: 999px; padding: 0; margin: 0 2px; border: none; outline: none; box-shadow: none; background-image: none;
+}
+button.island-btn image { -gtk-icon-style: symbolic; }
+button.island-close:hover { background-color: #f38ba8; color: #11111b; }
 ";
 
 fn niri_action(args: &[&str]) {
@@ -159,6 +170,7 @@ fn spawn_bg(prog: &str, args: &[&str]) {
 #[derive(Clone, PartialEq)]
 struct BarCfg {
     mode: u32,
+    titlebars: bool,
     bar_h: i32,
     bar_r: i32,
     bar_bw: i32,
@@ -180,6 +192,7 @@ fn read_bar_cfg() -> BarCfg {
     let home = std::env::var("HOME").unwrap_or_default();
     let mut cfg = BarCfg {
         mode: 0,
+        titlebars: true,
         bar_h: 41,
         bar_r: 14,
         bar_bw: 2,
@@ -200,7 +213,7 @@ fn read_bar_cfg() -> BarCfg {
     if let Ok(txt) = fs::read_to_string(format!("{}/.cache/layout-tuner.conf", home)) {
         for line in txt.lines() {
             if let Some((k, v)) = line.split_once('=') {
-                if let Ok(n) = v.trim().parse::<i32>() {
+                if k.trim() == "titlebars" { cfg.titlebars = v.trim() == "true"; } else if let Ok(n) = v.trim().parse::<i32>() {
                     match k.trim() {
                         "bar_pos" => cfg.mode = n as u32,
                         "bar_h" => cfg.bar_h = n.clamp(32, 56),
@@ -279,6 +292,12 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         button.dock-circle:hover, button.dock-app:hover {{
             background-color: {surface_hi};
         }}
+
+        .island-pill {{ background-color: {base}; color: {text}; border: 2px solid {blue}; }}
+        .island-title {{ color: {text}; }}
+        .island-sep {{ background-color: {border}; }}
+        button.island-btn {{ background-color: {surface}; color: {text}; }}
+        button.island-btn:hover {{ background-color: {blue}; color: {base}; }}
         ",
         base = c.base,
         surface = c.surface,
@@ -541,16 +560,18 @@ fn make_svg_icon(svg_body: &str, color: &str, size: i32) -> GtkImage {
 const CPU_SVG: &str = r#"<rect x="4" y="4" width="8" height="8" rx="1.5"/><rect x="6.5" y="6.5" width="3" height="3"/><line x1="6" y1="1.5" x2="6" y2="4"/><line x1="10" y1="1.5" x2="10" y2="4"/><line x1="6" y1="12" x2="6" y2="14.5"/><line x1="10" y1="12" x2="10" y2="14.5"/><line x1="1.5" y1="6" x2="4" y2="6"/><line x1="1.5" y1="10" x2="4" y2="10"/><line x1="12" y1="6" x2="14.5" y2="6"/><line x1="12" y1="10" x2="14.5" y2="10"/>"#;
 const RAM_SVG: &str = r#"<rect x="1.5" y="4.5" width="13" height="6" rx="1.2"/><line x1="4.5" y1="6.5" x2="4.5" y2="8.5"/><line x1="8" y1="6.5" x2="8" y2="8.5"/><line x1="11.5" y1="6.5" x2="11.5" y2="8.5"/><line x1="3.5" y1="10.5" x2="3.5" y2="12.5"/><line x1="6.5" y1="10.5" x2="6.5" y2="12.5"/><line x1="9.5" y1="10.5" x2="9.5" y2="12.5"/><line x1="12.5" y1="10.5" x2="12.5" y2="12.5"/>"#;
 
-fn start_spectrum_listener() -> std::sync::Arc<[std::sync::atomic::AtomicU32; 8]> {
+fn start_spectrum_listener() -> (std::sync::Arc<[std::sync::atomic::AtomicU32; 8]>, std::sync::Arc<std::sync::atomic::AtomicBool>) {
     use std::io::Read;
-    use std::sync::atomic::{AtomicU32, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
     use std::sync::Arc;
 
     let bands = Arc::new([
         AtomicU32::new(0), AtomicU32::new(0), AtomicU32::new(0), AtomicU32::new(0),
         AtomicU32::new(0), AtomicU32::new(0), AtomicU32::new(0), AtomicU32::new(0),
     ]);
+    let active_flag = Arc::new(AtomicBool::new(false));
     let bands_c = bands.clone();
+    let flag_c = active_flag.clone();
 
     fn band_energy(samples: &[f64], target_hz: f64, rate: f64) -> f64 {
         let w = 2.0 * std::f64::consts::PI * target_hz / rate;
@@ -569,6 +590,7 @@ fn start_spectrum_listener() -> std::sync::Arc<[std::sync::atomic::AtomicU32; 8]
         let freqs = [90.0, 180.0, 340.0, 620.0, 1100.0, 1800.0, 2700.0, 3600.0];
         let gains = [1.8, 2.0, 2.3, 2.6, 3.0, 3.4, 3.8, 4.4];
         loop {
+            if !flag_c.load(Ordering::Relaxed) { for b in 0..8 { bands_c[b].store(0, Ordering::Relaxed); } std::thread::sleep(Duration::from_millis(350)); continue; }
             let child = Command::new("parec")
                 .args([
                     "--device=@DEFAULT_SINK@.monitor",
@@ -586,7 +608,7 @@ fn start_spectrum_listener() -> std::sync::Arc<[std::sync::atomic::AtomicU32; 8]
                     let mut buf = [0u8; 320];
                     let mut samples = [0.0f64; 160];
                     let mut agc_peaks = [0.035_f64; 8];
-                    while out.read_exact(&mut buf).is_ok() {
+                    while flag_c.load(Ordering::Relaxed) && out.read_exact(&mut buf).is_ok() {
                         for (i, chunk) in buf.chunks_exact(2).enumerate() {
                             samples[i] = i16::from_le_bytes([chunk[0], chunk[1]]) as f64 / 32768.0;
                         }
@@ -603,7 +625,7 @@ fn start_spectrum_listener() -> std::sync::Arc<[std::sync::atomic::AtomicU32; 8]
                         }
                     }
                 }
-                let _ = proc.wait();
+                let _ = proc.kill(); let _ = proc.wait();
             }
             for b in 0..8 {
                 bands_c[b].store(0, Ordering::Relaxed);
@@ -612,7 +634,7 @@ fn start_spectrum_listener() -> std::sync::Arc<[std::sync::atomic::AtomicU32; 8]
         }
     });
 
-    bands
+    (bands, active_flag)
 }
 
 fn parse_hex_rgb(hx: &str) -> (f64, f64, f64) {
@@ -987,7 +1009,131 @@ win.set_child(Some(&bar_box));
 }
 }
 };
-apply_mode(&init_cfg);
+
+        // ================= INTEGRATED TOP DYNAMIC WINDOW ISLAND =================
+        let isl_win = Window::builder()
+            .application(app)
+            .title("Niri Window Island")
+            .resizable(false)
+            .decorated(false)
+            .build();
+        isl_win.add_css_class("nb-win");
+        isl_win.init_layer_shell();
+        isl_win.set_layer(Layer::Overlay);
+        isl_win.set_namespace("niri-window-island");
+        isl_win.set_keyboard_mode(KeyboardMode::None);
+        isl_win.set_anchor(Edge::Top, true);
+        isl_win.set_exclusive_zone(-1);
+
+        let isl_root = GtkBox::new(Orientation::Vertical, 0);
+        isl_root.set_halign(Align::Center);
+
+        let isl_sensor = GtkBox::new(Orientation::Horizontal, 0);
+        isl_sensor.add_css_class("island-sensor");
+        isl_sensor.set_halign(Align::Center);
+        isl_root.append(&isl_sensor);
+
+        let isl_rev = Revealer::builder()
+            .transition_type(RevealerTransitionType::SlideDown)
+            .transition_duration(180)
+            .reveal_child(false)
+            .build();
+
+        let isl_pill = GtkBox::new(Orientation::Horizontal, 0);
+        isl_pill.add_css_class("island-pill");
+        isl_pill.set_halign(Align::Center);
+        isl_pill.set_valign(Align::Center);
+
+        let isl_icon_holder = GtkBox::new(Orientation::Horizontal, 0);
+        isl_icon_holder.set_valign(Align::Center);
+        isl_icon_holder.append(&make_app_icon("user-desktop-symbolic", 16));
+        isl_pill.append(&isl_icon_holder);
+
+        let isl_title = Label::new(Some("Desktop"));
+        isl_title.add_css_class("island-title");
+        isl_title.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+        isl_title.set_max_width_chars(32);
+        isl_pill.append(&isl_title);
+
+        let isl_sep = GtkBox::new(Orientation::Vertical, 0);
+        isl_sep.add_css_class("island-sep");
+        isl_sep.set_valign(Align::Center);
+        isl_pill.append(&isl_sep);
+
+        let mk_isl_btn = |icons: &[&str], tip: &str, cls: Option<&str>| -> Button {
+            let b = Button::new();
+            b.add_css_class("island-btn");
+            if let Some(c) = cls { b.add_css_class(c); }
+            b.set_can_focus(false);
+            b.set_tooltip_text(Some(tip));
+            let c = GtkBox::new(Orientation::Horizontal, 0);
+            c.set_halign(Align::Center); c.set_valign(Align::Center);
+            let img = GtkImage::from_icon_name(&pick_icon(icons));
+            img.set_pixel_size(13);
+            c.append(&img);
+            b.set_child(Some(&c));
+            b
+        };
+
+        let ib_flt = mk_isl_btn(&["window-restore-symbolic", "view-paged-symbolic"], "Toggle Floating", None);
+        ib_flt.connect_clicked(|_b| niri_action(&["toggle-window-floating"]));
+        let ib_ctr = mk_isl_btn(&["format-justify-center-symbolic", "zoom-fit-best-symbolic"], "Center Column", None);
+        ib_ctr.connect_clicked(|_b| niri_action(&["center-column"]));
+        let ib_max = mk_isl_btn(&["window-maximize-symbolic", "view-fullscreen-symbolic"], "Maximize Column", None);
+        ib_max.connect_clicked(|_b| niri_action(&["maximize-column"]));
+        let ib_ful = mk_isl_btn(&["view-fullscreen-symbolic"], "Fullscreen Window", None);
+        ib_ful.connect_clicked(|_b| niri_action(&["fullscreen-window"]));
+        let ib_cls = mk_isl_btn(&["window-close-symbolic"], "Close Window", Some("island-close"));
+        ib_cls.connect_clicked(|_b| niri_action(&["close-window"]));
+
+        isl_pill.append(&ib_flt);
+        isl_pill.append(&ib_ctr);
+        isl_pill.append(&ib_max);
+        isl_pill.append(&ib_ful);
+        isl_pill.append(&ib_cls);
+
+        isl_rev.set_child(Some(&isl_pill));
+        isl_root.append(&isl_rev);
+        isl_win.set_child(Some(&isl_root));
+
+        let isl_scroll = EventControllerScroll::new(EventControllerScrollFlags::VERTICAL);
+        isl_scroll.connect_scroll(|_, _, dy| {
+            if dy < 0.0 { niri_action(&["focus-column-left"]); }
+            else if dy > 0.0 { niri_action(&["focus-column-right"]); }
+            glib::Propagation::Stop
+        });
+        isl_pill.add_controller(isl_scroll);
+
+        let isl_hov = Rc::new(Cell::new(false));
+        let isl_gen = Rc::new(Cell::new(0u64));
+        let isl_mot = EventControllerMotion::new();
+        {
+            let h = isl_hov.clone(); let g = isl_gen.clone(); let r = isl_rev.clone();
+            isl_mot.connect_enter(move |_m, _x, _y| {
+                h.set(true); g.set(g.get().wrapping_add(1)); r.set_reveal_child(true);
+            });
+        }
+        {
+            let h = isl_hov.clone(); let g = isl_gen.clone(); let r = isl_rev.clone();
+            isl_mot.connect_leave(move |_m| {
+                h.set(false);
+                let cur_g = g.get().wrapping_add(1);
+                g.set(cur_g);
+                let hc = h.clone(); let gc = g.clone(); let rc = r.clone();
+                glib::timeout_add_local(Duration::from_millis(240), move || {
+                    if !hc.get() && gc.get() == cur_g { rc.set_reveal_child(false); }
+                    glib::ControlFlow::Break
+                });
+            });
+        }
+        isl_root.add_controller(isl_mot);
+
+        isl_win.set_visible(init_cfg.titlebars);
+        if init_cfg.titlebars {
+            isl_win.present();
+        }
+
+        apply_mode(&init_cfg);
 win.present();
 // Sync workspaces & windows into both bar and dock containers
 let prev_ws = Rc::new(RefCell::new(Vec::new()));
@@ -999,6 +1145,8 @@ let task_bar_c = task_pill.clone();
 let task_dock_c = dock_apps.clone();
 let center_pill_c = center_pill.clone();
 let center_title_c = center_title.clone();
+        let isl_title_c = isl_title.clone();
+        let isl_icon_c = isl_icon_holder.clone();
 let sync_niri = move || {
 let (ws_list, win_list) = query_niri_state();
 let pins = load_pinned_apps();
@@ -1026,8 +1174,15 @@ if let Some(focused) = win_list.iter().find(|w| w.focused) {
 center_pill_c.set_visible(true);
 let t = if focused.title.is_empty() { &focused.app_id } else { &focused.title };
 center_title_c.set_text(&clean_app_name(&focused.app_id, &focused.title));
+                    let raw_t = if focused.title.is_empty() { &focused.app_id } else { &focused.title };
+                    isl_title_c.set_text(raw_t);
+                    while let Some(c) = isl_icon_c.first_child() { isl_icon_c.remove(&c); }
+                    isl_icon_c.append(&make_app_icon(&focused.app_id, 16));
 } else {
 center_pill_c.set_visible(false);
+                    isl_title_c.set_text("Empty Workspace");
+                    while let Some(c) = isl_icon_c.first_child() { isl_icon_c.remove(&c); }
+                    isl_icon_c.append(&make_app_icon("user-desktop-symbolic", 16));
 }
 // Update Full Bar running windows pill
 task_bar_c.set_visible(!win_list.is_empty());
@@ -1124,7 +1279,7 @@ glib::timeout_add_local(Duration::from_millis(160), move || {
 sync_niri();
 glib::ControlFlow::Continue
 });
-        let spectrum = start_spectrum_listener();
+        let (spectrum, audio_active_flag) = start_spectrum_listener();
         let smooth_levels = Rc::new(RefCell::new([0.10_f64; 8]));
         let viz_color = Rc::new(RefCell::new(init_cfg.blue.clone()));
 
@@ -1186,7 +1341,8 @@ let prev_cfg = Rc::new(RefCell::new(init_cfg));
 glib::timeout_add_local(Duration::from_millis(300), move || {
 let cfg = read_bar_cfg();
 if *prev_cfg.borrow() != cfg {
-let mode_changed = prev_cfg.borrow().mode != cfg.mode
+let col_changed = prev_cfg.borrow().text != cfg.text;
+                let mode_changed = prev_cfg.borrow().mode != cfg.mode
 || prev_cfg.borrow().margin_v != cfg.margin_v
 || prev_cfg.borrow().margin_h != cfg.margin_h
 || prev_cfg.borrow().bar_h != cfg.bar_h;
@@ -1234,11 +1390,9 @@ else { "audio-volume-high-symbolic" };
 vol_ico.set_icon_name(Some(v_icon));
 vol_lbl.set_text(&format!("{}%", vol));
 }
-                if active_music_title().is_some() {
-                    music_pill.set_visible(true);
-                } else {
-                    music_pill.set_visible(false);
-                }
+                let playing = active_music_title().is_some();
+                audio_active_flag.store(playing, std::sync::atomic::Ordering::Relaxed);
+                music_pill.set_visible(playing);
 
                 clock_lbl.set_text(&format_clock());
 }

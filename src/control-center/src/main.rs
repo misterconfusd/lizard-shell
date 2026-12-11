@@ -267,7 +267,7 @@ fn animate_slide(win: &Window, opening: bool) {
         let cur = start_m as f64 + (end_m - start_m) as f64 * ease;
         w.set_margin(edge, cur.round() as i32);
         if p >= 1.0 {
-            if !opening { w.set_visible(false); }
+            if !opening { std::process::exit(0); }
             glib::ControlFlow::Break
         } else { glib::ControlFlow::Continue }
     });
