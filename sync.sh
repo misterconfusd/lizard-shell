@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
-REPO="$HOME/niri-mocha-dotfiles"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$REPO"
 
 echo "🔄 Syncing tracked .config folders..."
@@ -24,13 +24,26 @@ for dir in .config/*/; do
 done
 
 echo "🔄 Syncing tracked .local/bin scripts..."
+RUST_BINS=("control-center" "layout-tuner" "niri-titlebar" "theme-studio")
 for file in .local/bin/*; do
     name=$(basename "$file")
+    if [[ " ${RUST_BINS[*]} " =~ " ${name} " ]]; then
+        continue
+    fi
     src="$HOME/.local/bin/$name"
     if [ -f "$src" ] && [ ! -L "$src" ]; then
         cp -a "$src" "$file"
     fi
 done
+
+echo "🔄 Syncing Kvantum & qt6ct QSS..."
+if [ -d "$HOME/.config/Kvantum/Orchis-solidDark#" ]; then
+    mkdir -p "kvantum-themes/Orchis-solidDark#"
+    cp -rf "$HOME/.config/Kvantum/Orchis-solidDark#"/* "kvantum-themes/Orchis-solidDark#/"
+fi
+if [ -f "$HOME/.config/qt6ct/qss/graphite-mocha.qss" ]; then
+    cp -f "$HOME/.config/qt6ct/qss/graphite-mocha.qss" "qt6ct-qss/graphite-mocha.qss"
+fi
 
 git status -s
 
@@ -39,7 +52,7 @@ if [[ -z $(git status -s) ]]; then
     exit 0
 fi
 
-read -p "Commit message (default: 'Update dotfiles'): " msg
+read -rp "Commit message (default: 'Update dotfiles'): " msg
 msg=${msg:-"Update dotfiles"}
 
 git add .

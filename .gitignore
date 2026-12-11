@@ -2,9 +2,13 @@
 *.tmp
 .DS_Store
 
+# Rust build artifacts
+**/target/
+
+# Compiled binaries in .local/bin
+.local/bin/control-center
+.local/bin/layout-tuner
+.local/bin/niri-titlebar
+.local/bin/theme-studio
 .local/bin/streamtube
 .local/bin/pdfcraft*
-src/control-center/target/
-**/target/
-**/target/
-.local/bin/control-center

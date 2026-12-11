@@ -197,7 +197,7 @@ binds {
 include "colors.kdl"
 
 // Desktop icons layer (pcmanfm-qt)
-spawn-at-startup "/home/confusd/.local/bin/waypaper" "--restore"
+spawn-at-startup "waypaper" "--restore"
 
 window-rule {
     match title="^Pick a Color$"

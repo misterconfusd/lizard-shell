@@ -26,13 +26,14 @@ esac
 echo "==> Selected init system: $INIT_SYS"
 
 echo "==> 1. Installing Core Compositor, Bar, Launcher & Terminals..."
-sudo pacman -S --needed rustup pkgconf base-devel gtk4-layer-shell gammastep xsettingsd --noconfirm \
+sudo pacman -S --needed --noconfirm \
+    rustup pkgconf base-devel gtk4 gtk4-layer-shell gammastep xsettingsd \
     niri xwayland-satellite xorg-xhost \
     waybar rofi rofimoji foot mako swaybg wl-clipboard xclip wtype
 
 echo "==> 2. Installing File Manager, Media, Screenshot & Recording Tools..."
 sudo pacman -S --needed --noconfirm \
-    xfdesktop thunar gvfs-mtp tumbler ffmpegthumbnailer xarchiver \
+    xfdesktop pcmanfm-qt thunar gvfs-mtp tumbler ffmpegthumbnailer xarchiver \
     viewnior mpv grim slurp
 
 echo "==> 3. Installing Audio, Brightness, Bluetooth & System Utilities..."
@@ -51,7 +52,7 @@ sudo pacman -S --needed --noconfirm \
     ttf-jetbrains-mono-nerd ttf-googlesanscode-nerd \
     ttf-dejavu noto-fonts noto-fonts-emoji
 
-# Optional AUR packages (matugen, gpu-screen-recorder, swappy, satty, waypaper)
+# Optional AUR packages
 if command -v paru >/dev/null 2>&1; then
     echo "==> 6. Installing AUR packages via paru..."
     paru -S --needed --noconfirm matugen-bin gpu-screen-recorder waypaper swappy-git satty kvantum-theme-catppuccin-git
@@ -59,12 +60,12 @@ elif command -v yay >/dev/null 2>&1; then
     echo "==> 6. Installing AUR packages via yay..."
     yay -S --needed --noconfirm matugen-bin gpu-screen-recorder waypaper swappy-git satty kvantum-theme-catppuccin-git
 else
-    echo "⚠️  Note: Install 'matugen-bin', 'gpu-screen-recorder', and 'waypaper' from AUR (or 'cargo install matugen')."
+    echo "⚠️  Note: Install 'matugen-bin', 'gpu-screen-recorder', 'waypaper', 'swappy-git', and 'satty' from AUR."
 fi
 
 echo "==> 7. Backing up existing configs to ~/.config-backup..."
 BACKUP_DIR="$HOME/.config-backup-$(date +%Y%m%d-%H%M%S)"
-mkdir -p "$BACKUP_DIR" ~/.config ~/.local/bin ~/.themes
+mkdir -p "$BACKUP_DIR" ~/.config ~/.local/bin ~/.themes ~/Pictures/Wallpapers
 
 for cfg in "$REPO_DIR/.config/"*; do
     name="$(basename "$cfg")"
@@ -72,9 +73,13 @@ for cfg in "$REPO_DIR/.config/"*; do
     cp -r "$cfg" "$HOME/.config/$name"
 done
 
-echo "==> 8. Installing Custom Scripts, Themes, Icons & QSS..."
+echo "==> 8. Installing Custom Scripts, Themes, Icons, QSS & Wallpapers..."
 cp -a "$REPO_DIR/.local/bin/"* ~/.local/bin/
 find ~/.local/bin -maxdepth 1 -type f -exec chmod +x {} +
+
+if [ -d "$REPO_DIR/wallpapers" ]; then
+    cp -rn "$REPO_DIR/wallpapers/"* ~/Pictures/Wallpapers/ 2>/dev/null || true
+fi
 
 if [ -d "$REPO_DIR/themes/Graphite-Mocha" ]; then
     cp -r "$REPO_DIR/themes/Graphite-Mocha" ~/.themes/
@@ -97,18 +102,28 @@ fi
 
 if [ -f "$REPO_DIR/qt6ct-qss/graphite-mocha.qss" ]; then
     sudo mkdir -p /usr/share/qt6ct/qss
-if [ -d "$REPO_DIR/kvantum-themes" ]; then
-    mkdir -p ~/.config/Kvantum
-    cp -r "$REPO_DIR/kvantum-themes/"* ~/.config/Kvantum/
-fi
-
     sudo cp "$REPO_DIR/qt6ct-qss/graphite-mocha.qss" /usr/share/qt6ct/qss/
 fi
 
-# Replace literal '$HOME' or '/home/confusd' placeholders with current user's $HOME
-find ~/.config ~/.local/bin -type f -exec sed -i "s|\$HOME|$HOME|g; s|/home/confusd|$HOME|g" {} + 2>/dev/null
+echo "==> 9. Building Native Rust Utilities (control-center, layout-tuner, niri-titlebar, theme-studio)..."
+if command -v rustup >/dev/null 2>&1; then
+    rustup default stable 2>/dev/null || true
+fi
 
-echo "==> 9. Adapting configs for $INIT_SYS..."
+RUST_APPS=("control-center" "layout-tuner" "niri-titlebar" "theme-studio")
+for app in "${RUST_APPS[@]}"; do
+    if [ -d "$REPO_DIR/src/$app" ]; then
+        echo "   -> Building $app..."
+        cargo build --release --manifest-path "$REPO_DIR/src/$app/Cargo.toml"
+        cp -f "$REPO_DIR/src/$app/target/release/$app" "$HOME/.local/bin/$app"
+        chmod +x "$HOME/.local/bin/$app"
+    fi
+done
+
+# Replace literal '$HOME' or '/home/confusd' placeholders with current user's $HOME
+find ~/.config ~/.local/bin -type f -exec sed -i "s|\$HOME|$HOME|g; s|/home/confusd|$HOME|g" {} + 2>/dev/null || true
+
+echo "==> 10. Adapting configs for $INIT_SYS..."
 if [ "$INIT_SYS" = "systemd" ]; then
     sed -i '/spawn-at-startup "pipewire"/d; /spawn-at-startup "wireplumber"/d; /spawn-at-startup "pipewire-pulse"/d' ~/.config/niri/config.kdl 2>/dev/null || true
     systemctl --user enable --now pipewire pipewire-pulse wireplumber 2>/dev/null || true
@@ -117,7 +132,7 @@ else
     find ~/.config ~/.local/bin -type f -exec sed -i 's/systemctl reboot/loginctl reboot/g; s/systemctl poweroff/loginctl poweroff/g' {} + 2>/dev/null || true
 fi
 
-echo "==> 10. Initializing Dynamic Matugen Theme & Root Symlinks..."
+echo "==> 11. Initializing Dynamic Matugen Theme & Root Symlinks..."
 if command -v matugen >/dev/null 2>&1; then
     matugen color hex -m dark "#cba6f7"
     echo 'matugen color hex -m dark "#cba6f7"' > ~/.config/matugen/last-theme.sh
@@ -134,14 +149,7 @@ ln -s $HOME/.config/fontconfig /root/.config/fontconfig
 ln -s $HOME/.config/xfce4 /root/.config/xfce4
 "
 
-echo "==> 11. Rebuilding Font Cache..."
+echo "==> 12. Rebuilding Font Cache..."
 fc-cache -fv
 
-echo "Done! Configured for $INIT_SYS. Log out and select Niri to apply everything."
-
-# Build native Rust Control Center
-if [ -d "$DOTFILES_DIR/src/control-center" ]; then
-    cargo build --release --manifest-path "$DOTFILES_DIR/src/control-center/Cargo.toml"
-    cp -f "$DOTFILES_DIR/src/control-center/target/release/control-center" ~/.local/bin/control-center
-    chmod +x ~/.local/bin/control-center
-fi
+echo "✅ Done! Configured for $INIT_SYS. Log out and select Niri to apply everything."
