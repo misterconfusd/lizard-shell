@@ -1,5 +1,5 @@
 use gtk4::gdk::Display;
-use gtk4::gio::{self, BusNameOwnerFlags, BusType, DBusCallFlags, DBusProxyFlags, SignalFlags};
+use gtk4::gio::{self, BusNameOwnerFlags, BusType, DBusCallFlags, DBusProxyFlags, DBusSignalFlags};
 use gtk4::prelude::*;
 use gtk4::{Align, Box as GtkBox, Button, GestureClick, Image as GtkImage, Orientation};
 use std::{
@@ -157,7 +157,7 @@ pub fn build_tray_pill() -> GtkBox {
         Some("NameOwnerChanged"),
         Some("/org/freedesktop/DBus"),
         None,
-        SignalFlags::NONE,
+        DBusSignalFlags::NONE,
         move |_c, _s, _p, _i, _sig, params| {
             let name: String = params.child_value(0).get().unwrap_or_default();
             let new_owner: String = params.child_value(2).get().unwrap_or_default();
