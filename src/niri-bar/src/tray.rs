@@ -340,7 +340,7 @@ pill.add_css_class("nb-group-pill");
 pill.set_valign(Align::Center);
 pill.set_visible(false);
 let items_map: Rc<RefCell<HashMap<String, (String, String)>>> = Rc::new(RefCell::new(HashMap::new()));
-let rendered: Rc<RefCell<Vec>> = Rc::new(RefCell::new(Vec::new()));
+let rendered: Rc<RefCell<Vec<TrayItem>>> = Rc::new(RefCell::new(Vec::new()));
 let conn = match gio::bus_get_sync(BusType::Session, gio::Cancellable::NONE) {
 Ok(c) => c,
 Err(_) => return pill,
@@ -370,7 +370,7 @@ _ => invocation.return_value(None),
 }
 })
 .property(|_c, _s, _p, _i, prop| match prop {
-"RegisteredStatusNotifierItems" => Vec::::new().to_variant(),
+"RegisteredStatusNotifierItems" => Vec::<String>::new().to_variant(),
 "IsStatusNotifierHostRegistered" => true.to_variant(),
 "ProtocolVersion" => 0i32.to_variant(),
 _ => "".to_variant(),
