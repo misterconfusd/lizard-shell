@@ -3,13 +3,16 @@ use gtk4::gdk_pixbuf::{Colorspace, Pixbuf};
 use gtk4::gio::{self, BusNameOwnerFlags, BusType, DBusCallFlags, DBusProxyFlags, DBusSignalFlags};
 use gtk4::glib::Bytes;
 use gtk4::prelude::*;
-use gtk4::{Align, Box as GtkBox, Button, GestureClick, Image as GtkImage, Orientation};
+use gtk4::{
+    Align, Box as GtkBox, Button, GestureClick, Image as GtkImage, Label, Orientation, Popover,
+    Separator,
+};
 use std::{
     cell::RefCell,
     collections::HashMap,
     path::Path,
     rc::Rc,
-    time::Duration,
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 const WATCHER_XML: &str = r#"
@@ -40,6 +43,7 @@ struct TrayItem {
     key: String,
     bus_name: String,
     obj_path: String,
+    menu_path: String,
     title: String,
     icon_name: String,
     pixmap: Option<(i32, i32, Vec<u8>)>,
@@ -93,6 +97,11 @@ fn query_item_props(conn: &gio::DBusConnection, bus: &str, path: &str) -> Option
         .and_then(|v| v.get::<String>())
         .unwrap_or_default();
 
+    let menu_path = proxy
+        .cached_property("Menu")
+        .and_then(|v| v.get::<String>())
+        .unwrap_or_default();
+
     let pixmap = proxy
         .cached_property("IconPixmap")
         .and_then(|v| extract_argb_pixmap(&v));
@@ -101,6 +110,7 @@ fn query_item_props(conn: &gio::DBusConnection, bus: &str, path: &str) -> Option
         key: format!("{}{}", bus, path),
         bus_name: bus.to_string(),
         obj_path: path.to_string(),
+        menu_path,
         title,
         icon_name,
         pixmap,
@@ -108,7 +118,6 @@ fn query_item_props(conn: &gio::DBusConnection, bus: &str, path: &str) -> Option
 }
 
 fn build_real_tray_icon(it: &TrayItem) -> GtkImage {
-    // 1. Prefer custom runtime ARGB32 IconPixmap (real app icon/badge) if provided
     if let Some((w, h, ref rgba)) = it.pixmap {
         let pb = Pixbuf::from_bytes(
             &Bytes::from(rgba),
@@ -125,14 +134,12 @@ fn build_real_tray_icon(it: &TrayItem) -> GtkImage {
         return img;
     }
 
-    // 2. Direct file path icon
     if !it.icon_name.is_empty() && it.icon_name.starts_with('/') && Path::new(&it.icon_name).exists() {
         let img = GtkImage::from_file(&it.icon_name);
         img.set_pixel_size(16);
         return img;
     }
 
-    // 3. Full-color icon theme lookup (stripping `-symbolic` first if a colored version exists)
     if let Some(disp) = Display::default() {
         let theme = gtk4::IconTheme::for_display(&disp);
         let clean = it.icon_name.trim_end_matches("-symbolic").to_string();
@@ -172,116 +179,266 @@ fn invoke_sni(bus: &str, path: &str, method: &str) {
     }
 }
 
-pub fn build_tray_pill() -> GtkBox {
-    let pill = GtkBox::new(Orientation::Horizontal, 2);
-    pill.add_css_class("nb-group-pill");
-    pill.set_valign(Align::Center);
-    pill.set_visible(false);
+fn send_dbusmenu_click(bus: &str, menu_path: &str, item_id: i32) {
+    if let Ok(conn) = gio::bus_get_sync(BusType::Session, gio::Cancellable::NONE) {
+        let ts = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_secs() as u32)
+            .unwrap_or(0);
+        let data = 0i32.to_variant();
+        let _ = conn.call(
+            Some(bus),
+            menu_path,
+            "com.canonical.dbusmenu",
+            "Event",
+            Some(&(item_id, "clicked", data, ts).to_variant()),
+            None,
+            DBusCallFlags::NO_AUTO_START,
+            400,
+            gio::Cancellable::NONE,
 
-    let items_map: Rc<RefCell<HashMap<String, (String, String)>>> = Rc::new(RefCell::new(HashMap::new()));
-    let rendered: Rc<RefCell<Vec<TrayItem>>> = Rc::new(RefCell::new(Vec::new()));
+            |_| {},
+        );
+    }
+}
 
-    let conn = match gio::bus_get_sync(BusType::Session, gio::Cancellable::NONE) {
-        Ok(c) => c,
-        Err(_) => return pill,
-    };
+fn collect_dbusmenu_items(node: &glib::Variant, container: &GtkBox, pop: &Popover, bus: &str, menu_path: &str, depth: usize) {
+    if node.n_children() < 3 {
+        return;
+    }
+    let id: i32 = node.child_value(0).get().unwrap_or(0);
+    let props_var = node.child_value(1);
+    let children_var = node.child_value(2);
 
-    if let Ok(node) = gio::DBusNodeInfo::for_xml(WATCHER_XML) {
-        if let Some(iface) = node.lookup_interface("org.kde.StatusNotifierWatcher") {
-            let map_reg = items_map.clone();
-            let _ = conn
-                .register_object("/StatusNotifierWatcher", &iface)
-                .method_call(move |_c, sender, _p, _i, method, params, invocation| {
-                    match method {
-                        "RegisterStatusNotifierItem" => {
-                            let arg: String = params.child_value(0).get().unwrap_or_default();
-                            let (bus, path) = if arg.starts_with('/') {
-                                (sender.map(|s| s.to_string()).unwrap_or_default(), arg)
-                            } else {
-                                (arg, "/StatusNotifierItem".to_string())
-                            };
-                            if !bus.is_empty() {
-                                let key = format!("{}{}", bus, path);
-                                map_reg.borrow_mut().insert(key, (bus, path));
-                            }
-                            invocation.return_value(None);
-                        }
-                        "RegisterStatusNotifierHost" => invocation.return_value(None),
-                        _ => invocation.return_value(None),
-                    }
-                })
-                .property(|_c, _s, _p, _i, prop| match prop {
-                    "RegisteredStatusNotifierItems" => Vec::<String>::new().to_variant(),
-                    "IsStatusNotifierHostRegistered" => true.to_variant(),
-                    "ProtocolVersion" => 0i32.to_variant(),
-                    _ => "".to_variant(),
-                })
-                .build();
+    let mut label = String::new();
+    let mut item_type = String::new();
+    let mut toggle_type = String::new();
+    let mut toggle_state: i32 = -1;
+    let mut enabled = true;
+    let mut visible = true;
 
-            let _ = gio::bus_own_name_on_connection(
-                &conn,
-                "org.kde.StatusNotifierWatcher",
-                BusNameOwnerFlags::REPLACE | BusNameOwnerFlags::ALLOW_REPLACEMENT,
-
-                |_, _| {},
-                |_, _| {},
-            );
+    if let Some(dict) = props_var.get::<glib::VariantDict>() {
+        if let Some(v) = dict.lookup_value("label", Some(glib::VariantTy::STRING)) {
+            label = v.get::<String>().unwrap_or_default().replace('_', "");
+        }
+        if let Some(v) = dict.lookup_value("type", Some(glib::VariantTy::STRING)) {
+            item_type = v.get::<String>().unwrap_or_default();
+        }
+        if let Some(v) = dict.lookup_value("toggle-type", Some(glib::VariantTy::STRING)) {
+            toggle_type = v.get::<String>().unwrap_or_default();
+        }
+        if let Some(v) = dict.lookup_value("toggle-state", Some(glib::VariantTy::INT32)) {
+            toggle_state = v.get::<i32>().unwrap_or(-1);
+        }
+        if let Some(v) = dict.lookup_value("enabled", Some(glib::VariantTy::BOOLEAN)) {
+            enabled = v.get::<bool>().unwrap_or(true);
+        }
+        if let Some(v) = dict.lookup_value("visible", Some(glib::VariantTy::BOOLEAN)) {
+            visible = v.get::<bool>().unwrap_or(true);
         }
     }
 
-    let map_disc = items_map.clone();
-    conn.signal_subscribe(
-        Some("org.freedesktop.DBus"),
-        Some("org.freedesktop.DBus"),
-        Some("NameOwnerChanged"),
-        Some("/org/freedesktop/DBus"),
-        None,
-        DBusSignalFlags::NONE,
-        move |_c, _s, _p, _i, _sig, params| {
-            let name: String = params.child_value(0).get().unwrap_or_default();
-            let new_owner: String = params.child_value(2).get().unwrap_or_default();
-            if new_owner.is_empty() && !name.is_empty() {
-                map_disc.borrow_mut().retain(|_, (bus, _)| bus != &name);
-            }
-        },
-    );
+    if !visible {
+        return;
+    }
 
-    let pill_c = pill.clone();
-    glib::timeout_add_local(Duration::from_millis(800), move || {
-        let entries: Vec<(String, String)> = items_map.borrow().values().cloned().collect();
-        let mut live_items = Vec::new();
-        for (bus, path) in entries {
-            if let Some(it) = query_item_props(&conn, &bus, &path) {
-                live_items.push(it);
-            }
+    if depth > 0 {
+        if item_type == "separator" {
+            let sep = Separator::new(Orientation::Horizontal);
+            sep.set_margin_top(3);
+            sep.set_margin_bottom(3);
+            container.append(&sep);
+        } else if !label.is_empty() {
+            let prefix = match (toggle_type.as_str(), toggle_state) {
+                ("checkmark", 1) => "✓ ",
+                ("radio", 1) => "● ",
+                ("checkmark", 0) | ("radio", 0) => "   ",
+                _ => "",
+            };
+            let indent = if depth > 1 { "  " } else { "" };
+            let full_lbl = format!("{}{}{}", indent, prefix, label);
+
+            let btn = Button::new();
+            btn.add_css_class("sm-ctx-btn");
+            btn.set_can_focus(false);
+            btn.set_sensitive(enabled);
+
+            let lbl = Label::new(Some(&full_lbl));
+            lbl.set_xalign(0.0);
+            btn.set_child(Some(&lbl));
+
+            let b_c = bus.to_string();
+            let m_c = menu_path.to_string();
+            let p_c = pop.clone();
+            btn.connect_clicked(move |_b| {
+                p_c.popdown();
+                send_dbusmenu_click(&b_c, &m_c, id);
+            });
+            container.append(&btn);
         }
-        live_items.sort_by(|a, b| a.key.cmp(&b.key));
+    }
 
-        if *rendered.borrow() != live_items {
-            *rendered.borrow_mut() = live_items.clone();
-            while let Some(c) = pill_c.first_child() {
-                pill_c.remove(&c);
-            }
-            for it in &live_items {
-                let b = Button::new();
-                b.add_css_class("nb-task-btn");
-                b.set_can_focus(false);
-                b.set_valign(Align::Center);
-                b.set_tooltip_text(Some(&it.title));
+    for i in 0..children_var.n_children() {
+        let child_wrap = children_var.child_value(i);
+        let child_node = if child_wrap.is_type(glib::VariantTy::VARIANT) {
+            child_wrap.child_value(0)
+        } else {
+            child_wrap
+        };
+        collect_dbusmenu_items(&child_node, container, pop, bus, menu_path, depth + 1);
+    }
+}
 
-                let center = GtkBox::new(Orientation::Horizontal, 0);
-                center.set_hexpand(true);
-                center.set_vexpand(true);
-                center.set_halign(Align::Center);
-                center.set_valign(Align::Center);
+fn show_tray_context_menu(anchor_btn: &Button, bus: &str, obj_path: &str, menu_path: &str) {
+    if !menu_path.is_empty() {
+        if let Ok(conn) = gio::bus_get_sync(BusType::Session, gio::Cancellable::NONE) {
+            let _ = conn.call_sync(
+                Some(bus),
+                menu_path,
+                "com.canonical.dbusmenu",
+                "AboutToShow",
+                Some(&(0i32).to_variant()),
+                None,
+                DBusCallFlags::NO_AUTO_START,
+250,
+gio::Cancellable::NONE,
+);
+let props: Vec<&str> = vec!["label", "enabled", "visible", "type", "toggle-type", "toggle-state"];
+if let Ok(res) = conn.call_sync(
+Some(bus),
+menu_path,
+"com.canonical.dbusmenu",
+"GetLayout",
+Some(&(0i32, -1i32, props).to_variant()),
+None,
+DBusCallFlags::NO_AUTO_START,
+350,
+gio::Cancellable::NONE,
+) {
+if res.n_children() >= 2 {
+let root_node = res.child_value(1);
+let pop = Popover::new();
+pop.set_parent(anchor_btn);
+pop.set_has_arrow(false);
+let menu_box = GtkBox::new(Orientation::Vertical, 2);
+menu_box.add_css_class("sm-ctx-box");
+collect_dbusmenu_items(&root_node, &menu_box, &pop, bus, menu_path, 0);
+if menu_box.first_child().is_some() {
+pop.set_child(Some(&menu_box));
+pop.popup();
+return;
+}
+}
+}
+}
+}
+// Fallback for legacy tray apps without com.canonical.dbusmenu
+invoke_sni(bus, obj_path, "ContextMenu");
+}
+pub fn build_tray_pill() -> GtkBox {
+let pill = GtkBox::new(Orientation::Horizontal, 2);
+pill.add_css_class("nb-group-pill");
+pill.set_valign(Align::Center);
+pill.set_visible(false);
+let items_map: Rc<RefCell<HashMap<String, (String, String)>>> = Rc::new(RefCell::new(HashMap::new()));
+let rendered: Rc<RefCell<Vec>> = Rc::new(RefCell::new(Vec::new()));
+let conn = match gio::bus_get_sync(BusType::Session, gio::Cancellable::NONE) {
+Ok(c) => c,
+Err(_) => return pill,
+};
+if let Ok(node) = gio::DBusNodeInfo::for_xml(WATCHER_XML) {
+if let Some(iface) = node.lookup_interface("org.kde.StatusNotifierWatcher") {
+let map_reg = items_map.clone();
+let _ = conn
+.register_object("/StatusNotifierWatcher", &iface)
+.method_call(move |_c, sender, _p, _i, method, params, invocation| {
+match method {
+"RegisterStatusNotifierItem" => {
+let arg: String = params.child_value(0).get().unwrap_or_default();
+let (bus, path) = if arg.starts_with('/') {
+(sender.map(|s| s.to_string()).unwrap_or_default(), arg)
+} else {
+(arg, "/StatusNotifierItem".to_string())
+};
+if !bus.is_empty() {
+let key = format!("{}{}", bus, path);
+map_reg.borrow_mut().insert(key, (bus, path));
+}
+invocation.return_value(None);
+}
+"RegisterStatusNotifierHost" => invocation.return_value(None),
+_ => invocation.return_value(None),
+}
+})
+.property(|_c, _s, _p, _i, prop| match prop {
+"RegisteredStatusNotifierItems" => Vec::::new().to_variant(),
+"IsStatusNotifierHostRegistered" => true.to_variant(),
+"ProtocolVersion" => 0i32.to_variant(),
+_ => "".to_variant(),
+})
+.build();
+let _ = gio::bus_own_name_on_connection(
+&conn,
+"org.kde.StatusNotifierWatcher",
+BusNameOwnerFlags::REPLACE | BusNameOwnerFlags::ALLOW_REPLACEMENT,
+|_, | {},
+|, _| {},
+);
+}
+}
+let map_disc = items_map.clone();
+conn.signal_subscribe(
+Some("org.freedesktop.DBus"),
+Some("org.freedesktop.DBus"),
+Some("NameOwnerChanged"),
+Some("/org/freedesktop/DBus"),
+None,
+DBusSignalFlags::NONE,
+move |_c, _s, _p, _i, sig, params| {
+let name: String = params.child_value(0).get().unwrap_or_default();
+let new_owner: String = params.child_value(2).get().unwrap_or_default();
+if new_owner.is_empty() && !name.is_empty() {
+map_disc.borrow_mut().retain(|, (bus, _)| bus != &name);
+}
+},
+);
+let pill_c = pill.clone();
+glib::timeout_add_local(Duration::from_millis(800), move || {
+let entries: Vec<(String, String)> = items_map.borrow().values().cloned().collect();
+let mut live_items = Vec::new();
+for (bus, path) in entries {
+if let Some(it) = query_item_props(&conn, &bus, &path) {
+live_items.push(it);
+}
+}
+live_items.sort_by(|a, b| a.key.cmp(&b.key));
+if *rendered.borrow() != live_items {
+*rendered.borrow_mut() = live_items.clone();
+while let Some(c) = pill_c.first_child() {
+pill_c.remove(&c);
+}
+for it in &live_items {
+let b = Button::new();
+b.add_css_class("nb-task-btn");
+b.set_can_focus(false);
+b.set_valign(Align::Center);
+b.set_tooltip_text(Some(&it.title));
+let center = GtkBox::new(Orientation::Horizontal, 0);
+center.set_hexpand(true);
+center.set_vexpand(true);
+center.set_halign(Align::Center);
+center.set_valign(Align::Center);
 center.append(&build_real_tray_icon(it));
 b.set_child(Some(&center));
 let (bus1, path1) = (it.bus_name.clone(), it.obj_path.clone());
 b.connect_clicked(move |_btn| invoke_sni(&bus1, &path1, "Activate"));
-let (bus2, path2) = (it.bus_name.clone(), it.obj_path.clone());
+let (bus2, path2, menu2) = (it.bus_name.clone(), it.obj_path.clone(), it.menu_path.clone());
+let btn_ref = b.clone();
 let rclick = GestureClick::new();
 rclick.set_button(3);
-rclick.connect_pressed(move |_g, _n, _x, _y| invoke_sni(&bus2, &path2, "ContextMenu"));
+rclick.connect_pressed(move |_g, _n, _x, _y| {
+show_tray_context_menu(&btn_ref, &bus2, &path2, &menu2);
+});
 b.add_controller(rclick);
 pill_c.append(&b);
 }
