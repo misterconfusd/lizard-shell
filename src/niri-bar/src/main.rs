@@ -887,9 +887,9 @@ fn main() {
         let btn_cc = make_bar_icon_btn(&["preferences-system-notifications-symbolic", "bell-symbolic", "user-available-symbolic"], "Control Center", 15);
         btn_cc.connect_clicked(|_btn| spawn_bg("control-center", &[]));
         clock_cc.append(&btn_cc);
-        right_box.append(&clock_cc);
         let tray_pill = tray::build_tray_pill();
         right_box.append(&tray_pill);
+        right_box.append(&clock_cc);
 
         bar_box.set_start_widget(Some(&left_box));
         bar_box.set_center_widget(Some(&center_pill));
