@@ -1,0 +1,6 @@
+/* Managed by layout-tuner */
+window#waybar > box { border-radius: 14px; border: 2px solid @border; padding: 0 6px; }
+#nav-pill, #taskbar, #clock-cc { min-height: 29px; border-radius: 14px; }
+#custom-launcher, #taskbar button, #custom-menu { min-width: 25px; min-height: 25px; border-radius: 8px; }
+#tray > widget { min-width: 29px; min-height: 29px; border-radius: 8px; }
+#network, #pulseaudio, #cpu, #memory, #battery, #backlight, #mpris, #window { min-height: 29px; border-radius: 14px; }

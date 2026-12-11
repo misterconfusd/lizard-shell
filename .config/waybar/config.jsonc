@@ -1,96 +1,103 @@
 {
-  "layer": "top",
-  "position": "bottom",
-  "start_hidden": false,
-  "height": 43,
-  "margin-bottom": 5,
-  "margin-left": 5,
-  "margin-right": 5,
-  "fixed-center": true,
-  "spacing": 6,
-  "modules-left": ["custom/launcher", "group/ws-drawer", "wlr/taskbar"],
-  "modules-center": ["clock"],
-  "modules-right": ["network", "pulseaudio", "cpu", "memory", "tray", "custom/menu"],
-
-  "custom/launcher": {
-    "format": "",
-    "tooltip-format": "Applications",
-    "on-click": "rofi -show drun"
+  "backlight": {
+    "format": "  {percent}%",
+    "on-scroll-down": "brightnessctl s 5%-",
+    "on-scroll-up": "brightnessctl s +5%"
   },
-
-  "group/ws-drawer": {
-    "orientation": "horizontal",
-    "drawer": {
-      "transition-duration": 250,
-      "children-class": "ws-hidden",
-      "transition-left-to-right": true
-    },
-    "modules": [
-      "custom/active-ws",
-      "niri/workspaces"
-    ]
+  "battery": {
+    "format": "  {capacity}%",
+    "format-charging": "  {capacity}%",
+    "interval": 15
   },
-
-  "custom/active-ws": {
-    "exec": "python3 -u -c 'import subprocess, json\nicons = {1: \"\", 2: \"\", 3: \"\", 4: \"\"}\ndef show():\n    ws = json.loads(subprocess.check_output([\"niri\", \"msg\", \"-j\", \"workspaces\"]))\n    a = next((w for w in ws if w.get(\"is_active\")), {})\n    idx = a.get(\"idx\", 1)\n    print(icons.get(idx, \"\"), flush=True)\nshow()\np = subprocess.Popen([\"niri\", \"msg\", \"-j\", \"event-stream\"], stdout=subprocess.PIPE, text=True)\nfor line in p.stdout:\n    if \"WorkspaceActivated\" in line or \"WorkspacesChanged\" in line:\n        show()'",
-    "format": "{}",
-    "tooltip": false
-  },
-
-  "niri/workspaces": {
-    "format": "{icon}",
-    "format-icons": {
-      "1": "",
-      "2": "",
-      "3": "",
-      "4": "",
-      "default": ""
-    },
-    "on-click": "switch",
-    "on-scroll-up": "focus-workspace-down",
-    "on-scroll-down": "focus-workspace-up"
-  },
-
-  "wlr/taskbar": {
-    "spacing": 6,
-    "format": "{icon}",
-    "icon-size": 16,
-    "spacing": 6,
-    "tooltip-format": "{title}",
-    "on-click": "activate",
-    "on-click-middle": "close",
-    "ignore-list": [
-      "waypaper"
-    ]
-  },
-
   "clock": {
     "format": "{:%a %b %d   %H:%M}",
-    "tooltip-format": "<tt>{calendar}</tt>",
-    "interval": 30
+    "interval": 30,
+    "tooltip-format": "<tt>{calendar}</tt>"
   },
-
   "cpu": {
     "format": "CPU {usage}%",
     "interval": 3,
     "tooltip": false
   },
-
+  "custom/launcher": {
+    "format": "",
+    "on-click": "rofi -show drun",
+    "tooltip-format": "Applications"
+  },
+  "custom/menu": {
+    "format": "",
+    "on-click": "control-center",
+    "tooltip-format": "Control Center"
+  },
+  "fixed-center": true,
+  "group/clock-cc": {
+    "modules": [
+      "clock",
+      "custom/menu"
+    ],
+    "orientation": "horizontal"
+  },
+  "group/nav-pill": {
+    "modules": [
+      "custom/launcher",
+      "niri/workspaces"
+    ],
+    "orientation": "horizontal"
+  },
+  "height": 43,
+  "layer": "top",
+  "margin-bottom": 5,
+  "margin-left": 5,
+  "margin-right": 5,
+  "margin-top": 5,
   "memory": {
     "format": "MEM {percentage}%",
-    "interval": 5,
+    "interval": 3,
     "tooltip-format": "{used:0.1f} / {total:0.1f} GiB"
   },
-
+  "modules-center": [],
+  "modules-left": [
+    "group/nav-pill",
+    "wlr/taskbar"
+  ],
+  "modules-right": [
+    "network",
+    "pulseaudio",
+    "cpu",
+    "memory",
+    "tray",
+    "group/clock-cc"
+  ],
+  "mpris": {
+    "format": "  {title} - {artist}",
+    "format-paused": "  {title}",
+    "max-length": 30,
+    "on-click": "playerctl play-pause"
+  },
   "network": {
-    "interface": "wlan0",
-    "format-wifi": "{bandwidthUpBytes} UP  {bandwidthDownBytes} DN",
-    "format-ethernet": "{bandwidthUpBytes} UP  {bandwidthDownBytes} DN",
     "format-disconnected": "OFFLINE",
+    "format-ethernet": "{bandwidthUpBytes} UP  {bandwidthDownBytes} DN",
+    "format-wifi": "{bandwidthUpBytes} UP  {bandwidthDownBytes} DN",
+    "interface": "wlan0",
     "interval": 1,
     "tooltip-format-wifi": "{essid}  {signalStrength}%"
   },
-
+  "niri/window": {
+    "format": "{title}",
+    "max-length": 34,
+    "separate-outputs": true
+  },
+  "niri/workspaces": {
+    "format": "{icon}",
+    "format-icons": {
+      "active": "●",
+      "default": "●"
+    },
+    "on-click": "switch",
+    "on-scroll-down": "focus-workspace-up",
+    "on-scroll-up": "focus-workspace-down"
+  },
+  "position": "bottom",
   "pulseaudio": {
     "format": "VOL {volume}%",
     "format-muted": "MUTED",
@@ -99,18 +106,22 @@
     "scroll-step": 5,
     "tooltip": false
   },
-
+  "spacing": 6,
+  "start_hidden": false,
   "tray": {
-    "spacing": 6,
     "icon-size": 14,
-    "spacing": 6,
-    "show-passive-items": false
+    "show-passive-items": false,
+    "spacing": 6
   },
-
-  "custom/menu": {
-    "format": "",
-    "tooltip-format": "Control Center",
-    "on-click": "control-center"
-  }
+  "wlr/taskbar": {
+    "format": "{icon}",
+    "icon-size": 16,
+    "ignore-list": [
+      "waypaper"
+    ],
+    "on-click": "activate",
+    "on-click-middle": "close",
+    "spacing": 6,
+    "tooltip-format": "{title}"
   }
 }

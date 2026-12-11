@@ -71,12 +71,21 @@ fn hex_to_rgba(hx: &str, a: f32) -> String {
 fn live_colors() -> (String, String, String, String) {
     let home = std::env::var("HOME").unwrap_or_default();
     let mut c = ("#0c0e16".into(), "#e1e1ee".into(), "#b5c4ff".into(), "#424655".into());
-    if let Ok(txt) = fs::read_to_string(format!("{}/.config/rofi/colors.rasi", home)) {
+    if let Ok(txt) = fs::read_to_string(format!("{}/.config/waybar/colors.css", home)) {
         for line in txt.lines() {
-            if let Some((k, v)) = line.trim().split_once(':') {
-                let hex: String = v.trim().trim_end_matches(';').chars().take(7).collect();
-                if hex.starts_with('#') && hex.len() == 7 {
-                    match k.trim() { "bg" => c.0 = hex, "fg" => c.1 = hex, "accent" => c.2 = hex, "border" => c.3 = hex, _ => {} }
+            let p: Vec<&str> = line.split_whitespace().collect();
+            if p.len() >= 3 && p[0] == "@define-color" {
+                if let Some(idx) = line.find('#') {
+                    let hex: String = line[idx..].chars().take(7).collect();
+                    if hex.len() == 7 {
+                        match p[1] {
+                            "base" | "bg" => c.0 = hex,
+                            "text" => c.1 = hex,
+                            "blue" => c.2 = hex,
+                            "border" => c.3 = hex,
+                            _ => {}
+                        }
+                    }
                 }
             }
         }
@@ -236,22 +245,27 @@ fn apply_live_css(display: &gtk4::gdk::Display) {
          .cc-tile.active label, .cc-tile.active image {{ -gtk-icon-style: symbolic; color: {}; font-weight: bold; }}
          scale highlight {{ background-color: {}; }}
          .cc-mgr-btn {{ color: {}; }}",
-        hex_to_rgba(&bg, 0.92), fg, brd, fg, fg, acc, bg, bg, acc, acc
+        hex_to_rgba(&bg, 1.0), fg, brd, fg, fg, acc, bg, bg, acc, acc
     );
     let p = CssProvider::new(); p.load_from_data(&css);
     gtk4::style_context_add_provider_for_display(display, &p, gtk4::STYLE_PROVIDER_PRIORITY_USER + 2);
 }
 fn animate_slide(win: &Window, opening: bool) {
-    let start_m = if opening { -370 } else { 6 };
-    let end_m = if opening { 6 } else { -370 };
+    let home = std::env::var("HOME").unwrap_or_default();
+    let is_left = fs::read_to_string(format!("{}/.cache/cc.side", home)).unwrap_or_default().trim() == "left";
+    let edge = if is_left { Edge::Left } else { Edge::Right };
+    win.set_anchor(Edge::Left, is_left);
+    win.set_anchor(Edge::Right, !is_left);
+    let start_m = if opening { -370 } else { 5 };
+    let end_m = if opening { 5 } else { -370 };
     let t0 = Instant::now();
     let w = win.clone();
-    if opening { w.set_margin(Edge::Right, start_m); w.set_visible(true); w.present(); }
+    if opening { w.set_margin(edge, start_m); w.set_visible(true); w.present(); }
     glib::timeout_add_local(Duration::from_millis(8), move || {
         let p = (t0.elapsed().as_secs_f64() * 1000.0 / 160.0).clamp(0.0, 1.0);
         let ease = 1.0 - (1.0 - p).powi(3);
         let cur = start_m as f64 + (end_m - start_m) as f64 * ease;
-        w.set_margin(Edge::Right, cur.round() as i32);
+        w.set_margin(edge, cur.round() as i32);
         if p >= 1.0 {
             if !opening { w.set_visible(false); }
             glib::ControlFlow::Break
@@ -280,7 +294,7 @@ fn main() {
         win.add_css_class("cc-window"); win.init_layer_shell(); win.set_layer(Layer::Top);
         win.set_namespace("control-center"); win.set_keyboard_mode(KeyboardMode::OnDemand);
         win.set_anchor(Edge::Top, true); win.set_anchor(Edge::Bottom, true); win.set_anchor(Edge::Right, true);
-        win.set_margin(Edge::Top, 6); win.set_margin(Edge::Bottom, 6); win.set_margin(Edge::Right, 6);
+        win.set_margin(Edge::Top, 6); win.set_margin(Edge::Bottom, 0); win.set_margin(Edge::Right, 6);
 
         let last_hide = Rc::new(RefCell::new(Instant::now() - Duration::from_secs(5)));
         let is_closing = Rc::new(RefCell::new(false));

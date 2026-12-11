@@ -110,3 +110,4 @@ if [ -f ~/.config/xsettingsd/xsettingsd.conf ]; then
     sed -i 's|^Net/ThemeName .*|Net/ThemeName "Graphite-Dynamic"|' ~/.config/xsettingsd/xsettingsd.conf
     pkill -HUP xsettingsd 2>/dev/null || (xsettingsd >/dev/null 2>&1 &)
 fi
+

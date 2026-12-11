@@ -1,5 +1,5 @@
 @import "/home/confusd/.config/waybar/colors.css";
-
+@import "/home/confusd/.config/waybar/geometry.css";
 
 * {
   font-family: "JetBrainsMono Nerd Font", "DejaVu Sans Mono";
@@ -12,282 +12,330 @@
   padding: 0;
 }
 
-/* Crisp rounded matte outer bar */
 window#waybar {
-  padding: 0 6px;
+  background: transparent;
+  color: @text;
+}
+
+window#waybar > box {
   background: @base;
   color: @text;
-  border-radius: 14px;
-  border: 2px solid @border;
 }
 
 .modules-left,
 .modules-center,
 .modules-right {
   background: transparent;
-  border: none;
-  padding: 1px 1px;
 }
 
-#custom-active-ws {
-  color: @blue;
+/* Bundled Pills: [Launcher + Workspaces], [Taskbar], [Clock + Control Center] */
+#nav-pill,
+#taskbar,
+#clock-cc {
   background: @surface;
-  font-size: 10px;
-  padding: 3px 14px 3px 10px;
-  margin: 6px 0;
-  border-radius: 8px;
+  color: @text;
+  margin: 6px 3px;
+  padding: 0 3px;
 }
 
-/* Expanded workspace list inside the hover drawer */
+#custom-launcher,
+#custom-active-ws,
+#workspaces button,
+#taskbar button,
+#custom-menu {
+  background: transparent;
+  color: @text;
+  margin: 2px 1px;
+  padding: 0;
+}
+
+#custom-active-ws,
+#workspaces button {
+  padding: 0;
+}
+
 #workspaces {
-  background-color: transparent;
-  margin: 0;
-  padding: 0 2px;
+  background: transparent;
 }
 
 #workspaces button {
   color: @subtext;
-  background-color: @surface;
-  font-size: 13px;
-  padding: 2px 12px 2px 9px;
-  margin: 7px 3px;
-  border-radius: 8px;
-  min-width: 0;
 }
 
-#workspaces button.active {
+#workspaces button.active,
+#custom-active-ws {
+  background: @blue;
   color: @crust;
-  background-color: @blue;
 }
 
 #workspaces button.urgent {
-  color: @crust;
   background: @red;
+  color: @crust;
 }
 
-#workspaces button:hover {
-  color: @text;
+#workspaces button:hover,
+#taskbar button:hover,
+#custom-launcher:hover,
+#custom-menu:hover {
   background: @surface-hi;
-}
-
-#taskbar button {
-  background: @surface;
-  border-radius: 8px;
-  min-width: 0;
-  min-height: 0;
-  padding: 1px;
-  margin: 6px 0;
-}
-
-#taskbar button label {
-  font-size: 0px;
-  min-width: 0;
-  padding: 0;
-  margin: 0;
-}
-
-#taskbar button image {
-  padding: 4px 8px;
-  margin: 0;
+  color: @text;
 }
 
 #taskbar button.active {
   background: @surface-hi;
 }
 
-#taskbar button:hover {
-  background: @border;
+#taskbar button > box,
+#taskbar button image {
+  margin: 0;
+  padding: 0;
 }
 
-/* Status modules */
-#clock,
+#taskbar button label {
+  font-size: 0px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+#clock {
+  background: transparent;
+  color: @text;
+  padding: 0 8px 0 10px;
+}
+
+/* Standalone Status Pills */
 #network,
 #pulseaudio,
 #cpu,
 #memory,
-#custom-menu {
+#battery,
+#backlight,
+#mpris,
+#window {
   background: @surface;
-  border-radius: 8px;
-  padding: 3px 13px;
-  margin: 6px 0;
+  color: @text;
+  margin: 6px 3px;
+  padding: 0 12px;
 }
 
-/* 1. Outer tray container */
+/* Tray Icons */
 #tray {
   background: transparent;
-  margin: 6px 0;
+  margin: 6px 2px;
   padding: 0;
 }
 
-/* 2. Individual tray icon pills (match the 8px gap between other modules) */
 #tray > widget {
   background: @surface;
-  border-radius: 8px;
-  min-width: 34px;
-  margin: 0 5px;
+  margin: 0 2px;
+  padding: 0 4px;
 }
 
-/* 3. Center the icon inside each pill */
-#tray > widget > image {
-  padding: 2px 10px;
-}
-
-#tray > widget:hover {
-  background: @surface-hi;
-}
-
-#clock {
-  color: @text;
-  letter-spacing: 0.5px;
-}
-
-#clock:hover,
-#network:hover,
-#pulseaudio:hover,
-#cpu:hover,
-#memory:hover {
-  background: @surface-hi;
-}
-
-#network              { color: @teal; }
-#network.disconnected { color: @red; }
-#pulseaudio           { color: @yellow; }
-#pulseaudio.muted     { color: @dim; }
-#cpu                  { color: @green; }
-#memory               { color: @blue; }
-
-#custom-menu {
-  color: @mauve;
-  font-size: 14px;
-  padding: 3px 13px 3px 10px;
-  margin: 6px 0;
-}
-
-#custom-menu:hover {
-  color: @pink;
-  background: @surface-hi;
-}
-
-/* Clean matte tooltips */
 tooltip {
   background: @base;
   color: @text;
-  border-radius: 8px;
   border: 2px solid @border;
-  padding: 6px 10px;
+  border-radius: 10px;
 }
 
 tooltip label {
   color: @text;
+  padding: 4px 8px;
 }
 
-/* Custom Catppuccin Mocha Tray Right-Click Menus & Submenus */
+/* Exact GTK3 internal widget centering for Workspaces & Taskbar */
+#custom-active-ws,
+#workspaces button {
+  min-width: 28px;
+  padding: 0;
+}
+
+#custom-active-ws label,
+#workspaces button label {
+  padding: 0;
+  margin: 0;
+}
+
+#taskbar button {
+  min-width: 28px;
+  padding: 0;
+}
+
+#taskbar button > box {
+  margin: 0;
+  padding: 0;
+}
+
+#taskbar button image {
+  margin: 0 5px;
+  padding: 0;
+}
+
+#taskbar button label {
+  font-size: 0px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+
+/* Minimal Dot Workspaces (zero font glyph offset) */
+#workspaces {
+  background: transparent;
+  padding: 0 6px 0 4px;
+}
+
+#workspaces button {
+  min-width: 8px;
+  min-height: 8px;
+  border-radius: 99px;
+  background: @dim;
+  margin: 10px 3px;
+  padding: 0;
+}
+
+#workspaces button:hover {
+  background: @subtext;
+}
+
+#workspaces button.active {
+  min-width: 20px;
+  background: @blue;
+}
+
+#workspaces button.urgent {
+  background: @red;
+}
+
+/* Exact 16px icon inside 28px taskbar button: (28 - 16) / 2 = 6px padding each side */
+#taskbar button {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0 6px;
+  margin: 2px 1px;
+}
+
+#taskbar button image {
+  margin: 0;
+  padding: 0;
+}
+
+/* Exact 8x8 circular workspace dots & 20x8 active pill */
+#workspaces {
+  padding: 0 6px 0 2px;
+}
+
+#workspaces button {
+  min-width: 8px;
+  min-height: 8px;
+  margin: 10px 3px;
+  padding: 0;
+  border-radius: 50%;
+  background: @dim;
+}
+
+#workspaces button.active {
+  min-width: 20px;
+  min-height: 8px;
+  margin: 10px 3px;
+  border-radius: 99px;
+  background: @blue;
+}
+
+/* Exact 16px icon centered inside 28px taskbar button */
+#taskbar button {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  margin: 2px 1px;
+  border-radius: 50%;
+}
+
+#taskbar button image {
+  margin: 0 6px;
+  padding: 0;
+}
+
+/* True Circular Workspace Dots (zero vertical box stretch) */
+#workspaces {
+  background: transparent;
+  padding: 0 6px 0 2px;
+}
+
+#workspaces button,
+#workspaces button.active {
+  min-width: 14px;
+  min-height: 28px;
+  margin: 0 1px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: @dim;
+  font-size: 9px;
+}
+
+#workspaces button:hover {
+  background: transparent;
+  color: @subtext;
+}
+
+#workspaces button.active {
+  color: @blue;
+  font-size: 11px;
+}
+
+#workspaces button.urgent {
+  color: @red;
+}
+
+/* Larger, well-spaced workspace dots balanced with the launcher icon */
+#workspaces {
+  padding: 0 8px 0 6px;
+}
+
+#workspaces button {
+  min-width: 16px;
+  margin: 0 2px;
+  font-size: 12px;
+  color: @dim;
+}
+
+#workspaces button.active {
+  min-width: 18px;
+  margin: 0 2px;
+  font-size: 14px;
+  color: @blue;
+}
+
+/* Custom Themed Tray & Context Menus */
 #tray menu,
-window > menu,
 menu {
-  background-color: @base;
+  background: @base;
   color: @text;
   border: 2px solid @border;
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 6px;
 }
 
 #tray menu menuitem,
-window > menu > menuitem,
-menuitem {
-  background-color: transparent;
+menu menuitem {
+  background: transparent;
   color: @text;
-  border-radius: 6px;
-  padding: 6px 0px;
-  margin: 2px 0;
-  font-size: 12px;
+  border-radius: 7px;
+  padding: 6px 12px;
+  margin: 1px 0;
 }
 
 #tray menu menuitem:hover,
-window > menu > menuitem:hover,
-menuitem:hover,
-menuitem:hover > box,
-menuitem:hover > label,
-menuitem:hover > arrow {
-  background-color: @mauve;
+menu menuitem:hover {
+  background: @blue;
   color: @crust;
-}
-
-#tray menu menuitem:disabled,
-menuitem:disabled,
-menuitem:disabled > label {
-  color: @dim;
 }
 
 #tray menu separator,
 menu separator {
-  background-color: @surface-hi;
+  background: @border;
   min-height: 1px;
-  margin: 4px 8px;
-}
-
-/* Uniform 6px spacing across taskbar, tray, and workspace drawer items */
-#taskbar button,
-#workspaces button,
-#tray > widget {
-  margin: 6px 0;
-}
-#custom-active-ws,
-#custom-menu,
-#clock,
-#network,
-#pulseaudio,
-#cpu,
-#memory {
-  margin: 6px 0;
-}
-
-/* Inset outermost left & right modules so they sit evenly inside the rounded bar border */
-.modules-left {
-  margin-left: 6px;
-}
-
-.modules-right {
-  margin-right: 6px;
-}
-
-/* Separate individual app icons inside wlr/taskbar & tray by 6px */
-#taskbar button {
-  margin: 6px 6px 6px 0;
-}
-#taskbar button:last-child {
-  margin-right: 0;
-}
-
-#tray > widget {
-  margin: 6px 6px 6px 0;
-}
-#tray > widget:last-child {
-  margin-right: 0;
-}
-
-/* Separate sliding workspace buttons inside group/ws-drawer by 6px */
-#workspaces button {
-  margin: 6px 6px 6px 0;
-}
-#workspaces button:first-child {
-  margin-left: 6px;
-}
-#workspaces button:last-child {
-  margin-right: 0;
-}
-
-/* Bottom-left App Launcher Pill */
-#custom-launcher {
-  background: @surface;
-  color: @blue;
-  font-size: 13px;
-  border-radius: 8px;
-  padding: 3px 11px 3px 9px;
-  margin: 6px 0;
-}
-
-#custom-launcher:hover {
-  background: @surface-hi;
-  color: @mauve;
+  margin: 4px 6px;
 }

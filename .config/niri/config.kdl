@@ -1,5 +1,5 @@
-
 prefer-no-csd
+
 
 hotkey-overlay {
     skip-at-startup
@@ -27,6 +27,12 @@ environment {
 }
 
 layout {
+    struts {
+        left 0
+        right 0
+        top 0
+        bottom -5
+    }
     gaps 5
     center-focused-column "never"
     default-column-width { proportion 1.0; }
@@ -57,6 +63,7 @@ layout {
         offset x=0 y=8
         color "#11111b90"
     }
+
 }
 
 overview {
@@ -76,7 +83,7 @@ overview {
 window-rule {
     geometry-corner-radius 10
     clip-to-geometry true
-    opacity 0.99
+    opacity 1.0
 }
 
 // 100% solid (no transparency) for browsers, YouTube, video players, image viewers, and Waypaper
@@ -118,6 +125,7 @@ spawn-at-startup "pipewire"
 spawn-at-startup "wireplumber"
 spawn-at-startup "pipewire-pulse"
 spawn-at-startup "mako"
+spawn-at-startup "niri-titlebar"
 spawn-at-startup "xhost" "+si:localuser:root"
 spawn-at-startup "waybar" "-c" "/home/confusd/.config/waybar/config.jsonc" "-s" "/home/confusd/.config/waybar/style.css"
 
@@ -164,6 +172,7 @@ binds {
     Mod+Shift+E { quit; }
 
     Mod+W { spawn "wallpaper-picker"; }
+    Mod+Shift+L { spawn "layout-tuner"; }
     Mod+C { spawn "color-picker"; }
     
     Mod+Shift+B { spawn "pkill" "-SIGUSR1" "waybar"; }
@@ -196,7 +205,7 @@ window-rule {
 }
 
 animations {
-    slowdown 0.82
+    slowdown 1.00
 
     workspace-switch {
         spring damping-ratio=0.92 stiffness=950 epsilon=0.0001
