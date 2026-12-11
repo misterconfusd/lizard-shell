@@ -21,7 +21,7 @@
   },
   "custom/launcher": {
     "format": "",
-    "on-click": "rofi -show drun",
+    "on-click": "start-menu",
     "tooltip-format": "Applications"
   },
   "custom/menu": {

@@ -199,8 +199,8 @@ fn apply_all_geometry(c: LayoutCfg) {
                 if c.focus_follows_mouse { out.push("    focus-follows-mouse max-scroll-amount=\"10%\"".into()); }
             } else if t == "layout {" {
                 out.push(line.to_string());
-                let top_s = if c.bar_pos == 1 { c.win_struts - c.bar_margin_v } else { c.win_struts };
-                let bot_s = if c.bar_pos == 0 { c.win_struts - c.bar_margin_v } else { c.win_struts };
+                let top_s = c.win_struts;
+                let bot_s = c.win_struts;
                 out.push(format!("    struts {{\n        left {}\n        right {}\n        top {}\n        bottom {}\n    }}", c.win_struts, c.win_struts, top_s, bot_s));
                 if c.always_center { out.push("    always-center-single-column".into()); }
             } else if t == "animations {" {
@@ -409,7 +409,7 @@ if let Some(idx) = base.find("/* LAYOUT_TUNER_QT */") { base.truncate(idx); }
 let _ = fs::write(&qp, format!("{}\n{}", base.trim_end(), qt_qss));
 }
 }
-spawn_sh("niri msg action load-config-file; pkill -x waybar; waybar >/dev/null 2>&1 & makoctl reload");
+// niri-bar hot-reloads layout-tuner.conf automatically
 }
 fn main() {
     if std::env::var("GSK_RENDERER").is_err() {
@@ -558,7 +558,7 @@ fn main() {
         let t_bar = GtkBox::new(Orientation::Vertical, 8); t_bar.add_css_class("lt-card");
         let b_pos_row = GtkBox::new(Orientation::Horizontal, 10);
         let b_pos_lbl = Label::new(Some("Taskbar Position")); b_pos_lbl.set_xalign(0.0); b_pos_lbl.set_size_request(175, -1);
-        let dd_bpos = DropDown::from_strings(&["Bottom", "Top"]); dd_bpos.set_selected(init.bar_pos);
+        let dd_bpos = DropDown::from_strings(&["Bottom Bar", "Top Bar", "Pure Icon Dock (Auto-Hide)"]); dd_bpos.set_selected(init.bar_pos);
         b_pos_row.append(&b_pos_lbl); b_pos_row.append(&dd_bpos); t_bar.append(&b_pos_row);
         bind_dd!(dd_bpos, bar_pos);
 

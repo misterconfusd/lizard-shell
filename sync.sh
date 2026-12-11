@@ -24,7 +24,7 @@ for dir in .config/*/; do
 done
 
 echo "🔄 Syncing tracked .local/bin scripts..."
-RUST_BINS=("control-center" "layout-tuner" "niri-titlebar" "theme-studio")
+RUST_BINS=("control-center" "layout-tuner" "niri-titlebar" "theme-studio" "start-menu" "niri-bar")
 for file in .local/bin/*; do
     name=$(basename "$file")
     if [[ " ${RUST_BINS[*]} " =~ " ${name} " ]]; then

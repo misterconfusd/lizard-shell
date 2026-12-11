@@ -110,7 +110,7 @@ if command -v rustup >/dev/null 2>&1; then
     rustup default stable 2>/dev/null || true
 fi
 
-RUST_APPS=("control-center" "layout-tuner" "niri-titlebar" "theme-studio")
+RUST_APPS=("control-center" "layout-tuner" "niri-titlebar" "theme-studio" "start-menu" "niri-bar")
 for app in "${RUST_APPS[@]}"; do
     if [ -d "$REPO_DIR/src/$app" ]; then
         echo "   -> Building $app..."
@@ -153,3 +153,16 @@ echo "==> 12. Rebuilding Font Cache..."
 fc-cache -fv
 
 echo "✅ Done! Configured for $INIT_SYS. Log out and select Niri to apply everything."
+
+# Register niri-notify D-Bus auto-activation (0 MB idle RAM) & makoctl compatibility shim
+mkdir -p "$HOME/.local/share/dbus-1/services" "$HOME/.local/bin"
+cat << DBUS_EOF > "$HOME/.local/share/dbus-1/services/org.freedesktop.Notifications.service"
+[D-BUS Service]
+Name=org.freedesktop.Notifications
+Exec=$HOME/.local/bin/niri-notify
+DBUS_EOF
+cat << SHIM_EOF > "$HOME/.local/bin/makoctl"
+#!/usr/bin/env bash
+exec "\$HOME/.local/bin/niri-notify" "\$@"
+SHIM_EOF
+chmod +x "$HOME/.local/bin/makoctl"

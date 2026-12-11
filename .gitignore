@@ -10,5 +10,7 @@
 .local/bin/layout-tuner
 .local/bin/niri-titlebar
 .local/bin/theme-studio
+.local/bin/start-menu
+.local/bin/niri-bar
 .local/bin/streamtube
 .local/bin/pdfcraft*

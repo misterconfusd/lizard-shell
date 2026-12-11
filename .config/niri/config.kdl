@@ -31,7 +31,7 @@ layout {
         left 0
         right 0
         top 0
-        bottom -5
+        bottom 0
     }
     gaps 5
     center-focused-column "never"
@@ -127,12 +127,12 @@ spawn-at-startup "pipewire-pulse"
 spawn-at-startup "mako"
 spawn-at-startup "niri-titlebar"
 spawn-at-startup "xhost" "+si:localuser:root"
-spawn-at-startup "waybar" "-c" "/home/confusd/.config/waybar/config.jsonc" "-s" "/home/confusd/.config/waybar/style.css"
+spawn-at-startup "niri-bar"
 
 binds {
     Mod+Shift+Slash { show-hotkey-overlay; }
     Mod+Return { spawn "foot"; }
-    Mod+D { spawn "rofi" "-show" "drun"; }
+    Mod+D { spawn "start-menu"; }
     Mod+Period { spawn "rofimoji" "--selector" "rofi" "--clipboarder" "wl-copy" "--action" "copy"; }
     Mod+B { spawn "brave"; }
     Mod+Q { close-window; }

@@ -294,7 +294,7 @@ fn main() {
         win.add_css_class("cc-window"); win.init_layer_shell(); win.set_layer(Layer::Top);
         win.set_namespace("control-center"); win.set_keyboard_mode(KeyboardMode::OnDemand);
         win.set_anchor(Edge::Top, true); win.set_anchor(Edge::Bottom, true); win.set_anchor(Edge::Right, true);
-        win.set_margin(Edge::Top, 6); win.set_margin(Edge::Bottom, 0); win.set_margin(Edge::Right, 6);
+        win.set_margin(Edge::Top, 6); win.set_margin(Edge::Bottom, 5); win.set_margin(Edge::Right, 6);
 
         let last_hide = Rc::new(RefCell::new(Instant::now() - Duration::from_secs(5)));
         let is_closing = Rc::new(RefCell::new(false));

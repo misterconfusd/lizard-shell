@@ -1,6 +1,6 @@
 layout {
     border {
-        active-color "{{colors.primary.default.hex}}FF"
+        active-color "{{colors.outline_variant.default.hex}}FF"
         inactive-color "{{colors.outline_variant.default.hex}}FF"
         urgent-color "{{colors.error.default.hex}}FF"
     }

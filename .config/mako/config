@@ -1,9 +1,9 @@
 font=JetBrainsMono Nerd Font 9
 text-alignment=center
 format=<b>%s</b>
-background-color=#121214FF
-text-color=#e4e4e7FF
-border-color=#f38ba8FF
+background-color=#0f1512FF
+text-color=#dce5dfFF
+border-color=#a6e3a1FF
 border-size=2
 border-radius=10
 padding=14
@@ -14,16 +14,16 @@ height=50
 default-timeout=2500
 ignore-timeout=0
 icons=0
-progress-color=over #ffb1c4FF
+progress-color=over #c5ffbfFF
 layer=overlay
 anchor=top-center
 
 [urgency=high]
-border-color=#f38ba8FF
+border-color=#a6e3a1FF
 default-timeout=2500
 
 [app-name=volume]
 group-by=app-name
 default-timeout=2500
-border-color=#f38ba8FF
-progress-color=over #312829FF
+border-color=#a6e3a1FF
+progress-color=over #272b26FF
