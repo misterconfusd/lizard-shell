@@ -173,6 +173,11 @@ fn spawn_bg(prog: &str, args: &[&str]) {
 struct BarCfg {
     mode: u32,
     titlebars: bool,
+    show_center_app: bool,
+    show_visualizer: bool,
+    show_net: bool,
+    show_vol: bool,
+    show_sys: bool,
     bar_h: i32,
     bar_r: i32,
     bar_bw: i32,
@@ -195,6 +200,11 @@ fn read_bar_cfg() -> BarCfg {
     let mut cfg = BarCfg {
         mode: 0,
         titlebars: true,
+        show_center_app: true,
+        show_visualizer: true,
+        show_net: true,
+        show_vol: true,
+        show_sys: true,
         bar_h: 41,
         bar_r: 14,
         bar_bw: 2,
@@ -215,7 +225,15 @@ fn read_bar_cfg() -> BarCfg {
     if let Ok(txt) = fs::read_to_string(format!("{}/.cache/layout-tuner.conf", home)) {
         for line in txt.lines() {
             if let Some((k, v)) = line.split_once('=') {
-                if k.trim() == "titlebars" { cfg.titlebars = v.trim() == "true"; } else if let Ok(n) = v.trim().parse::<i32>() {
+                match k.trim() {
+                "titlebars" => cfg.titlebars = v.trim() == "true",
+                "show_center_app" => cfg.show_center_app = v.trim() == "true",
+                "show_visualizer" => cfg.show_visualizer = v.trim() == "true",
+                "show_net" => cfg.show_net = v.trim() == "true",
+                "show_vol" => cfg.show_vol = v.trim() == "true",
+                "show_sys" => cfg.show_sys = v.trim() == "true",
+                _ => {}
+            } else if let Ok(n) = v.trim().parse::<i32>() {
                     match k.trim() {
                         "bar_pos" => cfg.mode = n as u32,
                         "bar_h" => cfg.bar_h = n.clamp(32, 56),
@@ -1148,6 +1166,10 @@ win.set_child(Some(&bar_box));
 
         launcher::mount(app);
         cc::mount(app);
+        net_pill.set_visible(init_cfg.show_net);
+        vol_pill.set_visible(init_cfg.show_vol);
+        cpu_pill.set_visible(init_cfg.show_sys);
+        mem_pill.set_visible(init_cfg.show_sys);
         apply_mode(&init_cfg);
 win.present();
 // Sync workspaces & windows into both bar and dock containers
@@ -1186,7 +1208,7 @@ if *prev_wins.borrow() != win_list || *prev_pins.borrow() != *pins {
 *prev_pins.borrow_mut() = pins.to_vec();
 // Update center active window title in Full Bar
 if let Some(focused) = win_list.iter().find(|w| w.focused) {
-center_pill_c.set_visible(true);
+center_pill_c.set_visible(prev_cfg.borrow().show_center_app);
 let _t = if focused.title.is_empty() { &focused.app_id } else { &focused.title };
 center_title_c.set_text(&clean_app_name(&focused.app_id, &focused.title));
                     let raw_t = if focused.title.is_empty() { &focused.app_id } else { &focused.title };
@@ -1407,7 +1429,7 @@ vol_lbl.set_text(&format!("{}%", vol));
 }
                 let playing = active_music_title().is_some();
                 audio_active_flag.store(playing, std::sync::atomic::Ordering::Relaxed);
-                music_pill.set_visible(playing);
+                music_pill.set_visible(playing && cfg.show_visualizer);
 
                 clock_lbl.set_text(&format_clock());
 }
