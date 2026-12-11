@@ -332,7 +332,6 @@ return;
 }
 }
 }
-// Fallback for legacy tray apps without com.canonical.dbusmenu
 invoke_sni(bus, obj_path, "ContextMenu");
 }
 pub fn build_tray_pill() -> GtkBox {
@@ -381,8 +380,8 @@ let _ = gio::bus_own_name_on_connection(
 &conn,
 "org.kde.StatusNotifierWatcher",
 BusNameOwnerFlags::REPLACE | BusNameOwnerFlags::ALLOW_REPLACEMENT,
-|_, | {},
-|, _| {},
+|_conn, _name| {},
+|_conn, _name| {},
 );
 }
 }
@@ -394,11 +393,11 @@ Some("NameOwnerChanged"),
 Some("/org/freedesktop/DBus"),
 None,
 DBusSignalFlags::NONE,
-move |_c, _s, _p, _i, sig, params| {
+move |_c, _s, _p, _i, _sig, params| {
 let name: String = params.child_value(0).get().unwrap_or_default();
 let new_owner: String = params.child_value(2).get().unwrap_or_default();
 if new_owner.is_empty() && !name.is_empty() {
-map_disc.borrow_mut().retain(|, (bus, _)| bus != &name);
+map_disc.borrow_mut().retain(|_k, (bus, _p)| bus != &name);
 }
 },
 );
