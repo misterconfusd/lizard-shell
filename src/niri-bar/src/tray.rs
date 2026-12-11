@@ -1,10 +1,13 @@
-use gtk4::gdk::Display;
+use gtk4::gdk::{Display, Texture};
+use gtk4::gdk_pixbuf::{Colorspace, Pixbuf};
 use gtk4::gio::{self, BusNameOwnerFlags, BusType, DBusCallFlags, DBusProxyFlags, DBusSignalFlags};
+use gtk4::glib::Bytes;
 use gtk4::prelude::*;
 use gtk4::{Align, Box as GtkBox, Button, GestureClick, Image as GtkImage, Orientation};
 use std::{
     cell::RefCell,
     collections::HashMap,
+    path::Path,
     rc::Rc,
     time::Duration,
 };
@@ -39,6 +42,31 @@ struct TrayItem {
     obj_path: String,
     title: String,
     icon_name: String,
+    pixmap: Option<(i32, i32, Vec<u8>)>,
+}
+
+fn extract_argb_pixmap(var: &glib::Variant) -> Option<(i32, i32, Vec<u8>)> {
+    let n = var.n_children();
+    let mut best: Option<(i32, i32, Vec<u8>)> = None;
+    for i in 0..n {
+        let entry = var.child_value(i);
+        if entry.n_children() < 3 {
+            continue;
+        }
+        let w: i32 = entry.child_value(0).get().unwrap_or(0);
+        let h: i32 = entry.child_value(1).get().unwrap_or(0);
+        let raw: Vec<u8> = entry.child_value(2).get().unwrap_or_default();
+        if w > 0 && h > 0 && raw.len() == (w * h * 4) as usize {
+            let mut rgba = Vec::with_capacity(raw.len());
+            for px in raw.chunks_exact(4) {
+                rgba.extend_from_slice(&[px[1], px[2], px[3], px[0]]);
+            }
+            if best.as_ref().map(|b| w >= b.0 && b.0 < 24).unwrap_or(true) {
+                best = Some((w, h, rgba));
+            }
+        }
+    }
+    best
 }
 
 fn query_item_props(conn: &gio::DBusConnection, bus: &str, path: &str) -> Option<TrayItem> {
@@ -65,13 +93,65 @@ fn query_item_props(conn: &gio::DBusConnection, bus: &str, path: &str) -> Option
         .and_then(|v| v.get::<String>())
         .unwrap_or_default();
 
+    let pixmap = proxy
+        .cached_property("IconPixmap")
+        .and_then(|v| extract_argb_pixmap(&v));
+
     Some(TrayItem {
         key: format!("{}{}", bus, path),
         bus_name: bus.to_string(),
         obj_path: path.to_string(),
         title,
         icon_name,
+        pixmap,
     })
+}
+
+fn build_real_tray_icon(it: &TrayItem) -> GtkImage {
+    // 1. Prefer custom runtime ARGB32 IconPixmap (real app icon/badge) if provided
+    if let Some((w, h, ref rgba)) = it.pixmap {
+        let pb = Pixbuf::from_bytes(
+            &Bytes::from(rgba),
+            Colorspace::Rgb,
+            true,
+            8,
+            w,
+            h,
+            w * 4,
+        );
+        let tex = Texture::for_pixbuf(&pb);
+        let img = GtkImage::from_paintable(Some(&tex));
+        img.set_pixel_size(16);
+        return img;
+    }
+
+    // 2. Direct file path icon
+    if !it.icon_name.is_empty() && it.icon_name.starts_with('/') && Path::new(&it.icon_name).exists() {
+        let img = GtkImage::from_file(&it.icon_name);
+        img.set_pixel_size(16);
+        return img;
+    }
+
+    // 3. Full-color icon theme lookup (stripping `-symbolic` first if a colored version exists)
+    if let Some(disp) = Display::default() {
+        let theme = gtk4::IconTheme::for_display(&disp);
+        let clean = it.icon_name.trim_end_matches("-symbolic").to_string();
+        let low_clean = clean.to_lowercase();
+        let low_raw = it.icon_name.to_lowercase();
+        let low_title = it.title.to_lowercase();
+
+        for candidate in [&clean, &low_clean, &it.icon_name, &low_raw, &low_title] {
+            if !candidate.is_empty() && theme.has_icon(candidate) {
+                let img = GtkImage::from_icon_name(candidate);
+                img.set_pixel_size(16);
+                return img;
+            }
+        }
+    }
+
+    let img = GtkImage::from_icon_name("application-x-executable");
+    img.set_pixel_size(16);
+    img
 }
 
 fn invoke_sni(bus: &str, path: &str, method: &str) {
@@ -149,7 +229,6 @@ pub fn build_tray_pill() -> GtkBox {
         }
     }
 
-    // Track D-Bus name disconnects so closed apps disappear from tray immediately
     let map_disc = items_map.clone();
     conn.signal_subscribe(
         Some("org.freedesktop.DBus"),
@@ -185,7 +264,7 @@ pub fn build_tray_pill() -> GtkBox {
             }
             for it in &live_items {
                 let b = Button::new();
-                b.add_css_class("nb-icon-btn");
+                b.add_css_class("nb-task-btn");
                 b.set_can_focus(false);
                 b.set_valign(Align::Center);
                 b.set_tooltip_text(Some(&it.title));
@@ -195,45 +274,20 @@ pub fn build_tray_pill() -> GtkBox {
                 center.set_vexpand(true);
                 center.set_halign(Align::Center);
                 center.set_valign(Align::Center);
-
-                let ico_name = if !it.icon_name.is_empty() {
-                    if let Some(disp) = Display::default() {
-                        let theme = gtk4::IconTheme::for_display(&disp);
-                        let low = it.icon_name.to_lowercase();
-                        if theme.has_icon(&it.icon_name) {
-                            it.icon_name.clone()
-                        } else if theme.has_icon(&low) {
-                            low
-                        } else {
-                            "application-x-executable-symbolic".to_string()
-                        }
-                    } else {
-                        it.icon_name.clone()
-                    }
-                } else {
-                    "application-x-executable-symbolic".to_string()
-                };
-
-                let img = GtkImage::from_icon_name(&ico_name);
-                img.set_pixel_size(15);
-                center.append(&img);
-                b.set_child(Some(&center));
-
-                let (bus1, path1) = (it.bus_name.clone(), it.obj_path.clone());
-                b.connect_clicked(move |_btn| invoke_sni(&bus1, &path1, "Activate"));
-
-                let (bus2, path2) = (it.bus_name.clone(), it.obj_path.clone());
-                let rclick = GestureClick::new();
-                rclick.set_button(3);
-                rclick.connect_pressed(move |_g, _n, _x, _y| invoke_sni(&bus2, &path2, "ContextMenu"));
-                b.add_controller(rclick);
-
-                pill_c.append(&b);
-            }
-        }
-        pill_c.set_visible(!live_items.is_empty());
-        glib::ControlFlow::Continue
-    });
-
-    pill
+center.append(&build_real_tray_icon(it));
+b.set_child(Some(&center));
+let (bus1, path1) = (it.bus_name.clone(), it.obj_path.clone());
+b.connect_clicked(move |_btn| invoke_sni(&bus1, &path1, "Activate"));
+let (bus2, path2) = (it.bus_name.clone(), it.obj_path.clone());
+let rclick = GestureClick::new();
+rclick.set_button(3);
+rclick.connect_pressed(move |_g, _n, _x, _y| invoke_sni(&bus2, &path2, "ContextMenu"));
+b.add_controller(rclick);
+pill_c.append(&b);
+}
+}
+pill_c.set_visible(!live_items.is_empty());
+glib::ControlFlow::Continue
+});
+pill
 }
