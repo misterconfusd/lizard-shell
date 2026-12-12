@@ -1045,6 +1045,7 @@ win.set_child(Some(&bar_box));
 
         let isl_sensor = GtkBox::new(Orientation::Horizontal, 0);
         isl_sensor.add_css_class("island-sensor");
+        isl_sensor.set_size_request(360, 4);
         isl_sensor.set_halign(Align::Center);
         isl_root.append(&isl_sensor);
 
