@@ -129,6 +129,8 @@ spawn-at-startup "xhost" "+si:localuser:root"
 spawn-at-startup "niri-bar"
 
 binds {
+    Super_L { spawn "start-menu"; }
+    Super_R { spawn "start-menu"; }
     Mod+Shift+Slash { show-hotkey-overlay; }
     Mod+Return { spawn "foot"; }
     Mod+D { spawn "start-menu"; }
