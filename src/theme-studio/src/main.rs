@@ -1,23 +1,19 @@
 use gtk4::gdk::{self, Display, RGBA};
-use gtk4::gdk_pixbuf::Pixbuf;
 use gtk4::gio::ApplicationFlags;
 use gtk4::prelude::*;
 use gtk4::{
     Align, Application, Box as GtkBox, Button, CheckButton, ColorDialog, ColorDialogButton,
-    CssProvider, DropDown, Entry, EventControllerKey, FlowBox, FlowBoxChild, GestureClick, Grid,
-    Label, Orientation, Overflow, Picture, Revealer, RevealerTransitionType, ScrolledWindow,
+    CssProvider, DropDown, Entry, EventControllerKey, FlowBox, GestureClick, Grid,
+    Label, Orientation, Revealer, RevealerTransitionType, ScrolledWindow,
     SelectionMode, Stack, StackSwitcher, StackTransitionType, Window,
 };
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 use std::{
     cell::RefCell,
-    collections::HashMap,
     fs,
     path::{Path, PathBuf},
     process::{Command, Stdio},
     rc::Rc,
-    sync::mpsc,
-    thread,
     time::Duration,
 };
 
@@ -472,8 +468,8 @@ act_row.append(&auto_matugen);
 act_row.append(&apply_wall_btn);
 ctrl_card.append(&act_row);
 w_box.append(&ctrl_card);
-let selected_wall: Rc<RefCell<Option>> = Rc::new(RefCell::new(None));
-let idx_to_path: Rc<RefCell<Vec>> = Rc::new(RefCell::new(Vec::new()));
+let selected_wall: Rc<RefCell<Option<PathBuf>>> = Rc::new(RefCell::new(None));
+let idx_to_path: Rc<RefCell<Vec<PathBuf>>> = Rc::new(RefCell::new(Vec::new()));
 let (sel_c, idx_c, lbl_c) = (selected_wall.clone(), idx_to_path.clone(), wall_lbl.clone());
 flow.connect_selected_children_changed(move |fb| {
 if let Some(child) = fb.selected_children().first() {
@@ -516,16 +512,16 @@ spawn_sh(&format!(
 p_str
 ));
 spawn_sh(&format!(
-"pkill -9 swaybg 2>/dev/null || true; swaybg -i "{}" -m {} &",
+"pkill -9 swaybg 2>/dev/null || true; swaybg -i \"{}\" -m {} &",
 p_str, smode
 ));
 spawn_sh(&format!(
-"for p in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep 'last-image'); do xfconf-query -c xfce4-desktop -p "$p" -s "{}"; done; for p in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep 'image-style'); do xfconf-query -c xfce4-desktop -p "$p" -s {}; done",
+"for p in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep 'last-image'); do xfconf-query -c xfce4-desktop -p \"$p\" -s \"{}\"; done; for p in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep 'image-style'); do xfconf-query -c xfce4-desktop -p \"$p\" -s {}; done",
 p_str, xmode
 ));
 if am.is_active() {
 let cmd = format!(
-"matugen image -m {} --type {} --source-color-index 0 "{}"",
+"matugen image -m {} --type {} --source-color-index 0 \"{}\"",
 tone, sch, p_str
 );
 spawn_sh(&format!(
@@ -541,9 +537,9 @@ apply_live_css(&d2, &p, &b, &s, &t, &r);
 }
 };
 let daw1 = do_apply_wall.clone();
-apply_wall_btn.connect_clicked(move || daw1());
+apply_wall_btn.connect_clicked(move |_| daw1());
 let daw2 = do_apply_wall.clone();
-flow.connect_child_activated(move |, _| daw2());
+flow.connect_child_activated(move |_, _| daw2());
 // Low-RAM background thumbnail decoder (152x86 scaled decode + 128KB thread stack)
 let (tx, rx) = mpsc::channel::<(PathBuf, PathBuf)>();
 let _ = thread::Builder::new()
@@ -665,7 +661,7 @@ let json = format!(
 p, b, s, t, r
 );
 let _ = fs::write(format!("{}/.config/matugen/custom-grade.json", home), json);
-let cmd = format!("python3 "{}/.config/matugen/apply-grade.py"", home);
+let cmd = format!("python3 \"{}/.config/matugen/apply-grade.py\"", home);
 spawn_sh(&format!(
 "{} && echo '{}' > ~/.config/matugen/last-theme.sh",
 cmd, cmd
