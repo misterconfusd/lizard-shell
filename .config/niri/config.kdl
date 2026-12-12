@@ -133,7 +133,6 @@ binds {
     Super_R { spawn "start-menu"; }
     Mod+Shift+Slash { show-hotkey-overlay; }
     Mod+Return { spawn "foot"; }
-    Mod+D { spawn "start-menu"; }
     Mod+Period { spawn "rofimoji" "--selector" "rofi" "--clipboarder" "wl-copy" "--action" "copy"; }
     Mod+B { spawn "brave"; }
     Mod+Q { close-window; }
@@ -146,7 +145,6 @@ binds {
     Mod+Left  { focus-column-left; }
     Mod+Right { focus-column-right; }
     Mod+Up    { focus-workspace-up; }
-    Mod+Down  { focus-workspace-down; }
 
     Mod+Shift+Left  { move-column-left; }
     Mod+Shift+Right { move-column-right; }

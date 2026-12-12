@@ -765,7 +765,7 @@ fn main() {
             b
         };
 
-        let btn_launcher = make_bar_icon_btn(&["view-app-grid-symbolic", "applications-other-symbolic"], "Applications (Mod+D)", 15);
+        let btn_launcher = make_bar_icon_btn(&["view-app-grid-symbolic", "applications-other-symbolic"], "Applications (Super)", 15);
         btn_launcher.connect_clicked(|_btn| spawn_bg("start-menu", &[]));
         nav_pill.append(&btn_launcher);
 
@@ -927,7 +927,7 @@ fn main() {
             b
         };
 
-        let dock_launch = make_dock_circle(&["view-app-grid-symbolic", "applications-other-symbolic"], "Applications (Mod+D)", 19);
+        let dock_launch = make_dock_circle(&["view-app-grid-symbolic", "applications-other-symbolic"], "Applications (Super)", 19);
         dock_launch.connect_clicked(|_btn| spawn_bg("start-menu", &[]));
         dock_pill.append(&dock_launch);
 
