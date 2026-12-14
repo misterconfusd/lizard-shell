@@ -126,11 +126,16 @@ if command -v rustup >/dev/null 2>&1; then
 fi
 
 BUILD_DIR="/tmp/niri-cargo-target"
-mkdir -p "$BUILD_DIR" "$HOME/.local/bin"
+mkdir -p "$HOME/.local/bin"
 RUST_APPS=("control-center" "layout-tuner" "niri-titlebar" "theme-studio" "start-menu" "niri-bar" "niri-notify" "niri-super" "niri-memboost" "niri-shot")
 for app in "${RUST_APPS[@]}"; do
-    if [ -d "$REPO_DIR/src/$app" ]; then
-        echo "   -> Building $app..."
+    if [ "${FORCE_BUILD:-0}" != "1" ] && [ -x "$REPO_DIR/bin/$app" ]; then
+        echo "   -> Installing prebuilt $app..."
+        cp -f "$REPO_DIR/bin/$app" "$HOME/.local/bin/$app"
+        chmod +x "$HOME/.local/bin/$app"
+    elif [ -d "$REPO_DIR/src/$app" ]; then
+        echo "   -> Building $app from source..."
+        mkdir -p "$BUILD_DIR"
         CARGO_TARGET_DIR="$BUILD_DIR" cargo build --release --manifest-path "$REPO_DIR/src/$app/Cargo.toml"
         cp -f "$BUILD_DIR/release/$app" "$HOME/.local/bin/$app"
         chmod +x "$HOME/.local/bin/$app"
