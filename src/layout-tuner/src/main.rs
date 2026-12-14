@@ -243,12 +243,15 @@ fn list_cursor_themes() -> Vec<String> {
             }
         }
         out.sort_by_key(|a| a.to_lowercase());
-        if let Some(pos) = out.iter().position(|x| x.to_lowercase().contains("mocha") || x.to_lowercase().contains("catppuccin")) {
+        if let Some(pos) = out.iter().position(|x| x == "Vimix-cursors") {
+            let item = out.remove(pos);
+            out.insert(0, item);
+        } else if let Some(pos) = out.iter().position(|x| x.to_lowercase().contains("vimix")) {
             let item = out.remove(pos);
             out.insert(0, item);
         }
-        if out.is_empty() {
-            out.push("Catppuccin-Mocha-Dark-Cursors".to_string());
+        if !out.iter().any(|x| x == "Vimix-cursors") {
+            out.insert(0, "Vimix-cursors".to_string());
         }
         out
     }).clone();
@@ -529,7 +532,7 @@ out.push(if c.hot_corners {
 "gestures {\n    hot-corners {\n        off\n    }\n}".into()
 });
 }
-out.push(format!("cursor {{\n    xcursor-size {}\n}}", c.cursor_sz));
+out.push(format!("cursor {{\n    xcursor-theme \"Vimix-cursors\"\n    xcursor-size {}\n}}", c.cursor_sz));
         let niri_contents = out.join("\n").trim_end().to_string() + "\n";
         let niri_changed = fs::read_to_string(&niri_p)
             .map(|old| old != niri_contents)
@@ -633,7 +636,11 @@ let fname = scan_system_fonts().get(c.font_idx as usize).cloned().unwrap_or_else
                 r#"gsettings set org.gnome.desktop.interface font-name '{} {}' >/dev/null 2>&1
 gsettings set org.gnome.desktop.interface icon-theme '{}' >/dev/null 2>&1
 gsettings set org.gnome.desktop.interface cursor-size {} >/dev/null 2>&1
-cur_theme="$(ls -1d /usr/share/icons/* ~/.local/share/icons/* ~/.icons/* 2>/dev/null | xargs -r -n1 basename | grep -iE 'cursor|mocha' | head -n1)"
+if [ -d /usr/share/icons/Vimix-cursors ] || [ -d "$HOME/.local/share/icons/Vimix-cursors" ] || [ -d "$HOME/.icons/Vimix-cursors" ]; then
+    cur_theme="Vimix-cursors"
+else
+    cur_theme="$(ls -1d /usr/share/icons/* ~/.local/share/icons/* ~/.icons/* 2>/dev/null | xargs -r -n1 basename | grep -iE 'cursor|mocha' | head -n1)"
+fi
 if [ -n "$cur_theme" ]; then
     gsettings set org.gnome.desktop.interface cursor-theme "$cur_theme" >/dev/null 2>&1
     mkdir -p ~/.icons/default
@@ -1110,7 +1117,7 @@ fi"#,
             let (c_m_app, c_m_viz, c_m_net, c_m_vol, c_m_sys, c_m_tray) = (c_m_app.clone(), c_m_viz.clone(), c_m_net.clone(), c_m_vol.clone(), c_m_sys.clone(), c_m_tray.clone());
             let (dd_mako, dd_cc, s_nt, s_pr, s_pb, s_tp) = (dd_mako.clone(), dd_cc.clone(), s_nt.clone(), s_pr.clone(), s_pb.clone(), s_tp.clone());
             let (s_awr, s_acr, s_abr, s_abw, s_apd, s_asb, s_asbr) = (s_awr.clone(), s_acr.clone(), s_abr.clone(), s_abw.clone(), s_apd.clone(), s_asb.clone(), s_asbr.clone());
-            let (dd_font, dd_icon, s_bfp, s_clk, s_tis, s_tks, s_sys, s_viz, s_afp, s_fw, s_csz) = (dd_font.clone(), dd_icon.clone(), s_bfp.clone(), s_clk.clone(), s_tis.clone(), s_tks.clone(), s_sys.clone(), s_viz.clone(), s_afp.clone(), s_fw.clone(), s_csz.clone());
+            let (dd_font, dd_icon, dd_cur, cur_list, s_bfp, s_clk, s_tis, s_tks, s_sys, s_viz, s_afp, s_fw, s_csz) = (dd_font.clone(), dd_icon.clone(), dd_cur.clone(), cur_list.clone(), s_bfp.clone(), s_clk.clone(), s_tis.clone(), s_tks.clone(), s_sys.clone(), s_viz.clone(), s_afp.clone(), s_fw.clone(), s_csz.clone());
             Rc::new(move |cfg: LayoutCfg| {
                 sp_r.set(true);
                 s_wr.set_value(cfg.win_r as f64); s_wb.set_value(cfg.win_bw as f64);
@@ -1135,6 +1142,8 @@ fi"#,
                 s_bfp.set_value(cfg.bar_font_pt as f64); s_clk.set_value(cfg.clock_pt as f64);
                 s_tis.set_value(cfg.tray_icon_sz as f64); s_tks.set_value(cfg.task_icon_sz as f64);
                 s_sys.set_value(cfg.sys_icon_sz as f64); s_viz.set_value(cfg.viz_w as f64); s_afp.set_value(cfg.app_font_pt as f64); s_fw.set_value(cfg.font_weight as f64); s_csz.set_value(cfg.cursor_sz as f64);
+                let v_idx = cur_list.iter().position(|x| x == "Vimix-cursors").unwrap_or(0) as u32;
+                dd_cur.set_selected(v_idx);
                 sp_r.set(false);
                 *st_r.borrow_mut() = cfg;
                 dr_r.set(true);
