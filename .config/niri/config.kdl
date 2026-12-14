@@ -23,6 +23,7 @@ environment {
     XDG_SESSION_TYPE "wayland"
     GTK_CSD "0"
     XCURSOR_SIZE "24"
+    XCURSOR_THEME "Vimix-cursors"
     QT_QPA_PLATFORM "wayland;xcb"
     QT_QPA_PLATFORMTHEME "qt6ct"
 }
@@ -247,5 +248,6 @@ layer-rule {
     place-within-backdrop true
 }
 cursor {
+    xcursor-theme "Vimix-cursors"
     xcursor-size 24
 }
