@@ -18,6 +18,7 @@ gestures {
 }
 
 environment {
+    GTK_ICON_THEME "Papirus-Dark"
     GDK_BACKEND "wayland"
     XDG_SESSION_TYPE "wayland"
     GTK_CSD "0"
@@ -137,8 +138,8 @@ binds {
     Mod+Period { spawn "rofimoji" "--selector" "rofi" "--clipboarder" "wl-copy" "--action" "copy"; }
     Mod+B { spawn "brave"; }
     Mod+Q { close-window; }
-    Print { spawn "/home/confusd/.local/bin/niri-shot"; }
-    Mod+U { spawn "/home/confusd/.local/bin/record.sh"; }
+    Print { spawn "$HOME/.local/bin/niri-shot"; }
+    Mod+U { spawn "$HOME/.local/bin/record.sh"; }
 
     // Toggle Niri's themed Overview mode
     Mod+Tab { toggle-overview; }
@@ -165,9 +166,9 @@ binds {
     Mod+F { maximize-column; }
     Mod+Shift+F { fullscreen-window; }
 
-    XF86AudioRaiseVolume allow-when-locked=true { spawn "/home/confusd/.local/bin/osd-notify" "vol-up"; }
-    XF86AudioLowerVolume allow-when-locked=true { spawn "/home/confusd/.local/bin/osd-notify" "vol-down"; }
-    XF86AudioMute allow-when-locked=true { spawn "/home/confusd/.local/bin/osd-notify" "vol-mute"; }
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "$HOME/.local/bin/osd-notify" "vol-up"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "$HOME/.local/bin/osd-notify" "vol-down"; }
+    XF86AudioMute allow-when-locked=true { spawn "$HOME/.local/bin/osd-notify" "vol-mute"; }
 
     Mod+Shift+E { quit; }
 
@@ -205,19 +206,19 @@ window-rule {
 }
 
 animations {
-    slowdown 1.00
+    slowdown 2.00
 
     workspace-switch {
         spring damping-ratio=0.92 stiffness=950 epsilon=0.0001
     }
 
     window-open {
-        duration-ms 140
+        duration-ms 0
         curve "ease-out-cubic"
     }
 
     window-close {
-        duration-ms 120
+        duration-ms 0
         curve "ease-out-quad"
     }
 
@@ -239,3 +240,11 @@ animations {
 }
 spawn-at-startup "sh" "-c" "sleep 0.8 && xfdesktop"
 spawn-at-startup "sh" "-c" "sleep 1.0 && CC_DAEMON=1 control-center"
+
+layer-rule {
+    match namespace="^(niri-bar|niri-window-island)$"
+    place-within-backdrop true
+}
+cursor {
+    xcursor-size 24
+}

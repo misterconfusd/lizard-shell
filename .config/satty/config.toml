@@ -4,12 +4,12 @@ early-exit = true
 initial-tool = "arrow"
 copy-command = "wl-copy"
 annotation-size-factor = 1
-output-filename = "/home/confusd/Pictures/Screenshots/screenshot-%Y%m%d-%H%M%S.png"
+output-filename = "$HOME/Pictures/Screenshots/screenshot-%Y%m%d-%H%M%S.png"
 save-after-copy = false
 default-hide-toolbars = false
 
 [font]
-family = "JetBrainsMono Nerd Font"
+family = "JetBrains Mono"
 style = "Bold"
 
 [color-palette]
