@@ -102,7 +102,9 @@ if [ -d "$REPO_DIR/themes/Graphite-Mocha" ]; then
     sudo cp -r "$REPO_DIR/themes/Graphite-Mocha" /usr/share/themes/
 fi
 
-if [ -d "$REPO_DIR/icons" ]; then
+if [ "${SKIP_ICONS:-0}" = "1" ]; then
+    echo "   -> Skipping icon installation (SKIP_ICONS=1)"
+elif [ -d "$REPO_DIR/icons" ]; then
     sudo mkdir -p /usr/share/icons
     sudo cp -r "$REPO_DIR/icons/"* /usr/share/icons/
     for idir in /usr/share/icons/Fluent*; do
@@ -110,14 +112,18 @@ if [ -d "$REPO_DIR/icons" ]; then
     done
 fi
 
-if [ -d "$REPO_DIR/kvantum-themes" ]; then
-    mkdir -p ~/.config/Kvantum
-    cp -r "$REPO_DIR/kvantum-themes/"* ~/.config/Kvantum/
-fi
+if [ "${SKIP_QT_THEMES:-0}" = "1" ]; then
+    echo "   -> Skipping Qt/Kvantum theme installation (SKIP_QT_THEMES=1)"
+else
+    if [ -d "$REPO_DIR/kvantum-themes" ]; then
+        mkdir -p ~/.config/Kvantum
+        cp -r "$REPO_DIR/kvantum-themes/"* ~/.config/Kvantum/
+    fi
 
-if [ -f "$REPO_DIR/qt6ct-qss/graphite-mocha.qss" ]; then
-    sudo mkdir -p /usr/share/qt6ct/qss
-    sudo cp "$REPO_DIR/qt6ct-qss/graphite-mocha.qss" /usr/share/qt6ct/qss/
+    if [ -f "$REPO_DIR/qt6ct-qss/graphite-mocha.qss" ]; then
+        sudo mkdir -p /usr/share/qt6ct/qss
+        sudo cp "$REPO_DIR/qt6ct-qss/graphite-mocha.qss" /usr/share/qt6ct/qss/
+    fi
 fi
 
 echo "==> 9. Installing / Building Native Rust Utilities..."
