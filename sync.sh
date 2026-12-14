@@ -42,8 +42,15 @@ if [ -d "$HOME/.config/Kvantum/Orchis-solidDark#" ]; then
     mkdir -p "kvantum-themes/Orchis-solidDark#"
     cp -rf "$HOME/.config/Kvantum/Orchis-solidDark#"/* "kvantum-themes/Orchis-solidDark#/"
 fi
+qss_src=""
 if [ -f "$HOME/.config/qt6ct/qss/graphite-mocha.qss" ]; then
-    cp -f "$HOME/.config/qt6ct/qss/graphite-mocha.qss" "qt6ct-qss/graphite-mocha.qss"
+    qss_src="$HOME/.config/qt6ct/qss/graphite-mocha.qss"
+elif [ -f "/usr/share/qt6ct/qss/graphite-mocha.qss" ]; then
+    qss_src="/usr/share/qt6ct/qss/graphite-mocha.qss"
+fi
+if [ -n "$qss_src" ]; then
+    mkdir -p "qt6ct-qss"
+    cp -f "$qss_src" "qt6ct-qss/graphite-mocha.qss"
 fi
 
 # Normalize user home path back to $HOME in synced text files for portability
