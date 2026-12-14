@@ -25,9 +25,18 @@ const KEY_LEFTMETA: u16 = 125;
 const KEY_RIGHTMETA: u16 = 126;
 
 fn toggle_launcher() {
-    let sock = format!("{}/.cache/start-menu.sock", std::env::var("HOME").unwrap_or_default());
+    let home = std::env::var("HOME").unwrap_or_default();
+    let sock = format!("{}/.cache/start-menu.sock", home);
     if let Ok(mut s) = UnixStream::connect(sock) {
         let _ = s.write_all(b"t");
+    } else if let Ok(mut c) = std::process::Command::new("setsid")
+        .args(["-f", &format!("{}/.local/bin/start-menu", home)])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+    {
+        let _ = c.wait();
     }
 }
 

@@ -89,11 +89,7 @@ gsettings set org.gnome.desktop.interface gtk-theme "$NEXT"
 rm -rf "$HOME/.themes/$OLD"
 
 
-# Refresh pre-warmed Control Center daemon with new GTK4 colors
-if pgrep -f "control-center" >/dev/null 2>&1; then
-    pkill -f "control-center" 2>/dev/null || true
-    nohup env CC_DAEMON=1 LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so control-center >/dev/null 2>&1 &
-fi
+
 
 # Live hot-reload GTK3/GTK4/Brave windows without restarting them
 if command -v gsettings >/dev/null 2>&1; then

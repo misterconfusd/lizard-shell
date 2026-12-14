@@ -54,7 +54,9 @@ fn run_out(prog: &str, args: &[&str]) -> String {
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default()
 }
 fn spawn_bg(prog: &str, args: &[&str]) {
-    let _ = Command::new(prog).args(args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
+    let mut cmd = Command::new("setsid");
+    cmd.arg("-f").arg(prog).args(args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    if let Ok(mut child) = cmd.spawn() { let _ = child.wait(); }
 }
 fn hex_to_rgba(hx: &str, a: f32) -> String {
     let h = hx.trim_start_matches('#');
@@ -282,7 +284,7 @@ pub fn mount(app: &Application) {
         win.add_css_class("cc-window"); win.init_layer_shell(); win.set_layer(Layer::Top);
         win.set_namespace("control-center"); win.set_keyboard_mode(KeyboardMode::OnDemand);
         win.set_anchor(Edge::Top, true); win.set_anchor(Edge::Bottom, true); win.set_anchor(Edge::Right, true);
-        win.set_margin(Edge::Top, 6); win.set_margin(Edge::Bottom, 5); win.set_margin(Edge::Right, 6);
+        win.set_margin(Edge::Top, 5); win.set_margin(Edge::Bottom, 5); win.set_margin(Edge::Right, 5);
 
         let cc_rev = Revealer::builder().transition_type(RevealerTransitionType::Crossfade).transition_duration(140).reveal_child(false).build();
         win.set_child(Some(&cc_rev));
@@ -567,7 +569,7 @@ pub fn mount(app: &Application) {
         v_row.append(&v_mute); v_row.append(&v_s); sliders.append(&v_row);
 
         let m_row = GtkBox::new(Orientation::Horizontal, 10);
-        let (m_mute, m_m_lbl) = make_sq_btn("audio-volume-high-symbolic");
+        let (m_mute, m_m_lbl) = make_sq_btn("audio-input-microphone-symbolic");
         let m_s = Scale::with_range(Orientation::Horizontal, 0.0, 100.0, 2.0); m_s.set_hexpand(true);
         m_s.connect_value_changed(|s| spawn_bg("wpctl", &["set-volume", "@DEFAULT_AUDIO_SOURCE@", &format!("{}%", s.value() as i32)]));
         let (mm_c, mm_l) = (m_mute.clone(), m_m_lbl.clone());
@@ -575,15 +577,14 @@ pub fn mount(app: &Application) {
             spawn_bg("wpctl", &["set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"]);
             let m = !mm_c.has_css_class("muted");
             if m { mm_c.add_css_class("muted"); mm_l.set_icon_name(Some("microphone-sensitivity-muted-symbolic")); }
-            else { mm_c.remove_css_class("muted"); mm_l.set_icon_name(Some("microphone-sensitivity-muted-symbolic")); }
+            else { mm_c.remove_css_class("muted"); mm_l.set_icon_name(Some("audio-input-microphone-symbolic")); }
         });
         m_row.append(&m_mute); m_row.append(&m_s); sliders.append(&m_row);
 
         let b_row = GtkBox::new(Orientation::Horizontal, 10);
         let b_ico = Button::new(); b_ico.set_has_frame(false); b_ico.add_css_class("cc-mute-btn");
         b_ico.set_size_request(32, 32); b_ico.set_valign(Align::Center); b_ico.set_halign(Align::Center); b_ico.set_can_target(false);
-        let sun_path = format!("{}/.cache/cc-sun.svg", std::env::var("HOME").unwrap_or_default());
-        let b_img = GtkImage::from_file(&sun_path); b_img.set_pixel_size(16);
+        let b_img = GtkImage::from_icon_name("display-brightness-symbolic"); b_img.set_pixel_size(16);
         b_ico.set_child(Some(&b_img));
         let b_s = Scale::with_range(Orientation::Horizontal, 5.0, 100.0, 2.0); b_s.set_hexpand(true);
         b_s.connect_value_changed(|s| spawn_bg("brightnessctl", &["s", &format!("{}%", s.value() as i32)]));
@@ -609,17 +610,37 @@ pub fn mount(app: &Application) {
             nl_c.append(&empty);
         });
 
-        let bot = GtkBox::builder().orientation(Orientation::Horizontal).spacing(8).homogeneous(true).build();
-        let actions: [(&str, &str, &[&str]); 4] = [
-            (" Shot", "bash", &["-c", "sleep 0.3 && grim -g \"$(slurp)\" - | swappy -f -"]),
-            (" Lock", "swaylock", &[]), (" Reboot", "loginctl", &["reboot"]), (" Off", "loginctl", &["poweroff"]),
-        ];
-        for (lbl, prog, args) in actions {
-            let b = Button::with_label(lbl); b.add_css_class("cc-power-btn");
+        let make_act = |ico_name: &str, text: &str| -> Button {
+            let b = Button::new(); b.add_css_class("cc-power-btn");
+            let r = GtkBox::new(Orientation::Horizontal, 6);
+            r.set_halign(Align::Center); r.set_valign(Align::Center);
+            let ic = GtkImage::from_icon_name(ico_name); ic.set_pixel_size(15);
+            let lb = Label::new(Some(text));
+            r.append(&ic); r.append(&lb); b.set_child(Some(&r)); b
+        };
+        let bot = GtkBox::builder().orientation(Orientation::Vertical).spacing(6).build();
+        let row1 = GtkBox::builder().orientation(Orientation::Horizontal).spacing(8).homogeneous(true).build();
+        let row2 = GtkBox::builder().orientation(Orientation::Horizontal).spacing(8).homogeneous(true).build();
+        for (ico, lbl, prog, args) in [
+            ("camera-photo-symbolic", "Shot", "bash", &["-c", "sleep 0.2 && ~/.local/bin/screenshot-edit"][..]),
+            ("utilities-system-monitor-symbolic", "Boost", "bash", &["-c", "~/.local/bin/niri-memboost"][..]),
+            ("system-lock-screen-symbolic", "Lock", "swaylock", &[][..]),
+        ] {
+            let b = make_act(ico, lbl);
             let hp = hide_panel.clone();
             b.connect_clicked(move |_| { spawn_bg(prog, args); hp(); });
-            bot.append(&b);
+            row1.append(&b);
         }
+        for (ico, lbl, prog, args) in [
+            ("system-reboot-symbolic", "Reboot", "loginctl", &["reboot"][..]),
+            ("system-shutdown-symbolic", "Off", "loginctl", &["poweroff"][..]),
+        ] {
+            let b = make_act(ico, lbl);
+            let hp = hide_panel.clone();
+            b.connect_clicked(move |_| { spawn_bg(prog, args); hp(); });
+            row2.append(&b);
+        }
+        bot.append(&row1); bot.append(&row2);
         root.append(&bot);
 
         win.set_child(Some(&root));
@@ -669,7 +690,7 @@ pub fn mount(app: &Application) {
                         set_tile(&db, &dl, dnd_on, if dnd_on { "DND On" } else { "DND Off" });
                         set_tile(&nb, &nl, nl_on, if nl_on { "Night Light On" } else { "Night Light" });
                         vs.set_value(vol);
-                        if v_muted { vm.add_css_class("muted"); vml.set_icon_name(Some("audio-volume-muted-symbolic")); } else { vm.remove_css_class("muted"); vml.set_icon_name(Some("audio-volume-muted-symbolic")); }
+                        if v_muted { vm.add_css_class("muted"); vml.set_icon_name(Some("audio-volume-muted-symbolic")); } else { vm.remove_css_class("muted"); vml.set_icon_name(Some("audio-volume-high-symbolic")); }
                         ms.set_value(mic);
                         if m_muted { mm.add_css_class("muted"); mml.set_icon_name(Some("microphone-sensitivity-muted-symbolic")); } else { mm.remove_css_class("muted"); mml.set_icon_name(Some("microphone-sensitivity-muted-symbolic")); }
                         bs.set_value(br);
@@ -704,7 +725,10 @@ pub fn mount(app: &Application) {
                 while rx_s.try_recv().is_ok() {
                     if win.is_visible() { hide_panel(); }
                     else if last_hide.borrow().elapsed() > Duration::from_millis(320) {
-                        apply_live_css(&display); cc_rev.set_reveal_child(false); win.set_margin(Edge::Right, 6); win.set_visible(true); win.present(); let cr = cc_rev.clone(); glib::timeout_add_local_once(Duration::from_millis(12), move || cr.set_reveal_child(true)); refresh();
+                        let is_l = fs::read_to_string(format!("{}/.cache/cc.side", std::env::var("HOME").unwrap_or_default())).unwrap_or_default().trim() == "left";
+                        win.set_anchor(Edge::Left, is_l); win.set_anchor(Edge::Right, !is_l);
+                        win.set_margin(Edge::Left, if is_l { 5 } else { 0 }); win.set_margin(Edge::Right, if is_l { 0 } else { 5 });
+                        apply_live_css(&display); cc_rev.set_reveal_child(false); win.set_visible(true); win.present(); let cr = cc_rev.clone(); glib::timeout_add_local_once(Duration::from_millis(12), move || cr.set_reveal_child(true)); refresh();
                     }
                 }
                 glib::ControlFlow::Continue

@@ -1,5 +1,6 @@
 [config]
 reload_apps = true
+mode = "dark"
 
 [templates.niri]
 input_path = '~/.config/matugen/templates/niri-colors.kdl'

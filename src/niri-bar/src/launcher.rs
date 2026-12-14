@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use gtk4::prelude::*;
 use gtk4::{
     Align, Application, Box as GtkBox, Button, CssProvider, Entry, EventControllerKey,
@@ -25,10 +26,13 @@ struct AppEntry {
     id: String,
     path: PathBuf,
     name: String,
+    name_lc: String,
     generic: String,
+    generic_lc: String,
     exec: String,
+    exec_lc: String,
     icon: String,
-    keywords: String,
+    keywords_lc: String,
     terminal: bool,
     pinned: bool,
 }
@@ -41,6 +45,28 @@ enum ResultItem {
 }
 
 const STATIC_CSS: &str = "
+/* Smooth GTK4 transitions across widgets */
+button, .sm-place-chip, .sm-pin-btn, .sm-dock-btn, .sm-ctx-btn, .sm-clear-btn {
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+row, list row, .sm-row {
+    transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+entry, .sm-search-pill {
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+revealer > * {
+    transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 window, window.background, window.csd, window.sm-window, window.sm-window.background {
     background: transparent;
     background-color: transparent;
@@ -51,20 +77,20 @@ window, window.background, window.csd, window.sm-window, window.sm-window.backgr
 }
 .sm-backdrop { background-color: rgba(0, 0, 0, 0.01); }
 .sm-card { padding: 10px; border-radius: 14px; min-width: 340px; min-height: 450px; }
-.sm-header-title { font-size: 10.5pt; font-weight: bold; }
-.sm-header-sub { font-size: 7.8pt; opacity: 0.6; }
-.sm-place-chip { border-radius: 999px; padding: 4px 10px; font-size: 8pt; font-weight: 600; border: none; outline: none; box-shadow: none; background-image: none; }
-.sm-ascii-pill { font-family: monospace; font-size: 8.5pt; font-weight: bold; padding: 3px 10px; border-radius: 999px; }
+.sm-header-title { font-size: 9; font-weight: bold; }
+.sm-header-sub { font-size: 9; opacity: 0.6; }
+.sm-place-chip { border-radius: 999px; padding: 4px 10px; font-size: 9; font-weight: 600; border: none; outline: none; box-shadow: none; background-image: none; }
+.sm-ascii-pill { font-family: monospace; font-size: 9; font-weight: bold; padding: 3px 10px; border-radius: 999px; }
 .sm-section-card { border-radius: 12px; padding: 8px; }
 .sm-pin-btn { border-radius: 10px; padding: 6px 4px; border: none; outline: none; box-shadow: none; background: transparent; background-image: none; }
-.sm-pin-lbl { font-size: 7.8pt; font-weight: 600; margin-top: 4px; }
+.sm-pin-lbl { font-size: 9; font-weight: 600; margin-top: 4px; }
 .sm-list { background: transparent; }
 .sm-row { padding: 7px 10px; border-radius: 10px; transition: all 140ms cubic-bezier(0.22, 1, 0.36, 1); }
-.sm-search-badge { font-size: 7.8pt; font-weight: bold; padding: 2px 8px; border-radius: 999px; }
+.sm-search-badge { font-size: 9; font-weight: bold; padding: 2px 8px; border-radius: 999px; }
 .sm-clear-btn { min-width: 22px; max-width: 22px; min-height: 22px; max-height: 22px; border-radius: 999px; padding: 0; border: none; outline: none; box-shadow: none; background: transparent; }
-.sm-row-title { font-size: 9.5pt; font-weight: 600; }
-.sm-row-sub { font-size: 8pt; opacity: 0.62; }
-.sm-math-val { font-size: 10.5pt; font-weight: bold; }
+.sm-row-title { font-size: 9; font-weight: 600; }
+.sm-row-sub { font-size: 9; opacity: 0.62; }
+.sm-math-val { font-size: 9; font-weight: bold; }
 .sm-search-pill, .sm-search-pill:focus-within { border-radius: 999px; padding: 0 12px; min-height: 36px; max-height: 36px; border: 0px solid transparent; outline: none; box-shadow: none; }
 .sm-search-pill entry,
 .sm-search-pill entry:focus,
@@ -80,7 +106,7 @@ window, window.background, window.csd, window.sm-window, window.sm-window.backgr
     min-height: 24px;
     padding: 0 6px;
     margin: 0;
-    font-size: 9.6pt;
+    font-size: 9;
 }
 .sm-dock-btn {
     min-width: 36px; max-width: 36px;
@@ -100,7 +126,7 @@ popover, popover.background, popover > contents, popover.background > contents {
     padding: 0;
 }
 .sm-ctx-box { padding: 6px; border-radius: 12px; }
-.sm-ctx-btn { border-radius: 8px; padding: 6px 10px; font-size: 9pt; border: none; background: transparent; background-image: none; outline: none; box-shadow: none; }
+.sm-ctx-btn { border-radius: 8px; padding: 6px 10px; font-size: 9; border: none; background: transparent; background-image: none; outline: none; box-shadow: none; }
 .sm-ctx-btn image { -gtk-icon-style: symbolic; }
 .sm-ctx-btn.danger { color: #f38ba8; }
 scrollbar, scrollbar trough, scrollbar slider { min-width: 0; min-height: 0; opacity: 0; background: transparent; border: none; }
@@ -437,11 +463,54 @@ fn uninstall_app(app: &AppEntry) {
     }
 }
 
+fn clean_exec_args(raw: &str) -> Vec<String> {
+    let mut args = Vec::new();
+    let mut cur = String::new();
+    let mut quote: Option<char> = None;
+    let mut chars = raw.chars().peekable();
+
+    while let Some(c) = chars.next() {
+        match quote {
+            Some(q) => {
+                if c == '\\' {
+                    if let Some(next) = chars.next() {
+                        cur.push(next);
+                    }
+                } else if c == q {
+                    quote = None;
+                } else {
+                    cur.push(c);
+                }
+            }
+            None => {
+                if c == '\'' || c == '"' {
+                    quote = Some(c);
+                } else if c == '\\' {
+                    if let Some(next) = chars.next() {
+                        cur.push(next);
+                    }
+                } else if c.is_whitespace() {
+                    if !cur.is_empty() {
+                        if !cur.starts_with('%') {
+                            args.push(std::mem::take(&mut cur));
+                        } else {
+                            cur.clear();
+                        }
+                    }
+                } else {
+                    cur.push(c);
+                }
+            }
+        }
+    }
+    if !cur.is_empty() && !cur.starts_with('%') {
+        args.push(cur);
+    }
+    args
+}
+
 fn clean_exec(raw: &str) -> String {
-    raw.split_whitespace()
-        .filter(|tok| !tok.starts_with('%'))
-        .collect::<Vec<_>>()
-        .join(" ")
+    clean_exec_args(raw).join(" ")
 }
 
 fn parse_desktop_file(path: &Path, id: &str, pinned: bool) -> Option<AppEntry> {
@@ -486,14 +555,21 @@ fn parse_desktop_file(path: &Path, id: &str, pinned: bool) -> Option<AppEntry> {
         return None;
     }
 
+    let name_lc = name.to_lowercase();
+    let generic_lc = generic.to_lowercase();
+    let exec_lc = exec.to_lowercase();
+    let keywords_lc = keywords.to_lowercase();
     Some(AppEntry {
         id: id.to_string(),
         path: path.to_path_buf(),
         name,
+        name_lc,
         generic,
+        generic_lc,
         exec,
+        exec_lc,
         icon,
-        keywords,
+        keywords_lc,
         terminal,
         pinned,
     })
@@ -535,17 +611,28 @@ fn load_apps() -> Vec<AppEntry> {
 }
 
 fn launch_app(app: &AppEntry, force_terminal: bool) {
-    let cmd_str = if app.terminal || force_terminal {
-        format!("foot -e {}", app.exec)
+    let mut parts = clean_exec_args(&app.exec);
+    if parts.is_empty() {
+        return;
+    }
+    if app.terminal || force_terminal {
+        let mut term_args = vec!["-e".to_string()];
+        term_args.append(&mut parts);
+        let _ = Command::new("foot")
+            .args(&term_args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn();
     } else {
-        app.exec.clone()
-    };
-    let _ = Command::new("sh")
-        .args(["-c", &cmd_str])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn();
+        let prog = parts.remove(0);
+        let _ = Command::new(prog)
+            .args(&parts)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn();
+    }
 }
 
 fn spawn_bg(prog: &str, args: &[&str]) {
@@ -716,7 +803,7 @@ expr: query.trim().to_string(),
 value: ans,
 });
 }
-// 2. Matching applications
+// 2. Matching applications (using precomputed lowercase fields)
 let mut filtered_apps: Vec<AppEntry> = apps_snapshot
 .into_iter()
 .filter(|a| {
@@ -726,16 +813,15 @@ return true;
 if q.starts_with('/') {
 return false;
 }
-a.name.to_lowercase().contains(&q)
-|| a.generic.to_lowercase().contains(&q)
-|| a.keywords.to_lowercase().contains(&q)
-|| a.exec.to_lowercase().contains(&q)
+a.name_lc.contains(&q)
+|| a.generic_lc.contains(&q)
+|| a.keywords_lc.contains(&q)
+|| a.exec_lc.contains(&q)
 })
 .collect();
 if !q.is_empty() {
 filtered_apps.sort_by_key(|a| {
-let nl = a.name.to_lowercase();
-if nl.starts_with(&q) { 0 } else if nl.contains(&q) { 1 } else { 2 }
+if a.name_lc.starts_with(&q) { 0 } else if a.name_lc.contains(&q) { 1 } else { 2 }
 });
 }
 for app in filtered_apps {
@@ -1038,12 +1124,13 @@ let make_dock_btn = |icons: &[&str], tip: &str| -> Button {
         dock_rev.set_child(Some(&dock_group));
         bottom_bar.append(&dock_rev);
         card.append(&bottom_bar);
-let slide_rev = Revealer::builder().transition_type(RevealerTransitionType::Crossfade).transition_duration(140).reveal_child(false).build();
+let slide_rev = Revealer::builder().transition_type(RevealerTransitionType::Crossfade).transition_duration(180).reveal_child(false).build();
 slide_rev.set_child(Some(&card));
 win.set_child(Some(&slide_rev));
 let all_apps = Rc::new(RefCell::new(load_apps()));
 let shown_items: Rc<RefCell<Vec<ResultItem>>> = Rc::new(RefCell::new(Vec::new()));
 let last_hide = Rc::new(RefCell::new(Instant::now() - Duration::from_secs(5)));
+let panel_gen = Rc::new(Cell::new(0u64));
 // Animate ASCII wave + clock only when window is visible (0% CPU when hidden)
 {
 let win_c = win.clone();
@@ -1077,8 +1164,11 @@ let hide_panel: Rc<dyn Fn()> = {
     let all_apps = all_apps.clone();
     let shown_items = shown_items.clone();
     let last_hide = last_hide.clone();
+    let panel_gen = panel_gen.clone();
     Rc::new(move || {
         if win.is_visible() {
+            let gen = panel_gen.get().wrapping_add(1);
+            panel_gen.set(gen);
             *last_hide.borrow_mut() = Instant::now();
             win.set_keyboard_mode(KeyboardMode::None);
             backdrop.set_visible(false);
@@ -1089,7 +1179,11 @@ let hide_panel: Rc<dyn Fn()> = {
             let p_c = pinned_row.clone();
             let a_c = all_apps.clone();
             let sh_c = shown_items.clone();
+            let gen_c = panel_gen.clone();
             glib::timeout_add_local_once(Duration::from_millis(145), move || {
+                if gen_c.get() != gen {
+                    return;
+                }
                 w_c.set_visible(false);
                 if !s_c.text().is_empty() { s_c.set_text(""); }
                 while let Some(c) = l_c.first_child() { l_c.remove(&c); }
@@ -1190,21 +1284,37 @@ let hide = hide_panel.clone();
     let badge = match_badge.clone();
     let clr = clear_btn.clone();
     let shown_c = shown_items.clone();
+    let search_gen = Rc::new(Cell::new(0u64));
     search.connect_changed(move |entry| {
-        let txt = entry.text();
+        let txt = entry.text().to_string();
         let is_searching = !txt.trim().is_empty();
         top_rev.set_reveal_child(!is_searching);
         d_rev.set_reveal_child(!is_searching);
         d_rev.set_visible(!is_searching);
         clr.set_visible(is_searching);
-        rebuild_ui(&pinned_row, &list, &all_apps, &txt, &shown_c, &reload, &hide);
-        if is_searching {
-            let cnt = shown_c.borrow().len();
-            badge.set_text(&format!("{} found", cnt));
-            badge.set_visible(true);
-        } else {
-            badge.set_visible(false);
-        }
+        let gen = search_gen.get().wrapping_add(1);
+        search_gen.set(gen);
+        let search_gen_c = search_gen.clone();
+        let pinned_row = pinned_row.clone();
+        let list = list.clone();
+        let all_apps = all_apps.clone();
+        let shown_c = shown_c.clone();
+        let reload = reload.clone();
+        let hide = hide.clone();
+        let badge = badge.clone();
+        glib::timeout_add_local_once(Duration::from_millis(75), move || {
+            if search_gen_c.get() != gen {
+                return;
+            }
+            rebuild_ui(&pinned_row, &list, &all_apps, &txt, &shown_c, &reload, &hide);
+            if is_searching {
+                let cnt = shown_c.borrow().len();
+                badge.set_text(&format!("{} found", cnt));
+                badge.set_visible(true);
+            } else {
+                badge.set_visible(false);
+            }
+        });
     });
 }
 }
@@ -1241,18 +1351,22 @@ hide();
 glib::Propagation::Stop
 }
 gtk4::gdk::Key::Down => {
-let next = list.selected_row().map(|r| r.index() + 1).unwrap_or(0);
+let count = list.observe_children().n_items() as i32;
+if count > 0 {
+let next = list.selected_row().map(|r| (r.index() + 1).min(count - 1)).unwrap_or(0);
 if let Some(row) = list.row_at_index(next) {
 list.select_row(Some(&row));
-row.grab_focus();
+}
 }
 glib::Propagation::Stop
 }
 gtk4::gdk::Key::Up => {
+let count = list.observe_children().n_items() as i32;
+if count > 0 {
 let prev = list.selected_row().map(|r| (r.index() - 1).max(0)).unwrap_or(0);
 if let Some(row) = list.row_at_index(prev) {
 list.select_row(Some(&row));
-row.grab_focus();
+}
 }
 glib::Propagation::Stop
 }
@@ -1267,7 +1381,9 @@ let show_panel = {
     let search = search.clone();
     let dynamic_provider = dynamic_provider.clone();
     let reload = reload_fn.clone();
+    let panel_gen = panel_gen.clone();
     move || {
+        panel_gen.set(panel_gen.get().wrapping_add(1));
         apply_live_css(&dynamic_provider);
         top_revealer.set_reveal_child(true);
         dock_rev.set_visible(true);

@@ -24,10 +24,11 @@ for dir in .config/*/; do
 done
 
 echo "🔄 Syncing tracked .local/bin scripts..."
-RUST_BINS=("control-center" "layout-tuner" "niri-titlebar" "theme-studio" "start-menu" "niri-bar")
+EXCLUDED_BINS=("control-center" "layout-tuner" "niri-titlebar" "theme-studio" "start-menu" "niri-bar" "niri-notify" "niri-super" "makoctl")
 for file in .local/bin/*; do
+    [ -e "$file" ] || continue
     name=$(basename "$file")
-    if [[ " ${RUST_BINS[*]} " =~ " ${name} " ]]; then
+    if [[ " ${EXCLUDED_BINS[*]} " =~ " ${name} " ]]; then
         continue
     fi
     src="$HOME/.local/bin/$name"
@@ -44,6 +45,10 @@ fi
 if [ -f "$HOME/.config/qt6ct/qss/graphite-mocha.qss" ]; then
     cp -f "$HOME/.config/qt6ct/qss/graphite-mocha.qss" "qt6ct-qss/graphite-mocha.qss"
 fi
+
+# Normalize user home path back to $HOME in synced text files for portability
+find .config .local/bin -type f -exec grep -Iq . {} \; \
+    -exec sed -i "s|$HOME|\$HOME|g" {} + 2>/dev/null || true
 
 git status -s
 

@@ -5,7 +5,7 @@ grade_path = os.path.expanduser("~/.config/matugen/custom-grade.json")
 with open(grade_path) as f:
     c = json.load(f)
 
-subprocess.run(["matugen", "color", "hex", c["primary"], "-m", "dark", "--type", "scheme-fidelity"], check=False)
+subprocess.run(["matugen", "color", "hex", c["primary"], "-m", "dark", "--type", "scheme-vibrant"], check=False)
 
 # 1. Waybar (solid opaque)
 wb = os.path.expanduser("~/.config/waybar/colors.css")
@@ -16,7 +16,7 @@ with open(wb, "w") as f:
 @define-color surface-hi {c["surface"]};
 @define-color border     {c["border"]};
 @define-color text       {c["text"]};
-@define-color subtext    {c["text"]};
+@define-color subtext    #cdd6f4;
 @define-color dim        {c["border"]};
 @define-color blue       {c["primary"]};
 @define-color green      {c["primary"]};

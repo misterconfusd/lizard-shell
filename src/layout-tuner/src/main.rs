@@ -2,8 +2,8 @@ use gtk4::gdk::Display;
 use gtk4::gio::ApplicationFlags;
 use gtk4::prelude::*;
 use gtk4::{
-    Align, Application, Box as GtkBox, Button, CheckButton, CssProvider, DropDown,
-    EventControllerKey, GestureClick, Grid, Label, Orientation, Scale, Stack, StackSwitcher,
+    Align, Application, Box as GtkBox, Button, CssProvider, DropDown,
+    EventControllerKey, GestureClick, Image as GtkImage, Revealer, RevealerTransitionType, Label, Orientation, PolicyType, Scale, ScrolledWindow, Stack, StackSwitcher, Switch,
     StackTransitionType, Window,
 };
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
@@ -12,25 +12,59 @@ use std::{
     fs,
     process::{Command, Stdio},
     rc::Rc,
+    sync::{mpsc, OnceLock},
+    thread,
     time::Duration,
 };
 
 const STATIC_CSS: &str = "
-window.lt-backdrop { background-color: rgba(0, 0, 0, 0.28); }
-.lt-win { border-radius: 14px; padding: 18px; }
-.lt-title { font-weight: bold; font-size: 12pt; }
-.lt-sub { font-size: 8.2pt; opacity: 0.65; }
-.lt-card { background-color: rgba(255, 255, 255, 0.06); border-radius: 12px; padding: 14px 16px; }
-.lt-sec { font-weight: bold; font-size: 9pt; opacity: 0.8; margin-top: 4px; }
-.lt-val { font-weight: bold; min-width: 48px; }
-.lt-btn { background-color: rgba(255, 255, 255, 0.09); border-radius: 8px; padding: 7px 14px; border: none; font-weight: bold; }
-.lt-btn:hover { background-color: rgba(255, 255, 255, 0.16); }
-stackswitcher { background: rgba(255, 255, 255, 0.06); border-radius: 10px; padding: 4px; }
-stackswitcher button { border-radius: 7px; padding: 6px 11px; margin: 0; background: transparent; border: none; box-shadow: none; outline: none; }
-stackswitcher button:checked { font-weight: bold; }
-scale trough { min-height: 14px; border-radius: 7px; background-color: rgba(255, 255, 255, 0.14); }
-scale highlight { min-height: 14px; border-radius: 7px; }
-scale slider { min-width: 0px; min-height: 0px; margin: 0; padding: 0; background: transparent; border: none; box-shadow: none; }
+/* Smooth GTK4 transitions across widgets */
+button, .sm-place-chip, .sm-pin-btn, .sm-dock-btn, .sm-ctx-btn, .sm-clear-btn {
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+row, list row, .sm-row {
+    transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+entry, .sm-search-pill {
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+revealer > * {
+    transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* { font-family: 'JetBrainsMono Nerd Font', 'DejaVu Sans Mono'; }
+window.lt-backdrop, window.lt-backdrop.background { background: transparent; border: none; box-shadow: none; }
+.lt-win { border-radius: 14px; padding: 14px; }
+.lt-title { font-weight: 800; font-size: 9; }
+.lt-sub { font-size: 9; opacity: 0.75; }
+.lt-card { background: rgba(128, 128, 128, 0.10); border: 1px solid rgba(128, 128, 128, 0.18); border-radius: 11px; padding: 10px 12px; }
+.lt-sec { font-weight: 800; font-size: 9; opacity: 0.85; margin-top: 4px; }
+.lt-lbl, dropdown label { font-size: 9; font-weight: 600; }
+.lt-val { font-size: 9; font-weight: 800; min-width: 44px; opacity: 0.9; }
+.lt-btn { background: rgba(128, 128, 128, 0.15); border-radius: 8px; padding: 6px 10px; border: 1px solid rgba(128, 128, 128, 0.14); font-weight: 700; font-size: 9; }
+.lt-btn:hover { background: rgba(128, 128, 128, 0.25); }
+.lt-close-btn { padding: 0; min-width: 28px; min-height: 28px; }
+switch { min-width: 38px; min-height: 20px; border-radius: 999px; background: rgba(128, 128, 128, 0.24); border: 1px solid rgba(128, 128, 128, 0.25); padding: 2px; transition: background-color 150ms ease; }
+switch slider { min-width: 14px; min-height: 14px; border-radius: 999px; background: #f4f6fb; box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+.lt-toggle-row { padding: 3px 2px; }
+dropdown button { background: rgba(128,128,128,0.14); border: 1px solid rgba(128,128,128,0.22); border-radius: 8px; padding: 4px 8px; min-height: 28px; font-size: 9; }
+stackswitcher { background: rgba(128, 128, 128, 0.12); border-radius: 9px; padding: 3px; }
+stackswitcher button { border-radius: 7px; padding: 4px 8px; margin: 0; background: transparent; border: none; box-shadow: none; outline: none; font-size: 9; }
+stackswitcher button:checked { font-weight: 800; }
+scale trough { min-height: 8px; border-radius: 999px; background-color: rgba(128, 128, 128, 0.22); }
+scale highlight { min-height: 8px; border-radius: 999px; }
+scale slider { min-width: 14px; min-height: 14px; border-radius: 999px; margin: -3px 0; }
+popover.background, popover.background > contents { border-radius: 12px; padding: 6px; }
+popover modelbutton, popover row { border-radius: 7px; padding: 4px 8px; }
+scrollbar, scrollbar trough, scrollbar slider { min-width: 0; min-height: 0; opacity: 0; }
 ";
 
 #[derive(Clone, Copy)]
@@ -50,6 +84,7 @@ struct LayoutCfg {
     bar_pos: u32, // 0=Bottom Bar, 1=Top Bar, 2=Pure Icon Dock (Auto-Hide)
     bar_h: i32,
     bar_r: i32,
+    bar_pill_r: i32,
     bar_bw: i32,
     bar_pad: i32,
     bar_margin_v: i32,
@@ -74,6 +109,19 @@ struct LayoutCfg {
     app_bw: i32,
     app_pad: i32,
     app_sb: i32,
+    app_sb_r: i32,
+    // Tab 5: Typography, Icons & Per-Module Sizes
+    bar_font_pt: i32,
+    clock_pt: i32,
+    tray_icon_sz: i32,
+    task_icon_sz: i32,
+    sys_icon_sz: i32,
+    viz_w: i32,
+    app_font_pt: i32,
+    font_weight: i32,
+    cursor_sz: i32,
+    font_idx: u32,
+    icon_idx: u32,
 }
 
 impl Default for LayoutCfg {
@@ -92,6 +140,7 @@ impl Default for LayoutCfg {
             bar_pos: 0,
             bar_h: 41,
             bar_r: 14,
+            bar_pill_r: 12,
             bar_bw: 2,
             bar_pad: 6,
             bar_margin_v: 5,
@@ -114,8 +163,126 @@ impl Default for LayoutCfg {
             app_bw: 1,
             app_pad: 8,
             app_sb: 6,
+            app_sb_r: 3,
+            bar_font_pt: 9,
+            clock_pt: 9,
+            tray_icon_sz: 16,
+            task_icon_sz: 16,
+            sys_icon_sz: 15,
+            viz_w: 46,
+            app_font_pt: 9,
+            font_weight: 600,
+            cursor_sz: 24,
+            font_idx: 0,
+            icon_idx: 0,
         }
     }
+}
+
+fn detect_system_env() -> String {
+    let os_rel = fs::read_to_string("/etc/os-release").unwrap_or_default();
+    let distro = os_rel.lines()
+        .find(|l| l.starts_with("PRETTY_NAME="))
+        .map(|l| l.trim_start_matches("PRETTY_NAME=").trim_matches('"').to_string())
+        .unwrap_or_else(|| "Arch Linux".to_string());
+    let init = if std::path::Path::new("/run/systemd/system").exists() { "systemd" }
+        else if std::path::Path::new("/sbin/openrc").exists() || std::path::Path::new("/run/openrc").exists() { "OpenRC" }
+        else if std::path::Path::new("/run/runit").exists() { "runit" }
+        else if std::path::Path::new("/run/s6").exists() { "s6" }
+        else { "Init" };
+    format!("{} · {}", distro, init)
+}
+
+fn scan_system_fonts() -> Vec<String> {
+    static CACHE: OnceLock<Vec<String>> = OnceLock::new();
+    CACHE.get_or_init(scan_system_fonts_uncached).clone()
+}
+
+fn scan_system_fonts_uncached() -> Vec<String> {
+    let mut out = vec!["JetBrains Mono".to_string()];
+    if let Ok(res) = Command::new("fc-list").args([":", "family"]).stderr(Stdio::null()).output() {
+        let mut extra: Vec<String> = Vec::new();
+        for line in String::from_utf8_lossy(&res.stdout).lines() {
+            for part in line.split(',') {
+                let f = part.trim().to_string();
+                if !f.is_empty() && f != "JetBrains Mono" && !extra.contains(&f) { extra.push(f); }
+            }
+        }
+        extra.sort_by_key(|a| a.to_lowercase());
+        for t in extra {
+            if t == "Papirus-Dark" {
+                out.insert(0, t);
+            } else if !out.contains(&t) {
+                out.push(t);
+            }
+        }
+    }
+    out
+}
+
+
+fn list_cursor_themes() -> Vec<String> {
+    static CACHE: OnceLock<Vec<String>> = OnceLock::new();
+    let v = CACHE.get_or_init(|| {
+        let mut out: Vec<String> = Vec::new();
+        let home = std::env::var("HOME").unwrap_or_default();
+        for dir in ["/usr/share/icons", &format!("{}/.local/share/icons", home), &format!("{}/.icons", home)] {
+            if let Ok(rd) = fs::read_dir(dir) {
+                for e in rd.flatten() {
+                    let p = e.path();
+                    if p.join("cursors").exists() || p.join("index.theme").exists() {
+                        let name = e.file_name().to_string_lossy().to_string();
+                        if !matches!(name.as_str(), "default" | "hicolor" | "locolor")
+                            && (p.join("cursors").exists() || name.to_lowercase().contains("cursor"))
+                            && !out.contains(&name)
+                        {
+                            out.push(name);
+                        }
+                    }
+                }
+            }
+        }
+        out.sort_by_key(|a| a.to_lowercase());
+        if let Some(pos) = out.iter().position(|x| x.to_lowercase().contains("mocha") || x.to_lowercase().contains("catppuccin")) {
+            let item = out.remove(pos);
+            out.insert(0, item);
+        }
+        if out.is_empty() {
+            out.push("Catppuccin-Mocha-Dark-Cursors".to_string());
+        }
+        out
+    }).clone();
+    v
+}
+
+fn list_icon_themes() -> Vec<String> {
+    static CACHE: OnceLock<Vec<String>> = OnceLock::new();
+    let mut v = CACHE.get_or_init(list_icon_themes_uncached).clone();
+    if let Some(pos) = v.iter().position(|x| x == "Papirus-Dark") {
+        let item = v.remove(pos);
+        v.insert(0, item);
+    }
+    v
+}
+
+fn list_icon_themes_uncached() -> Vec<String> {
+    let mut out = vec!["Papirus-Dark".to_string()];
+    let home = std::env::var("HOME").unwrap_or_default();
+    for dir in ["/usr/share/icons", &format!("{}/.local/share/icons", home), &format!("{}/.icons", home)] {
+        if let Ok(rd) = fs::read_dir(dir) {
+            for e in rd.flatten() {
+                let p = e.path();
+                if p.join("index.theme").exists() {
+                    let name = e.file_name().to_string_lossy().to_string();
+                    if !matches!(name.as_str(), "default" | "hicolor" | "locolor") && !name.to_lowercase().contains("cursor") && !out.contains(&name) {
+                        out.push(name);
+                    }
+                }
+            }
+        }
+    }
+    out.sort();
+    out
 }
 
 fn spawn_sh(cmd: &str) {
@@ -196,6 +363,7 @@ fn load_saved_cfg() -> LayoutCfg {
                         "bar_pos" => c.bar_pos = n as u32,
                         "bar_h" => c.bar_h = n,
                         "bar_r" => c.bar_r = n,
+                        "bar_pill_r" => c.bar_pill_r = n,
                         "bar_bw" => c.bar_bw = n,
                         "bar_pad" => c.bar_pad = n,
                         "bar_margin_v" => c.bar_margin_v = n,
@@ -212,6 +380,18 @@ fn load_saved_cfg() -> LayoutCfg {
                         "app_bw" => c.app_bw = n,
                         "app_pad" => c.app_pad = n,
                         "app_sb" => c.app_sb = n,
+                        "app_sb_r" => c.app_sb_r = n,
+                        "bar_font_pt" => c.bar_font_pt = n,
+                        "clock_pt" => c.clock_pt = n,
+                        "tray_icon_sz" => c.tray_icon_sz = n,
+                        "task_icon_sz" => c.task_icon_sz = n,
+                        "sys_icon_sz" => c.sys_icon_sz = n,
+                        "viz_w" => c.viz_w = n,
+                        "app_font_pt" => c.app_font_pt = n,
+                        "font_weight" => c.font_weight = n,
+                        "cursor_sz" => c.cursor_sz = n,
+                        "font_idx" => c.font_idx = n as u32,
+                        "icon_idx" => c.icon_idx = n as u32,
                         _ => {}
                     }
                 }
@@ -221,17 +401,32 @@ fn load_saved_cfg() -> LayoutCfg {
     c
 }
 
+fn write_if_changed(path: impl AsRef<std::path::Path>, contents: &str) {
+    let path = path.as_ref();
+
+    if let Ok(existing) = fs::read_to_string(path) {
+        if existing == contents {
+            return;
+        }
+    }
+
+    let _ = fs::write(path, contents);
+}
+
 fn apply_all_geometry(c: LayoutCfg) {
     let home = std::env::var("HOME").unwrap_or_default();
-    let _ = fs::write(
+    write_if_changed(
         format!("{}/.cache/layout-tuner.conf", home),
-        format!(
-            "win_r={}\nwin_bw={}\nwin_gaps={}\nwin_struts={}\nanim_on={}\nanim_slowdown={}\ntitlebars={}\nhot_corners={}\nfocus_follows_mouse={}\nalways_center={}\nbar_pos={}\nbar_h={}\nbar_r={}\nbar_bw={}\nbar_pad={}\nbar_margin_v={}\nbar_margin_h={}\nshow_center_app={}\nshow_visualizer={}\nshow_net={}\nshow_vol={}\nshow_sys={}\nshow_tray={}\nmako_pos={}\ncc_side={}\nmako_timeout={}\npop_r={}\npop_bw={}\nterm_pad={}\napp_win_r={}\napp_card_r={}\napp_btn_r={}\napp_bw={}\napp_pad={}\napp_sb={}\n",
+        &format!(
+            "win_r={}\nwin_bw={}\nwin_gaps={}\nwin_struts={}\nanim_on={}\nanim_slowdown={}\ntitlebars={}\nhot_corners={}\nfocus_follows_mouse={}\nalways_center={}\nbar_pos={}\nbar_h={}\nbar_r={}\nbar_pill_r={}\nbar_bw={}\nbar_pad={}\nbar_margin_v={}\nbar_margin_h={}\nshow_center_app={}\nshow_visualizer={}\nshow_net={}\nshow_vol={}\nshow_sys={}\nshow_tray={}\nmako_pos={}\ncc_side={}\nmako_timeout={}\npop_r={}\npop_bw={}\nterm_pad={}\napp_win_r={}\napp_card_r={}\napp_btn_r={}\napp_bw={}\napp_pad={}\napp_sb={}\napp_sb_r={}\nbar_font_pt={}\nclock_pt={}\ntray_icon_sz={}\ntask_icon_sz={}\nsys_icon_sz={}\nviz_w={}\napp_font_pt={}\nfont_weight={}\ncursor_sz={}\nfont_idx={}\nicon_idx={}\nfont_family={}\nicon_theme={}\n",
             c.win_r, c.win_bw, c.win_gaps, c.win_struts, c.anim_on, c.anim_slowdown, c.titlebars, c.hot_corners, c.focus_follows_mouse, c.always_center,
-            c.bar_pos, c.bar_h, c.bar_r, c.bar_bw, c.bar_pad, c.bar_margin_v, c.bar_margin_h,
+            c.bar_pos, c.bar_h, c.bar_r, c.bar_pill_r, c.bar_bw, c.bar_pad, c.bar_margin_v, c.bar_margin_h,
             c.show_center_app, c.show_visualizer, c.show_net, c.show_vol, c.show_sys, c.show_tray,
             c.mako_pos, c.cc_side, c.mako_timeout, c.pop_r, c.pop_bw, c.term_pad,
-            c.app_win_r, c.app_card_r, c.app_btn_r, c.app_bw, c.app_pad, c.app_sb
+            c.app_win_r, c.app_card_r, c.app_btn_r, c.app_bw, c.app_pad, c.app_sb, c.app_sb_r,
+            c.bar_font_pt, c.clock_pt, c.tray_icon_sz, c.task_icon_sz, c.sys_icon_sz, c.viz_w, c.app_font_pt, c.font_weight, c.cursor_sz, c.font_idx, c.icon_idx,
+            scan_system_fonts().get(c.font_idx as usize).cloned().unwrap_or_else(|| "JetBrains Mono".into()),
+            list_icon_themes().get(c.icon_idx as usize).cloned().unwrap_or_else(|| "Papirus-Dark".into())
         ),
     );
 
@@ -241,11 +436,19 @@ fn apply_all_geometry(c: LayoutCfg) {
         let has_gestures = txt.lines().any(|l| l.trim() == "gestures {");
         let mut out = Vec::new();
         out.push("prefer-no-csd".into());
-        let (mut in_border, mut saw_width, mut in_struts, mut skip_hc, mut in_anim) =
-            (false, false, false, false, false);
+        let (mut in_border, mut saw_width, mut in_struts, mut skip_hc, mut in_anim, mut in_cursor) =
+            (false, false, false, false, false, false);
         for line in txt.lines() {
             let t = line.trim();
             if t == "prefer-no-csd" {
+                continue;
+            }
+            if in_cursor {
+                if t == "}" { in_cursor = false; }
+                continue;
+            }
+            if t == "cursor {" {
+                in_cursor = true;
                 continue;
             }
             if skip_hc {
@@ -326,10 +529,18 @@ out.push(if c.hot_corners {
 "gestures {\n    hot-corners {\n        off\n    }\n}".into()
 });
 }
-let _ = fs::write(&niri_p, out.join("\n").trim_end().to_string() + "\n");
+out.push(format!("cursor {{\n    xcursor-size {}\n}}", c.cursor_sz));
+        let niri_contents = out.join("\n").trim_end().to_string() + "\n";
+        let niri_changed = fs::read_to_string(&niri_p)
+            .map(|old| old != niri_contents)
+            .unwrap_or(true);
+        if niri_changed {
+            write_if_changed(&niri_p, &niri_contents);
+            spawn_sh("niri msg action load-config-file >/dev/null 2>&1");
+        }
 }
 // 2. Control Center Side & Foot Terminal Padding
-let _ = fs::write(
+write_if_changed(
 format!("{}/.cache/cc.side", home),
 if c.cc_side == 1 { "left" } else { "right" },
 );
@@ -348,209 +559,250 @@ l.to_string()
 }
 })
 .collect();
-let _ = fs::write(&fp, new_txt.join("\n") + "\n");
+write_if_changed(&fp, &(new_txt.join("\n") + "\n"));
 }
 }
 // 3. GTK3, GTK4 & Qt App Geometry
 let pad_v = (c.app_pad / 2).max(2);
+let font_name_tmp = scan_system_fonts().get(c.font_idx as usize).cloned().unwrap_or_else(|| "JetBrains Mono".into());
 let gtk_geo = format!(
-"/* LAYOUT_TUNER_OVERRIDE /
+"/* LAYOUT_TUNER_OVERRIDE */
 decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win {{ border-radius: {}px; border-width: {}px; }}
-window.popup decoration, menu, .menu, .context-menu {{ border-radius: {}px; border-width: {}px; margin: 2px; }}
+window.popup decoration, popover.background > contents, menu, .menu, .context-menu {{ border-radius: {}px; border-width: {}px; margin: 2px; }}
 frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card {{ border-radius: {}px; padding: {}px; border-width: {}px; }}
 button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn {{ border-radius: {}px; padding: {}px {}px; }}
 scrollbar slider {{ min-width: {}px; min-height: {}px; border-radius: {}px; }}
-",c.app_win_r, c.app_bw, c.pop_r, c.pop_bw, c.app_card_r, c.app_pad + 4, c.app_bw,c.app_btn_r, pad_v, c.app_pad + 2, c.app_sb, c.app_sb, c.app_sb / 2
+* {{ font-family: '{}', sans-serif; font-weight: {}; }}
+",c.app_win_r, c.app_bw, c.pop_r, c.pop_bw, c.app_card_r, c.app_pad + 4, c.app_bw,c.app_btn_r, pad_v, c.app_pad + 2, c.app_sb, c.app_sb, c.app_sb_r, font_name_tmp, c.font_weight
 );
 for gp in [
 format!("{}/.config/gtk-3.0/gtk.css", home),
 format!("{}/.config/gtk-4.0/gtk.css", home),
 ] {
 let mut base = fs::read_to_string(&gp).unwrap_or_default();
-if let Some(idx) = base.find("/ LAYOUT_TUNER_OVERRIDE */") {
+if let Some(idx) = base.find("/* LAYOUT_TUNER_OVERRIDE /").or_else(|| base.find("/* LAYOUT_TUNER_OVERRIDE */")) {
 base.truncate(idx);
 }
-let _ = fs::write(&gp, format!("{}\n{}", base.trim_end(), gtk_geo));
+write_if_changed(&gp, &format!("{}\n{}", base.trim_end(), gtk_geo));
 }
 let qt_qss = format!(
-"/* LAYOUT_TUNER_QT /
+"/* LAYOUT_TUNER_QT */
 QMainWindow, QDialog, QMenu {{ border-radius: {}px; border-width: {}px; }}
 QFrame, QGroupBox {{ border-radius: {}px; border-width: {}px; padding: {}px; }}
 QPushButton, QLineEdit, QComboBox, QSpinBox, QTabBar::tab {{ border-radius: {}px; padding: {}px {}px; border-width: {}px; }}
 QScrollBar:vertical {{ width: {}px; }} QScrollBar:horizontal {{ height: {}px; }}
 QScrollBar::handle {{ border-radius: {}px; min-height: 20px; }}
-",c.app_win_r, c.app_bw, c.app_card_r, c.app_bw, c.app_pad + 4,c.app_btn_r, pad_v, c.app_pad + 2, c.app_bw, c.app_sb, c.app_sb, c.app_sb / 2
+",c.app_win_r, c.app_bw, c.app_card_r, c.app_bw, c.app_pad + 4,c.app_btn_r, pad_v, c.app_pad + 2, c.app_bw, c.app_sb, c.app_sb, c.app_sb_r
 );
 for qp in [
 format!("{}/.config/qt5ct/qss/graphite-dynamic.qss", home),
 format!("{}/.config/qt6ct/qss/graphite-dynamic.qss", home),
 ] {
 if let Ok(mut base) = fs::read_to_string(&qp) {
-if let Some(idx) = base.find("/ LAYOUT_TUNER_QT */") {
+if let Some(idx) = base.find("/* LAYOUT_TUNER_QT /").or_else(|| base.find("/* LAYOUT_TUNER_QT */")) {
 base.truncate(idx);
 }
-let _ = fs::write(&qp, format!("{}\n{}", base.trim_end(), qt_qss));
+write_if_changed(&qp, &format!("{}\n{}", base.trim_end(), qt_qss));
 }
 }
-spawn_sh("niri msg action load-config-file >/dev/null 2>&1");
+let fname = scan_system_fonts().get(c.font_idx as usize).cloned().unwrap_or_else(|| "JetBrains Mono".into());
+    let iname = list_icon_themes().get(c.icon_idx as usize).cloned().unwrap_or_else(|| "Papirus-Dark".into());
+    for sp in [format!("{}/.config/gtk-3.0/settings.ini", home), format!("{}/.config/gtk-4.0/settings.ini", home)] {
+        if let Ok(stxt) = fs::read_to_string(&sp) {
+            let mut lines: Vec<String> = stxt.lines().map(|l| {
+                if l.starts_with("gtk-font-name=") { format!("gtk-font-name={} {}", fname, c.app_font_pt) }
+                else if l.starts_with("gtk-icon-theme-name=") { format!("gtk-icon-theme-name={}", iname) }
+                else { l.to_string() }
+            }).collect();
+            if !lines.iter().any(|l| l.starts_with("gtk-font-name=")) { lines.push(format!("gtk-font-name={} {}", fname, c.app_font_pt)); }
+            if !lines.iter().any(|l| l.starts_with("gtk-icon-theme-name=")) { lines.push(format!("gtk-icon-theme-name={}", iname)); }
+            write_if_changed(&sp, &(lines.join("\n") + "\n"));
+        }
+    }
+    static LAST_DESKTOP_SETTINGS: std::sync::OnceLock<
+        std::sync::Mutex<Option<(String, i32, String, i32)>>
+    > = std::sync::OnceLock::new();
+
+    let desktop_settings = (fname.clone(), c.app_font_pt, iname.clone(), c.cursor_sz);
+    let settings_cache = LAST_DESKTOP_SETTINGS.get_or_init(|| std::sync::Mutex::new(None));
+
+    if let Ok(mut last) = settings_cache.lock() {
+        if last.as_ref() != Some(&desktop_settings) {
+            *last = Some(desktop_settings);
+            spawn_sh(&format!(
+                r#"gsettings set org.gnome.desktop.interface font-name '{} {}' >/dev/null 2>&1
+gsettings set org.gnome.desktop.interface icon-theme '{}' >/dev/null 2>&1
+gsettings set org.gnome.desktop.interface cursor-size {} >/dev/null 2>&1
+cur_theme="$(ls -1d /usr/share/icons/* ~/.local/share/icons/* ~/.icons/* 2>/dev/null | xargs -r -n1 basename | grep -iE 'cursor|mocha' | head -n1)"
+if [ -n "$cur_theme" ]; then
+    gsettings set org.gnome.desktop.interface cursor-theme "$cur_theme" >/dev/null 2>&1
+    mkdir -p ~/.icons/default
+    printf "[Icon Theme]\nInherits=%s\n" "$cur_theme" > ~/.icons/default/index.theme
+fi
+if pgrep -x niri-bar >/dev/null 2>&1; then
+    pkill -x niri-bar || true
+    sleep 0.25
+    nohup "$HOME/.local/bin/niri-bar" >/dev/null 2>&1 &
+fi
+if [ -f ~/.config/xsettingsd/xsettingsd.conf ]; then
+    sed -i 's|^Net/IconThemeName .*|Net/IconThemeName "{}"|' ~/.config/xsettingsd/xsettingsd.conf
+    sed -i 's|^Gtk/FontName .*|Gtk/FontName "{} {}"|' ~/.config/xsettingsd/xsettingsd.conf
+    pkill -HUP xsettingsd 2>/dev/null || true
+fi"#,
+                fname, c.app_font_pt, iname, c.cursor_sz, iname, fname, c.app_font_pt
+            ));
+        }
+    }
 }
 fn main() {
-if std::env::var("GSK_RENDERER").is_err() {
-unsafe {
-std::env::set_var("GSK_RENDERER", "cairo");
-}
-}
-let app = Application::builder()
-.application_id("local.niri.layouttuner")
-.flags(ApplicationFlags::NON_UNIQUE)
-.build();
-app.connect_activate(|app| {
-let display = Display::default().unwrap();
-let p_st = CssProvider::new();
-p_st.load_from_data(STATIC_CSS);
-gtk4::style_context_add_provider_for_display(
-&display,
-&p_st,
-gtk4::STYLE_PROVIDER_PRIORITY_USER,
-);
-let (bg, fg, acc, brd) = read_colors();
-let dyn_css = format!(
-".lt-win {{ background-color: {}; color: {}; border: 2px solid {}; }}
-.lt-btn {{ color: {}; }}
-stackswitcher button:checked {{ background-color: {}; color: {}; }}
-stackswitcher button:checked label {{ color: {}; font-weight: bold; }}
-scale highlight {{ background-color: {}; }}",
-bg, fg, brd, fg, acc, bg, bg, acc
-);
-let p_dy = CssProvider::new();
-p_dy.load_from_data(&dyn_css);
-gtk4::style_context_add_provider_for_display(
-&display,
-&p_dy,
-gtk4::STYLE_PROVIDER_PRIORITY_USER + 2,
-);
-let win = Window::builder()
-.application(app)
-.title("Desktop Layout Studio")
-.build();
-win.add_css_class("lt-backdrop");
-win.init_layer_shell();
-win.set_layer(Layer::Overlay);
-win.set_namespace("layout-tuner");
-win.set_keyboard_mode(KeyboardMode::OnDemand);
-for edge in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] {
-win.set_anchor(edge, true);
-}
-win.set_exclusive_zone(-1);
-let app_k = app.clone();
-let kc = EventControllerKey::new();
-kc.connect_key_pressed(move |_, k, _, _| {
-if k == gtk4::gdk::Key::Escape {
-app_k.quit();
-glib::Propagation::Stop
-} else {
-glib::Propagation::Proceed
-}
-});
-win.add_controller(kc);
-let card = GtkBox::new(Orientation::Vertical, 12);
-card.add_css_class("lt-win");
-card.set_size_request(640, 490);
-card.set_halign(Align::Center);
-card.set_valign(Align::Center);
-let bg_click = GestureClick::new();
-let (card_c, win_c, app_c) = (card.clone(), win.clone(), app.clone());
-bg_click.connect_pressed(move |_, _, x, y| {
-if let Some(bounds) = card_c.compute_bounds(&win_c) {
-if !bounds.contains_point(&gtk4::graphene::Point::new(x as f32, y as f32)) {
-app_c.quit();
-}
-}
-});
-win.add_controller(bg_click);
-let stack = Stack::builder()
-.transition_type(StackTransitionType::SlideLeftRight)
-.transition_duration(140)
-.vexpand(true)
-.build();
-let switcher = StackSwitcher::builder().stack(&stack).build();
-let top = GtkBox::new(Orientation::Horizontal, 10);
-let title_col = GtkBox::new(Orientation::Vertical, 1);
-title_col.set_hexpand(true);
-let title = Label::new(Some("Desktop Layout Studio"));
-title.add_css_class("lt-title");
-title.set_xalign(0.0);
-let sub = Label::new(Some("Live Niri, Bar/Dock, Dynamic Island & App Tweaker"));
-sub.add_css_class("lt-sub");
-sub.set_xalign(0.0);
-title_col.append(&title);
-title_col.append(&sub);
-top.append(&title_col);
-top.append(&switcher);
-card.append(&top);
-let state = Rc::new(RefCell::new(load_saved_cfg()));
-let dirty = Rc::new(Cell::new(false));
-let suppress = Rc::new(Cell::new(false));
-let st_tick = state.clone();
-let dr_tick = dirty.clone();
-glib::timeout_add_local(Duration::from_millis(120), move || {
-if dr_tick.replace(false) {
-apply_all_geometry(*st_tick.borrow());
-}
-glib::ControlFlow::Continue
-});
-let make_row = |label_txt: &str, min: f64, max: f64, step: f64, unit: &str, init: i32| -> (GtkBox, Scale, Label) {
-let row = GtkBox::new(Orientation::Horizontal, 10);
-let lbl = Label::new(Some(label_txt));
-lbl.set_xalign(0.0);
-lbl.set_size_request(185, -1);
-let sc = Scale::with_range(Orientation::Horizontal, min, max, step);
-sc.set_hexpand(true);
-sc.set_value(init as f64);
-let val = Label::new(Some(&format!("{} {}", init, unit)));
-val.add_css_class("lt-val");
-val.set_xalign(1.0);
-row.append(&lbl);
-row.append(&sc);
-row.append(&val);
-(row, sc, val)
-};
-macro_rules! bind_slider {
-($sc:expr, $val:expr, $unit:expr, $field:ident) => {{
-let (st, dr, sp, vl) = (state.clone(), dirty.clone(), suppress.clone(), $val.clone());
-let u = $unit;
-$sc.connect_value_changed(move |s| {
-let n = s.value().round() as i32;
-vl.set_text(&format!("{} {}", n, u));
-if !sp.get() {
-st.borrow_mut().$field = n;
-dr.set(true);
-}
-});
-}};
-}
-macro_rules! bind_chk {
-($chk:expr, $field:ident) => {{
-let (st, dr, sp) = (state.clone(), dirty.clone(), suppress.clone());
-$chk.connect_toggled(move |b| {
-if !sp.get() {
-st.borrow_mut().$field = b.is_active();
-dr.set(true);
-}
-});
-}};
-}
-macro_rules! bind_dd {
-($dd:expr, $field:ident) => {{
-let (st, dr, sp) = (state.clone(), dirty.clone(), suppress.clone());
-$dd.connect_selected_notify(move |d| {
-if !sp.get() {
-st.borrow_mut().$field = d.selected();
-dr.set(true);
-}
-});
-}};
-}
+    let app = Application::builder()
+        .application_id("local.niri.layouttuner")
+        .flags(ApplicationFlags::NON_UNIQUE)
+        .build();
+
+    app.connect_activate(|app| {
+        let home = std::env::var("HOME").unwrap_or_default();
+        let is_left = fs::read_to_string(format!("{}/.cache/cc.side", home)).unwrap_or_default().trim() == "left";
+        let display = Display::default().unwrap();
+        let p_st = CssProvider::new(); p_st.load_from_data(STATIC_CSS);
+        gtk4::style_context_add_provider_for_display(&display, &p_st, gtk4::STYLE_PROVIDER_PRIORITY_USER);
+
+        let (bg, fg, acc, brd) = read_colors();
+        let dyn_css = format!(
+            ".lt-win {{ background-color: {bg}; color: {fg}; border: 2px solid {brd}; }}
+             .lt-btn {{ color: {fg}; }}
+             switch:checked {{ background-color: {acc}; border-color: {acc}; }}
+             switch:checked slider {{ background-color: {bg}; }}
+             stackswitcher button:checked {{ background-color: {acc}; color: {bg}; }}
+             stackswitcher button:checked label {{ color: {bg}; font-weight: 800; }}
+             scale highlight, scale slider {{ background-color: {acc}; }}
+             popover.background {{ background: transparent; border: none; box-shadow: none; }}
+             popover.background > contents {{ background-color: {bg}; color: {fg}; border: 2px solid {brd}; border-radius: 12px; }}",
+            bg = bg, fg = fg, acc = acc, brd = brd,
+        );
+        let p_dy = CssProvider::new(); p_dy.load_from_data(&dyn_css);
+        gtk4::style_context_add_provider_for_display(&display, &p_dy, gtk4::STYLE_PROVIDER_PRIORITY_USER + 2);
+
+        let win = Window::builder().application(app).title("Layout Studio").build();
+        win.add_css_class("lt-backdrop");
+        win.init_layer_shell();
+        win.set_layer(Layer::Top);
+        win.set_namespace("layout-tuner");
+        win.set_keyboard_mode(KeyboardMode::OnDemand);
+        for e in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] { win.set_anchor(e, true); }
+
+        let kc = EventControllerKey::new();
+        let app_k = app.clone();
+        kc.connect_key_pressed(move |_, k, _, _| {
+            if k == gtk4::gdk::Key::Escape { app_k.quit(); glib::Propagation::Stop } else { glib::Propagation::Proceed }
+        });
+        win.add_controller(kc);
+
+        let drawer = GtkBox::new(Orientation::Vertical, 10);
+        drawer.add_css_class("lt-win");
+        drawer.set_size_request(380, -1);
+        drawer.set_hexpand(false);
+        drawer.set_vexpand(true);
+
+        let header = GtkBox::new(Orientation::Horizontal, 8);
+        let title_col = GtkBox::new(Orientation::Vertical, 2); title_col.set_hexpand(true);
+        let title = Label::new(Some("Layout Studio")); title.add_css_class("lt-title"); title.set_xalign(0.0);
+        let sub = Label::new(Some(&detect_system_env())); sub.add_css_class("lt-sub"); sub.set_xalign(0.0);
+        title_col.append(&title); title_col.append(&sub);
+        let close_btn = Button::new();
+close_btn.add_css_class("lt-btn"); close_btn.add_css_class("lt-close-btn");
+close_btn.set_size_request(28, 28);
+close_btn.set_valign(Align::Center);
+close_btn.set_halign(Align::Center);
+let c_ico = GtkImage::from_icon_name("window-close-symbolic");
+c_ico.set_pixel_size(14);
+c_ico.set_halign(Align::Center);
+c_ico.set_valign(Align::Center);
+close_btn.set_child(Some(&c_ico));
+        header.append(&title_col); header.append(&close_btn);
+        drawer.append(&header);
+
+        let preset_card = GtkBox::new(Orientation::Vertical, 6); preset_card.add_css_class("lt-card");
+        let preset_lbl = Label::new(Some("Quick Layout Presets")); preset_lbl.add_css_class("lt-sec"); preset_lbl.set_xalign(0.0);
+        let preset_row = GtkBox::new(Orientation::Horizontal, 5);
+        preset_row.set_homogeneous(true);
+        let btn_p_def = Button::with_label("Mocha"); btn_p_def.add_css_class("lt-btn");
+        let btn_p_flt = Button::with_label("Float"); btn_p_flt.add_css_class("lt-btn");
+        let btn_p_cmp = Button::with_label("Compact"); btn_p_cmp.add_css_class("lt-btn");
+        let btn_p_zer = Button::with_label("0px Edge"); btn_p_zer.add_css_class("lt-btn");
+        for b in [&btn_p_def, &btn_p_flt, &btn_p_cmp, &btn_p_zer] { preset_row.append(b); }
+        preset_card.append(&preset_lbl); preset_card.append(&preset_row);
+        drawer.append(&preset_card);
+
+        let stack = Stack::builder()
+            .transition_type(StackTransitionType::SlideLeftRight)
+            .transition_duration(180)
+            .vexpand(true)
+            .build();
+        let switcher = StackSwitcher::builder().stack(&stack).build();
+        switcher.set_halign(Align::Fill);
+        drawer.append(&switcher);
+
+        let state = Rc::new(RefCell::new(load_saved_cfg()));
+        let dirty = Rc::new(Cell::new(false));
+        let suppress = Rc::new(Cell::new(false));
+        let (st_tick, dr_tick) = (state.clone(), dirty.clone());
+        glib::timeout_add_local(Duration::from_millis(120), move || {
+            if dr_tick.replace(false) { apply_all_geometry(*st_tick.borrow()); }
+            glib::ControlFlow::Continue
+        });
+
+        let make_row = |label_txt: &str, min: f64, max: f64, step: f64, unit: &str, init: i32| -> (GtkBox, Scale, Label) {
+            let row = GtkBox::new(Orientation::Horizontal, 8);
+            let lbl = Label::new(Some(label_txt)); lbl.add_css_class("lt-lbl");
+            lbl.set_xalign(0.0); lbl.set_size_request(134, -1);
+            let sc = Scale::with_range(Orientation::Horizontal, min, max, step);
+            sc.set_hexpand(true); sc.set_value(init as f64);
+            let val = Label::new(Some(&format!("{}{}", init, unit)));
+            val.add_css_class("lt-val"); val.set_xalign(1.0);
+            row.append(&lbl); row.append(&sc); row.append(&val);
+            (row, sc, val)
+        };
+        let make_chip = |label_txt: &str| -> (GtkBox, Switch) {
+            let row = GtkBox::new(Orientation::Horizontal, 8);
+            row.add_css_class("lt-toggle-row");
+            let lbl = Label::new(Some(label_txt));
+            lbl.add_css_class("lt-lbl");
+            lbl.set_xalign(0.0);
+            lbl.set_hexpand(true);
+            let sw = Switch::new();
+            sw.set_valign(Align::Center);
+            row.append(&lbl);
+            row.append(&sw);
+            (row, sw)
+        };
+        macro_rules! bind_slider {
+            ($sc:expr, $val:expr, $unit:expr, $field:ident) => {{
+                let (st, dr, sp, vl) = (state.clone(), dirty.clone(), suppress.clone(), $val.clone());
+                let u = $unit;
+                $sc.connect_value_changed(move |s| {
+                    let n = s.value().round() as i32;
+                    vl.set_text(&format!("{}{}", n, u));
+                    if !sp.get() { st.borrow_mut().$field = n; dr.set(true); }
+                });
+            }};
+        }
+        macro_rules! bind_chk {
+            ($chk:expr, $field:ident) => {{
+                let (st, dr, sp) = (state.clone(), dirty.clone(), suppress.clone());
+                $chk.connect_active_notify(move |b| {
+                    if !sp.get() { st.borrow_mut().$field = b.is_active(); dr.set(true); }
+                });
+            }};
+        }
+        macro_rules! bind_dd {
+            ($dd:expr, $field:ident) => {{
+                let (st, dr, sp) = (state.clone(), dirty.clone(), suppress.clone());
+                $dd.connect_selected_notify(move |d| {
+                    if !sp.get() { st.borrow_mut().$field = d.selected(); dr.set(true); }
+                });
+            }};
+        }
 let init = *state.borrow();
 // ================= TAB 1: WINDOWS & MOTION (NIRI) =================
 let t_win = GtkBox::new(Orientation::Vertical, 10);
@@ -563,23 +815,15 @@ let (r_as, s_as, v_as) = make_row("Animation Speed", 25.0, 200.0, 5.0, "%", init
 for r in [&r_wr, &r_wb, &r_wg, &r_ws, &r_as] {
 t_win.append(r);
 }
-let w_grid = Grid::builder().column_spacing(18).row_spacing(8).margin_top(6).build();
-let c_anim = CheckButton::with_label("Enable Niri Animations");
-c_anim.set_active(init.anim_on);
-let c_tb = CheckButton::with_label("Top Window Island");
-c_tb.set_active(init.titlebars);
-let c_hc = CheckButton::with_label("Top-Left Overview Hot Corner");
-c_hc.set_active(init.hot_corners);
-let c_ffm = CheckButton::with_label("Focus Follows Mouse");
-c_ffm.set_active(init.focus_follows_mouse);
-let c_ac = CheckButton::with_label("Always Center Single Column");
-c_ac.set_active(init.always_center);
-w_grid.attach(&c_anim, 0, 0, 1, 1);
-w_grid.attach(&c_tb, 1, 0, 1, 1);
-w_grid.attach(&c_hc, 0, 1, 1, 1);
-w_grid.attach(&c_ffm, 1, 1, 1, 1);
-w_grid.attach(&c_ac, 0, 2, 1, 1);
-t_win.append(&w_grid);
+let (r_anim, c_anim) = make_chip("Enable Niri Animations"); c_anim.set_active(init.anim_on);
+let (r_tb, c_tb) = make_chip("Top Window Island"); c_tb.set_active(init.titlebars);
+let (r_hc, c_hc) = make_chip("Top-Left Hot Corner"); c_hc.set_active(init.hot_corners);
+let (r_ffm, c_ffm) = make_chip("Focus Follows Mouse"); c_ffm.set_active(init.focus_follows_mouse);
+let (r_ac, c_ac) = make_chip("Center Single Column"); c_ac.set_active(init.always_center);
+let w_toggles = GtkBox::new(Orientation::Vertical, 4);
+w_toggles.set_margin_top(6);
+for r in [&r_anim, &r_tb, &r_hc, &r_ffm, &r_ac] { w_toggles.append(r); }
+t_win.append(&w_toggles);
 bind_slider!(s_wr, v_wr, "px", win_r);
 bind_slider!(s_wb, v_wb, "px", win_bw);
 bind_slider!(s_wg, v_wg, "px", win_gaps);
@@ -590,14 +834,16 @@ bind_chk!(c_tb, titlebars);
 bind_chk!(c_hc, hot_corners);
 bind_chk!(c_ffm, focus_follows_mouse);
 bind_chk!(c_ac, always_center);
-stack.add_titled(&t_win, Some("win"), "Windows");
+let sc_win = ScrolledWindow::builder().vexpand(true).hexpand(false).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic).build();
+        sc_win.set_child(Some(&t_win));
+        stack.add_titled(&sc_win, Some("win"), "Windows");
 // ================= TAB 2: BAR & DOCK (NIRI-BAR) =================
 let t_bar = GtkBox::new(Orientation::Vertical, 9);
 t_bar.add_css_class("lt-card");
 let b_pos_row = GtkBox::new(Orientation::Horizontal, 10);
-let b_pos_lbl = Label::new(Some("Shell Bar Mode"));
+let b_pos_lbl = Label::new(Some("Shell Bar Mode")); b_pos_lbl.add_css_class("lt-lbl");
 b_pos_lbl.set_xalign(0.0);
-b_pos_lbl.set_size_request(185, -1);
+b_pos_lbl.set_size_request(134, -1);
 let dd_bpos = DropDown::from_strings(&["Bottom Bar", "Top Bar", "Pure Icon Dock (Auto-Hide)"]);
 dd_bpos.set_selected(init.bar_pos);
 dd_bpos.set_hexpand(true);
@@ -606,38 +852,31 @@ b_pos_row.append(&dd_bpos);
 t_bar.append(&b_pos_row);
 let (r_bh, s_bh, v_bh) = make_row("Bar Height", 32.0, 56.0, 1.0, "px", init.bar_h);
 let (r_br, s_br, v_br) = make_row("Bar Outer Radius", 0.0, 24.0, 1.0, "px", init.bar_r);
+let (r_bpr, s_bpr, v_bpr) = make_row("Inner Pill Radius", 0.0, 24.0, 1.0, "px", init.bar_pill_r);
 let (r_bb, s_bb, v_bb) = make_row("Bar Border Width", 0.0, 6.0, 1.0, "px", init.bar_bw);
 let (r_bp, s_bp, v_bp) = make_row("Bar Inner Padding", 2.0, 20.0, 1.0, "px", init.bar_pad);
 let (r_bmv, s_bmv, v_bmv) = make_row("Vertical Edge Gap", 0.0, 20.0, 1.0, "px", init.bar_margin_v);
 let (r_bmh, s_bmh, v_bmh) = make_row("Horizontal Edge Gap", 0.0, 24.0, 1.0, "px", init.bar_margin_h);
-for r in [&r_bh, &r_br, &r_bb, &r_bp, &r_bmv, &r_bmh] {
+for r in [&r_bh, &r_br, &r_bpr, &r_bb, &r_bp, &r_bmv, &r_bmh] {
 t_bar.append(r);
 }
 let mod_lbl = Label::new(Some("Visible Bar Modules"));
 mod_lbl.add_css_class("lt-sec");
 mod_lbl.set_xalign(0.0);
 t_bar.append(&mod_lbl);
-let m_grid = Grid::builder().column_spacing(16).row_spacing(6).build();
-let c_m_app = CheckButton::with_label("Active App Pill");
-c_m_app.set_active(init.show_center_app);
-let c_m_viz = CheckButton::with_label("Audio Beat Visualizer");
-c_m_viz.set_active(init.show_visualizer);
-let c_m_net = CheckButton::with_label("Network Speed");
-c_m_net.set_active(init.show_net);
-let c_m_vol = CheckButton::with_label("Volume Pill");
-c_m_vol.set_active(init.show_vol);
-let c_m_sys = CheckButton::with_label("CPU & RAM Pills");
-c_m_sys.set_active(init.show_sys);
-m_grid.attach(&c_m_app, 0, 0, 1, 1);
-m_grid.attach(&c_m_viz, 1, 0, 1, 1);
-m_grid.attach(&c_m_net, 0, 1, 1, 1);
-m_grid.attach(&c_m_vol, 1, 1, 1, 1);
-m_grid.attach(&c_m_sys, 0, 2, 1, 1);
-        m_grid.attach(&c_m_tray, 1, 2, 1, 1);
-t_bar.append(&m_grid);
+let (r_m_app, c_m_app) = make_chip("Active App Pill"); c_m_app.set_active(init.show_center_app);
+let (r_m_viz, c_m_viz) = make_chip("Audio Beat Visualizer"); c_m_viz.set_active(init.show_visualizer);
+let (r_m_net, c_m_net) = make_chip("Network Speed"); c_m_net.set_active(init.show_net);
+let (r_m_vol, c_m_vol) = make_chip("Volume Pill"); c_m_vol.set_active(init.show_vol);
+let (r_m_sys, c_m_sys) = make_chip("CPU & RAM Pills"); c_m_sys.set_active(init.show_sys);
+let (r_m_tray, c_m_tray) = make_chip("System Tray"); c_m_tray.set_active(init.show_tray);
+let m_toggles = GtkBox::new(Orientation::Vertical, 4);
+for r in [&r_m_app, &r_m_viz, &r_m_net, &r_m_vol, &r_m_sys, &r_m_tray] { m_toggles.append(r); }
+t_bar.append(&m_toggles);
 bind_dd!(dd_bpos, bar_pos);
 bind_slider!(s_bh, v_bh, "px", bar_h);
 bind_slider!(s_br, v_br, "px", bar_r);
+bind_slider!(s_bpr, v_bpr, "px", bar_pill_r);
 bind_slider!(s_bb, v_bb, "px", bar_bw);
 bind_slider!(s_bp, v_bp, "px", bar_pad);
 bind_slider!(s_bmv, v_bmv, "px", bar_margin_v);
@@ -648,49 +887,85 @@ bind_chk!(c_m_net, show_net);
 bind_chk!(c_m_vol, show_vol);
 bind_chk!(c_m_sys, show_sys);
         bind_chk!(c_m_tray, show_tray);
-stack.add_titled(&t_bar, Some("bar"), "Bar & Dock");
+let sc_bar = ScrolledWindow::builder().vexpand(true).hexpand(false).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic).build();
+        sc_bar.set_child(Some(&t_bar));
+        stack.add_titled(&sc_bar, Some("bar"), "Bar");
 // ================= TAB 3: DYNAMIC ISLAND & POPUPS =================
 let t_pop = GtkBox::new(Orientation::Vertical, 10);
-t_pop.add_css_class("lt-card");
-let pos_row1 = GtkBox::new(Orientation::Horizontal, 10);
-let lbl_di = Label::new(Some("Dynamic Island Position"));
-lbl_di.set_xalign(0.0);
-lbl_di.set_size_request(185, -1);
-let dd_mako = DropDown::from_strings(&[
-"Top-Center (Dynamic Island)",
-"Top-Right",
-"Bottom-Right",
-"Bottom-Center",
-]);
-dd_mako.set_selected(init.mako_pos);
-dd_mako.set_hexpand(true);
-pos_row1.append(&lbl_di);
-pos_row1.append(&dd_mako);
-t_pop.append(&pos_row1);
-let pos_row2 = GtkBox::new(Orientation::Horizontal, 10);
-let lbl_cc = Label::new(Some("Control Center Side"));
-lbl_cc.set_xalign(0.0);
-lbl_cc.set_size_request(185, -1);
+
+let pop_c1 = GtkBox::new(Orientation::Vertical, 8);
+pop_c1.add_css_class("lt-card");
+let pop_h1 = Label::new(Some("Placement & Behavior"));
+pop_h1.add_css_class("lt-sec"); pop_h1.set_xalign(0.0);
+pop_c1.append(&pop_h1);
+
+let pos_row1 = GtkBox::new(Orientation::Horizontal, 8);
+let lbl_di = Label::new(Some("Island Position"));
+lbl_di.add_css_class("lt-lbl"); lbl_di.set_xalign(0.0); lbl_di.set_size_request(126, -1);
+let dd_mako = DropDown::from_strings(&["Top-Center (Island)", "Top-Right", "Bottom-Right", "Bottom-Center", "Top-Left", "Bottom-Left"]);
+dd_mako.set_selected(init.mako_pos); dd_mako.set_hexpand(true);
+pos_row1.append(&lbl_di); pos_row1.append(&dd_mako);
+pop_c1.append(&pos_row1);
+
+let pos_row2 = GtkBox::new(Orientation::Horizontal, 8);
+let lbl_cc = Label::new(Some("Control Center"));
+lbl_cc.add_css_class("lt-lbl"); lbl_cc.set_xalign(0.0); lbl_cc.set_size_request(126, -1);
 let dd_cc = DropDown::from_strings(&["Right Edge", "Left Edge"]);
-dd_cc.set_selected(init.cc_side);
-dd_cc.set_hexpand(true);
-pos_row2.append(&lbl_cc);
-pos_row2.append(&dd_cc);
-t_pop.append(&pos_row2);
-let (r_nt, s_nt, v_nt) = make_row("Notification Timeout", 1200.0, 8000.0, 200.0, "ms", init.mako_timeout);
-let (r_pr, s_pr, v_pr) = make_row("Popup Corner Radius", 6.0, 24.0, 1.0, "px", init.pop_r);
-let (r_pb, s_pb, v_pb) = make_row("Popup Border Width", 0.0, 5.0, 1.0, "px", init.pop_bw);
-let (r_tp, s_tp, v_tp) = make_row("Foot Terminal Padding", 4.0, 30.0, 1.0, "px", init.term_pad);
-for r in [&r_nt, &r_pr, &r_pb, &r_tp] {
-t_pop.append(r);
-}
+dd_cc.set_selected(init.cc_side); dd_cc.set_hexpand(true);
+pos_row2.append(&lbl_cc); pos_row2.append(&dd_cc);
+pop_c1.append(&pos_row2);
+
+let (r_nt, s_nt, v_nt) = make_row("Island Timeout", 1200.0, 8000.0, 200.0, "ms", init.mako_timeout);
+pop_c1.append(&r_nt);
+t_pop.append(&pop_c1);
+
+let pop_c2 = GtkBox::new(Orientation::Vertical, 8);
+pop_c2.add_css_class("lt-card");
+let pop_h2 = Label::new(Some("Popup & Terminal Geometry"));
+pop_h2.add_css_class("lt-sec"); pop_h2.set_xalign(0.0);
+pop_c2.append(&pop_h2);
+
+let (r_pr, s_pr, v_pr) = make_row("Popup Radius", 0.0, 24.0, 1.0, "px", init.pop_r);
+let (r_pb, s_pb, v_pb) = make_row("Popup Border", 0.0, 6.0, 1.0, "px", init.pop_bw);
+let (r_tp, s_tp, v_tp) = make_row("Terminal Padding", 4.0, 32.0, 2.0, "px", init.term_pad);
+for r in [&r_pr, &r_pb, &r_tp] { pop_c2.append(r); }
+t_pop.append(&pop_c2);
+
+let pop_c3 = GtkBox::new(Orientation::Vertical, 8);
+pop_c3.add_css_class("lt-card");
+let pop_h3 = Label::new(Some("Live Preview & Test"));
+pop_h3.add_css_class("lt-sec"); pop_h3.set_xalign(0.0);
+pop_c3.append(&pop_h3);
+
+let test_row = GtkBox::new(Orientation::Horizontal, 6);
+test_row.set_homogeneous(true);
+let btn_test_notify = Button::with_label("Test Island");
+btn_test_notify.add_css_class("lt-btn");
+btn_test_notify.connect_clicked(|_| {
+    spawn_sh(r#"notify-send -a "Layout Studio" -i preferences-desktop-theme "Dynamic Island Preview" "Live notification geometry, radius & timeout check.""#);
+});
+let btn_test_urg = Button::with_label("Test Urgent");
+btn_test_urg.add_css_class("lt-btn");
+btn_test_urg.connect_clicked(|_| {
+    spawn_sh(r#"notify-send -u critical -a "System Alert" -i dialog-warning "Urgent Banner Test" "Accent border & priority alert styling.""#);
+});
+let btn_test_cc = Button::with_label("Toggle CC");
+btn_test_cc.add_css_class("lt-btn");
+btn_test_cc.connect_clicked(|_| spawn_sh("control-center"));
+for b in [&btn_test_notify, &btn_test_urg, &btn_test_cc] { test_row.append(b); }
+pop_c3.append(&test_row);
+t_pop.append(&pop_c3);
+
 bind_dd!(dd_mako, mako_pos);
 bind_dd!(dd_cc, cc_side);
 bind_slider!(s_nt, v_nt, "ms", mako_timeout);
 bind_slider!(s_pr, v_pr, "px", pop_r);
 bind_slider!(s_pb, v_pb, "px", pop_bw);
 bind_slider!(s_tp, v_tp, "px", term_pad);
-stack.add_titled(&t_pop, Some("pop"), "Islands & Popups");
+
+let sc_pop = ScrolledWindow::builder().vexpand(true).hexpand(false).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic).build();
+sc_pop.set_child(Some(&t_pop));
+stack.add_titled(&sc_pop, Some("pop"), "Popups");
 // ================= TAB 4: GTK & QT APPS =================
 let t_app = GtkBox::new(Orientation::Vertical, 10);
 t_app.add_css_class("lt-card");
@@ -700,7 +975,8 @@ let (r_abr, s_abr, v_abr) = make_row("Button & Entry Radius", 0.0, 20.0, 1.0, "p
 let (r_abw, s_abw, v_abw) = make_row("App Border Width", 0.0, 4.0, 1.0, "px", init.app_bw);
 let (r_apd, s_apd, v_apd) = make_row("Control Inner Padding", 4.0, 16.0, 1.0, "px", init.app_pad);
 let (r_asb, s_asb, v_asb) = make_row("Scrollbar Width", 4.0, 14.0, 1.0, "px", init.app_sb);
-for r in [&r_awr, &r_acr, &r_abr, &r_abw, &r_apd, &r_asb] {
+let (r_asbr, s_asbr, v_asbr) = make_row("Scrollbar Radius", 0.0, 14.0, 1.0, "px", init.app_sb_r);
+for r in [&r_awr, &r_acr, &r_abr, &r_abw, &r_apd, &r_asb, &r_asbr] {
 t_app.append(r);
 }
 bind_slider!(s_awr, v_awr, "px", app_win_r);
@@ -709,67 +985,227 @@ bind_slider!(s_abr, v_abr, "px", app_btn_r);
 bind_slider!(s_abw, v_abw, "px", app_bw);
 bind_slider!(s_apd, v_apd, "px", app_pad);
 bind_slider!(s_asb, v_asb, "px", app_sb);
-stack.add_titled(&t_app, Some("app"), "GTK & Qt Apps");
-card.append(&stack);
-// Footer Controls
-let foot = GtkBox::new(Orientation::Horizontal, 10);
-let reset_btn = Button::with_label("Reset Defaults");
-reset_btn.add_css_class("lt-btn");
-let close_btn = Button::with_label("Done");
-close_btn.add_css_class("lt-btn");
-let spacer = GtkBox::new(Orientation::Horizontal, 0);
-spacer.set_hexpand(true);
-foot.append(&reset_btn);
-foot.append(&spacer);
-foot.append(&close_btn);
-card.append(&foot);
-let (st_r, dr_r, sp_r) = (state.clone(), dirty.clone(), suppress.clone());
-reset_btn.connect_clicked(move |_| {
-let def = LayoutCfg::default();
-sp_r.set(true);
-s_wr.set_value(def.win_r as f64);
-s_wb.set_value(def.win_bw as f64);
-s_wg.set_value(def.win_gaps as f64);
-s_ws.set_value(def.win_struts as f64);
-s_as.set_value(def.anim_slowdown as f64);
-c_anim.set_active(def.anim_on);
-c_tb.set_active(def.titlebars);
-c_hc.set_active(def.hot_corners);
-c_ffm.set_active(def.focus_follows_mouse);
-c_ac.set_active(def.always_center);
-dd_bpos.set_selected(def.bar_pos);
-s_bh.set_value(def.bar_h as f64);
-s_br.set_value(def.bar_r as f64);
-s_bb.set_value(def.bar_bw as f64);
-s_bp.set_value(def.bar_pad as f64);
-s_bmv.set_value(def.bar_margin_v as f64);
-s_bmh.set_value(def.bar_margin_h as f64);
-c_m_app.set_active(def.show_center_app);
-c_m_viz.set_active(def.show_visualizer);
-c_m_net.set_active(def.show_net);
-c_m_vol.set_active(def.show_vol);
-c_m_sys.set_active(def.show_sys);
-            c_m_tray.set_active(def.show_tray);
-dd_mako.set_selected(def.mako_pos);
-dd_cc.set_selected(def.cc_side);
-s_nt.set_value(def.mako_timeout as f64);
-s_pr.set_value(def.pop_r as f64);
-s_pb.set_value(def.pop_bw as f64);
-s_tp.set_value(def.term_pad as f64);
-s_awr.set_value(def.app_win_r as f64);
-s_acr.set_value(def.app_card_r as f64);
-s_abr.set_value(def.app_btn_r as f64);
-s_abw.set_value(def.app_bw as f64);
-s_apd.set_value(def.app_pad as f64);
-s_asb.set_value(def.app_sb as f64);
-sp_r.set(false);
-*st_r.borrow_mut() = def;
-dr_r.set(true);
-});
-let app_close = app.clone();
-close_btn.connect_clicked(move |_| app_close.quit());
-win.set_child(Some(&card));
-win.present();
-});
-app.run();
+bind_slider!(s_asbr, v_asbr, "px", app_sb_r);
+let sc_app = ScrolledWindow::builder().vexpand(true).hexpand(false).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic).build();
+        sc_app.set_child(Some(&t_app));
+        stack.add_titled(&sc_app, Some("app"), "Apps");
+
+        // ================= TAB 5: STYLE, FONTS & PER-MODULE SIZES =================
+        let t_sty = GtkBox::new(Orientation::Vertical, 9);
+        t_sty.add_css_class("lt-card");
+
+        let f_row = GtkBox::new(Orientation::Horizontal, 8);
+        let f_lbl = Label::new(Some("Font Family")); f_lbl.add_css_class("lt-lbl"); f_lbl.set_xalign(0.0); f_lbl.set_size_request(118, -1);
+        let dd_font = DropDown::from_strings(&["JetBrains Mono"]);
+        dd_font.set_selected(0); dd_font.set_hexpand(true);
+        f_row.append(&f_lbl); f_row.append(&dd_font);
+        t_sty.append(&f_row);
+
+        let i_row = GtkBox::new(Orientation::Horizontal, 8);
+        let i_lbl = Label::new(Some("Icon Theme")); i_lbl.add_css_class("lt-lbl"); i_lbl.set_xalign(0.0); i_lbl.set_size_request(118, -1);
+        let dd_icon = DropDown::from_strings(&["Papirus-Dark"]);
+        dd_icon.set_selected(0); dd_icon.set_hexpand(true);
+        i_row.append(&i_lbl); i_row.append(&dd_icon);
+        t_sty.append(&i_row);
+        let c_row = GtkBox::new(Orientation::Horizontal, 8);
+        let c_lbl = Label::new(Some("Cursor Theme")); c_lbl.add_css_class("lt-lbl"); c_lbl.set_xalign(0.0); c_lbl.set_size_request(118, -1);
+        let cur_list = list_cursor_themes();
+        let cur_refs: Vec<&str> = cur_list.iter().map(|s| s.as_str()).collect();
+        let dd_cur = DropDown::from_strings(&cur_refs);
+        dd_cur.set_selected(0); dd_cur.set_hexpand(true);
+        let sup_cur = suppress.clone();
+        dd_cur.connect_selected_notify(move |dd| {
+            if sup_cur.get() { return; }
+            if let Some(item) = dd.selected_item() {
+                if let Some(so) = item.downcast_ref::<gtk4::StringObject>() {
+                    let chosen = so.string().to_string();
+                    spawn_sh(&format!(
+                        r#"gsettings set org.gnome.desktop.interface cursor-theme '{t}' >/dev/null 2>&1
+mkdir -p ~/.icons/default
+printf '[Icon Theme]\nInherits={t}\n' > ~/.icons/default/index.theme
+if [ -f ~/.config/niri/config.kdl ]; then
+    sed -i 's/XCURSOR_THEME "[^"]*"/XCURSOR_THEME "{t}"/' ~/.config/niri/config.kdl
+fi"#,
+                        t = chosen
+                    ));
+                }
+            }
+        });
+        c_row.append(&c_lbl); c_row.append(&dd_cur);
+        t_sty.append(&c_row);
+
+        {
+            let (ddf, ddi, sp_a) = (dd_font.clone(), dd_icon.clone(), suppress.clone());
+            let (fi, ii) = (init.font_idx, init.icon_idx);
+            let (tx, rx) = mpsc::channel::<(Vec<String>, Vec<String>)>();
+            thread::spawn(move || { let _ = tx.send((scan_system_fonts(), list_icon_themes())); });
+            glib::timeout_add_local(Duration::from_millis(30), move || {
+                if let Ok((fl, il)) = rx.try_recv() {
+                    sp_a.set(true);
+                    let fr: Vec<&str> = fl.iter().map(|x| x.as_str()).collect();
+                    let ir: Vec<&str> = il.iter().map(|x| x.as_str()).collect();
+                    ddf.set_model(Some(&gtk4::StringList::new(&fr)));
+                    ddf.set_selected(fi.min(fr.len().saturating_sub(1) as u32));
+                    ddi.set_model(Some(&gtk4::StringList::new(&ir)));
+                    ddi.set_selected(ii.min(ir.len().saturating_sub(1) as u32));
+                    sp_a.set(false);
+                    glib::ControlFlow::Break
+                } else { glib::ControlFlow::Continue }
+            });
+        }
+
+        let sz_lbl = Label::new(Some("Independent Element Sizes"));
+        sz_lbl.add_css_class("lt-sec"); sz_lbl.set_xalign(0.0);
+        t_sty.append(&sz_lbl);
+
+        let (r_bfp, s_bfp, v_bfp) = make_row("Bar Text Size", 7.0, 13.0, 1.0, "px", init.bar_font_pt);
+        let (r_clk, s_clk, v_clk) = make_row("Clock Text Size", 7.0, 14.0, 1.0, "px", init.clock_pt);
+        let (r_tis, s_tis, v_tis) = make_row("Tray Icon Size", 12.0, 26.0, 1.0, "px", init.tray_icon_sz);
+        let (r_tks, s_tks, v_tks) = make_row("App & Task Icons", 12.0, 26.0, 1.0, "px", init.task_icon_sz);
+        let (r_sys, s_sys, v_sys) = make_row("Status Icons", 11.0, 24.0, 1.0, "px", init.sys_icon_sz);
+        let (r_viz, s_viz, v_viz) = make_row("Visualizer Width", 28.0, 84.0, 2.0, "px", init.viz_w);
+        let (r_afp, s_afp, v_afp) = make_row("App Font Size", 8.0, 14.0, 1.0, "px", init.app_font_pt);
+        let (r_fw, s_fw, v_fw) = make_row("Font Weight", 300.0, 800.0, 100.0, "", init.font_weight);
+        let (r_csz, s_csz, v_csz) = make_row("Cursor Size", 16.0, 48.0, 4.0, "px", init.cursor_sz);
+        for r in [&r_bfp, &r_clk, &r_tis, &r_tks, &r_sys, &r_viz, &r_afp, &r_fw, &r_csz] { t_sty.append(r); }
+
+        let root_btn = Button::with_label("Sync Theme, Fonts & Icons to Root");
+        root_btn.add_css_class("lt-btn");
+        root_btn.set_margin_top(6);
+        let rb_c = root_btn.clone();
+        root_btn.connect_clicked(move |_| {
+            let home = std::env::var("HOME").unwrap_or_default();
+            let cmd = format!(
+                "pkexec bash -c 'mkdir -p /root/.config && ln -sfn {h}/.config/gtk-3.0 /root/.config/gtk-3.0 && ln -sfn {h}/.config/gtk-4.0 /root/.config/gtk-4.0 && ln -sfn {h}/.config/qt5ct /root/.config/qt5ct && ln -sfn {h}/.config/qt6ct /root/.config/qt6ct && ln -sfn {h}/.themes /root/.themes && ln -sfn {h}/.icons /root/.icons'",
+                h = home
+            );
+            spawn_sh(&cmd);
+            rb_c.set_label("Root Synced ✓");
+        });
+        t_sty.append(&root_btn);
+
+        bind_dd!(dd_font, font_idx);
+        bind_dd!(dd_icon, icon_idx);
+        bind_slider!(s_bfp, v_bfp, "px", bar_font_pt);
+        bind_slider!(s_clk, v_clk, "px", clock_pt);
+        bind_slider!(s_tis, v_tis, "px", tray_icon_sz);
+        bind_slider!(s_tks, v_tks, "px", task_icon_sz);
+        bind_slider!(s_sys, v_sys, "px", sys_icon_sz);
+        bind_slider!(s_viz, v_viz, "px", viz_w);
+        bind_slider!(s_afp, v_afp, "px", app_font_pt);
+        bind_slider!(s_fw, v_fw, "", font_weight);
+        bind_slider!(s_fw, v_fw, "", font_weight);
+        bind_slider!(s_csz, v_csz, "px", cursor_sz);
+
+        let sc_sty = ScrolledWindow::builder().vexpand(true).hexpand(false).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic).build();
+        sc_sty.set_child(Some(&t_sty));
+        stack.add_titled(&sc_sty, Some("style"), "Style");
+        drawer.append(&stack);
+
+        let apply_preset_fn = {
+            let (st_r, dr_r, sp_r) = (state.clone(), dirty.clone(), suppress.clone());
+            let (s_wr, s_wb, s_wg, s_ws, s_as) = (s_wr.clone(), s_wb.clone(), s_wg.clone(), s_ws.clone(), s_as.clone());
+            let (c_anim, c_tb, c_hc, c_ffm, c_ac) = (c_anim.clone(), c_tb.clone(), c_hc.clone(), c_ffm.clone(), c_ac.clone());
+            let (dd_bpos, s_bh, s_br, s_bpr, s_bb, s_bp, s_bmv, s_bmh) = (dd_bpos.clone(), s_bh.clone(), s_br.clone(), s_bpr.clone(), s_bb.clone(), s_bp.clone(), s_bmv.clone(), s_bmh.clone());
+            let (c_m_app, c_m_viz, c_m_net, c_m_vol, c_m_sys, c_m_tray) = (c_m_app.clone(), c_m_viz.clone(), c_m_net.clone(), c_m_vol.clone(), c_m_sys.clone(), c_m_tray.clone());
+            let (dd_mako, dd_cc, s_nt, s_pr, s_pb, s_tp) = (dd_mako.clone(), dd_cc.clone(), s_nt.clone(), s_pr.clone(), s_pb.clone(), s_tp.clone());
+            let (s_awr, s_acr, s_abr, s_abw, s_apd, s_asb, s_asbr) = (s_awr.clone(), s_acr.clone(), s_abr.clone(), s_abw.clone(), s_apd.clone(), s_asb.clone(), s_asbr.clone());
+            let (dd_font, dd_icon, s_bfp, s_clk, s_tis, s_tks, s_sys, s_viz, s_afp, s_fw, s_csz) = (dd_font.clone(), dd_icon.clone(), s_bfp.clone(), s_clk.clone(), s_tis.clone(), s_tks.clone(), s_sys.clone(), s_viz.clone(), s_afp.clone(), s_fw.clone(), s_csz.clone());
+            Rc::new(move |cfg: LayoutCfg| {
+                sp_r.set(true);
+                s_wr.set_value(cfg.win_r as f64); s_wb.set_value(cfg.win_bw as f64);
+                s_wg.set_value(cfg.win_gaps as f64); s_ws.set_value(cfg.win_struts as f64);
+                s_as.set_value(cfg.anim_slowdown as f64);
+                c_anim.set_active(cfg.anim_on); c_tb.set_active(cfg.titlebars);
+                c_hc.set_active(cfg.hot_corners); c_ffm.set_active(cfg.focus_follows_mouse);
+                c_ac.set_active(cfg.always_center); dd_bpos.set_selected(cfg.bar_pos);
+                s_bh.set_value(cfg.bar_h as f64); s_br.set_value(cfg.bar_r as f64); s_bpr.set_value(cfg.bar_pill_r as f64);
+                s_bb.set_value(cfg.bar_bw as f64); s_bp.set_value(cfg.bar_pad as f64);
+                s_bmv.set_value(cfg.bar_margin_v as f64); s_bmh.set_value(cfg.bar_margin_h as f64);
+                c_m_app.set_active(cfg.show_center_app); c_m_viz.set_active(cfg.show_visualizer);
+                c_m_net.set_active(cfg.show_net); c_m_vol.set_active(cfg.show_vol);
+                c_m_sys.set_active(cfg.show_sys); c_m_tray.set_active(cfg.show_tray);
+                dd_mako.set_selected(cfg.mako_pos); dd_cc.set_selected(cfg.cc_side);
+                s_nt.set_value(cfg.mako_timeout as f64); s_pr.set_value(cfg.pop_r as f64);
+                s_pb.set_value(cfg.pop_bw as f64); s_tp.set_value(cfg.term_pad as f64);
+                s_awr.set_value(cfg.app_win_r as f64); s_acr.set_value(cfg.app_card_r as f64);
+                s_abr.set_value(cfg.app_btn_r as f64); s_abw.set_value(cfg.app_bw as f64);
+                s_apd.set_value(cfg.app_pad as f64); s_asb.set_value(cfg.app_sb as f64); s_asbr.set_value(cfg.app_sb_r as f64); s_asbr.set_value(cfg.app_sb_r as f64);
+                dd_font.set_selected(cfg.font_idx); dd_icon.set_selected(cfg.icon_idx);
+                s_bfp.set_value(cfg.bar_font_pt as f64); s_clk.set_value(cfg.clock_pt as f64);
+                s_tis.set_value(cfg.tray_icon_sz as f64); s_tks.set_value(cfg.task_icon_sz as f64);
+                s_sys.set_value(cfg.sys_icon_sz as f64); s_viz.set_value(cfg.viz_w as f64); s_afp.set_value(cfg.app_font_pt as f64); s_fw.set_value(cfg.font_weight as f64); s_csz.set_value(cfg.cursor_sz as f64);
+                sp_r.set(false);
+                *st_r.borrow_mut() = cfg;
+                dr_r.set(true);
+            })
+        };
+
+        let p1 = apply_preset_fn.clone(); btn_p_def.connect_clicked(move |_| p1(LayoutCfg::default()));
+        let p2 = apply_preset_fn.clone(); btn_p_flt.connect_clicked(move |_| {
+            let mut c = LayoutCfg::default();
+            c.win_r = 16; c.win_gaps = 12; c.win_struts = 4; c.bar_pos = 2; c.bar_r = 18; c.pop_r = 18; c.app_win_r = 14; c.app_card_r = 14;
+            p2(c);
+        });
+        let p3 = apply_preset_fn.clone(); btn_p_cmp.connect_clicked(move |_| {
+            let mut c = LayoutCfg::default();
+            c.win_r = 6; c.win_gaps = 3; c.bar_pos = 1; c.bar_h = 34; c.bar_r = 10; c.bar_pad = 4; c.bar_margin_v = 3; c.bar_margin_h = 3; c.term_pad = 10;
+            p3(c);
+        });
+        let p4 = apply_preset_fn.clone(); btn_p_zer.connect_clicked(move |_| {
+            let mut c = LayoutCfg::default();
+            c.win_r = 0; c.win_gaps = 0; c.win_struts = 0;
+            c.bar_r = 0; c.bar_pill_r = 0; c.bar_margin_v = 0; c.bar_margin_h = 0;
+            c.pop_r = 0; c.app_win_r = 0; c.app_card_r = 0; c.app_btn_r = 0; c.app_sb = 0;
+            p4(c);
+        });
+
+        drawer.set_margin_top(5);
+        drawer.set_margin_bottom(5);
+        drawer.set_margin_start(5);
+        drawer.set_margin_end(5);
+
+        let rev = Revealer::builder()
+            .transition_type(if is_left { RevealerTransitionType::SlideRight } else { RevealerTransitionType::SlideLeft })
+            .transition_duration(180)
+            .reveal_child(false)
+            .vexpand(true)
+            .build();
+        rev.set_child(Some(&drawer));
+
+        let close_drawer = {
+            let (rv, ap) = (rev.clone(), app.clone());
+            Rc::new(move || {
+                rv.set_reveal_child(false);
+                let a2 = ap.clone();
+                glib::timeout_add_local_once(Duration::from_millis(145), move || a2.quit());
+            })
+        };
+
+        let cl_esc = close_drawer.clone();
+        let kc2 = EventControllerKey::new();
+        kc2.connect_key_pressed(move |_, k, _, _| {
+            if k == gtk4::gdk::Key::Escape { cl_esc(); glib::Propagation::Stop } else { glib::Propagation::Proceed }
+        });
+        win.add_controller(kc2);
+
+        let cl_btn = close_drawer.clone();
+        close_btn.connect_clicked(move |_| cl_btn());
+
+        let root_row = GtkBox::new(Orientation::Horizontal, 0);
+        let backdrop = GtkBox::new(Orientation::Horizontal, 0);
+        backdrop.set_hexpand(true); backdrop.set_vexpand(true);
+        if is_left { root_row.append(&rev); root_row.append(&backdrop); } else { root_row.append(&backdrop); root_row.append(&rev); }
+
+        let bg_click = GestureClick::new();
+        let cl_bg = close_drawer.clone();
+        bg_click.connect_pressed(move |_, _, _, _| cl_bg());
+        backdrop.add_controller(bg_click);
+
+        win.set_child(Some(&root_row));
+        win.present();
+        let rv_open = rev.clone();
+        glib::idle_add_local_once(move || rv_open.set_reveal_child(true));
+    });
+    app.run();
 }
