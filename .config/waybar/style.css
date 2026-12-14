@@ -1,5 +1,5 @@
-@import "/home/confusd/.config/waybar/colors.css";
-@import "/home/confusd/.config/waybar/geometry.css";
+@import "$HOME/.config/waybar/colors.css";
+@import "$HOME/.config/waybar/geometry.css";
 
 * {
   font-family: "JetBrainsMono Nerd Font", "DejaVu Sans Mono";

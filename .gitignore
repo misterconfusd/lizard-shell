@@ -17,3 +17,6 @@
 .local/bin/makoctl
 .local/bin/streamtube
 .local/bin/pdfcraft*
+
+*.bak*
+*.backup*
