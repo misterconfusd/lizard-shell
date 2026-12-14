@@ -121,6 +121,9 @@ if [ -f "$REPO_DIR/qt6ct-qss/graphite-mocha.qss" ]; then
 fi
 
 echo "==> 9. Installing / Building Native Rust Utilities..."
+if [ "${SKIP_RUST_APPS:-0}" = "1" ]; then
+    echo "   -> Skipping Rust utilities (SKIP_RUST_APPS=1)"
+else
 BUILD_DIR="/tmp/niri-cargo-target"
 mkdir -p "$HOME/.local/bin"
 RUST_APPS=("control-center" "layout-tuner" "niri-titlebar" "theme-studio" "start-menu" "niri-bar" "niri-notify" "niri-super" "niri-memboost" "niri-shot")
@@ -155,6 +158,7 @@ for app in "${RUST_APPS[@]}"; do
     fi
 done
 rm -rf "$BUILD_DIR" "$REPO_DIR"/src/*/target
+fi
 
 # Replace literal '$HOME' or '/home/confusd' placeholders in text files only (skipping ELF binaries)
 find ~/.config ~/.local/bin -type f -exec grep -Iq . {} \; \
