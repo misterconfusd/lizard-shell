@@ -20,3 +20,8 @@
 
 *.bak*
 *.backup*
+
+# Rust build artifacts & prebuilt binaries
+target/
+*.out
+*.appimage

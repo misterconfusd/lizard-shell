@@ -63,18 +63,36 @@ else
     echo "⚠️  Note: Install 'matugen-bin', 'gpu-screen-recorder', 'waypaper', 'swappy-git', and 'satty' from AUR."
 fi
 
-echo "==> 7. Backing up existing configs to ~/.config-backup..."
+echo "==> 7. Backing up existing configs safely to ~/.config-backup..."
 BACKUP_DIR="$HOME/.config-backup-$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$BACKUP_DIR" ~/.config ~/.local/bin ~/.themes ~/Pictures/Wallpapers
 
-for cfg in "$REPO_DIR/.config/"*; do
-    name="$(basename "$cfg")"
-    [ -e "$HOME/.config/$name" ] && mv "$HOME/.config/$name" "$BACKUP_DIR/"
-    cp -r "$cfg" "$HOME/.config/$name"
-done
+install_tree_safe() {
+    local src_root="$1"
+    local dst_root="$2"
+    local backup_root="$3"
+    [ -d "$src_root" ] || return 0
+    while IFS= read -r -d '' src; do
+        local rel="${src#$src_root/}"
+        local dst="$dst_root/$rel"
+        if [ -d "$src" ]; then
+            mkdir -p "$dst"
+        elif [ -f "$src" ]; then
+            mkdir -p "$(dirname "$dst")"
+            if [ -e "$dst" ] && ! cmp -s "$src" "$dst" 2>/dev/null; then
+                mkdir -p "$(dirname "$backup_root/$rel")"
+                cp -a "$dst" "$backup_root/$rel"
+            fi
+            cp -f "$src" "$dst"
+        fi
+    done < <(find "$src_root" -mindepth 1 -print0)
+}
+
+install_tree_safe "$REPO_DIR/.config" "$HOME/.config" "$BACKUP_DIR"
 
 echo "==> 8. Installing Custom Scripts, Themes, Icons, QSS & Wallpapers..."
-cp -a "$REPO_DIR/.local/bin/"* ~/.local/bin/
+BIN_BACKUP_DIR="$HOME/.local-bin-backup-$(date +%Y%m%d-%H%M%S)"
+install_tree_safe "$REPO_DIR/.local/bin" "$HOME/.local/bin" "$BIN_BACKUP_DIR"
 find ~/.local/bin -maxdepth 1 -type f -exec chmod +x {} +
 
 if [ -d "$REPO_DIR/wallpapers" ]; then
@@ -110,7 +128,7 @@ if command -v rustup >/dev/null 2>&1; then
     rustup default stable 2>/dev/null || true
 fi
 
-RUST_APPS=("control-center" "layout-tuner" "niri-titlebar" "theme-studio" "start-menu" "niri-bar" "niri-notify" "niri-super")
+RUST_APPS=("control-center" "layout-tuner" "niri-titlebar" "theme-studio" "start-menu" "niri-bar" "niri-notify" "niri-super" "niri-memboost" "niri-shot")
 for app in "${RUST_APPS[@]}"; do
     if [ -d "$REPO_DIR/src/$app" ]; then
         echo "   -> Building $app..."
