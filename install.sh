@@ -29,38 +29,35 @@ echo "==> 1. Installing Core Compositor, Bar, Launcher & Terminals..."
 sudo pacman -S --needed --noconfirm \
     rustup pkgconf base-devel gtk4 gtk4-layer-shell gammastep xsettingsd \
     niri xwayland-satellite xorg-xhost \
-    waybar rofi rofimoji foot mako swaybg wl-clipboard xclip wtype
+    waybar rofi foot mako swaybg wl-clipboard
 
-echo "==> 2. Installing File Manager, Media, Screenshot & Recording Tools..."
+echo "==> 2. Installing File Manager, Screenshot & Audio/System Essentials..."
 sudo pacman -S --needed --noconfirm \
-    xfdesktop pcmanfm-qt thunar gvfs-mtp tumbler ffmpegthumbnailer xarchiver \
-    viewnior mpv grim slurp
-
-echo "==> 3. Installing Audio, Brightness, Bluetooth & System Utilities..."
-sudo pacman -S --needed --noconfirm \
+    thunar gvfs-mtp tumbler grim slurp \
     pipewire pipewire-pulse pipewire-alsa wireplumber pamixer pavucontrol brightnessctl \
     blueman networkmanager polkit-gnome gnome-keyring libnotify \
-    fastfetch btop fzf bat entr python-pipx python-pillow python-gobject
+    python-pillow python-gobject
 
-echo "==> 4. Installing GTK, Qt & Icon Theme Engines..."
+echo "==> 3. Installing GTK, Qt & Core Fonts..."
 sudo pacman -S --needed --noconfirm \
-    gnome-themes-extra nwg-look \
-    qt5ct qt6ct kvantum
+    gnome-themes-extra nwg-look qt6ct kvantum \
+    ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji
 
-echo "==> 5. Installing Fonts (JetBrainsMono, GoogleSansCode, DejaVu, Noto)..."
-sudo pacman -S --needed --noconfirm \
-    ttf-jetbrains-mono-nerd ttf-googlesanscode-nerd \
-    ttf-dejavu noto-fonts noto-fonts-emoji
-
-# Optional AUR packages
-if command -v paru >/dev/null 2>&1; then
-    echo "==> 6. Installing AUR packages via paru..."
-    paru -S --needed --noconfirm matugen-bin gpu-screen-recorder waypaper swappy-git satty kvantum-theme-catppuccin-git
+read -rp "Install optional extra tools/AUR extras (mpv, viewnior, btop, fastfetch, satty, gpu-screen-recorder)? [y/N]: " opt_choice
+if [[ "$opt_choice" =~ ^[Yy]$ ]]; then
+    sudo pacman -S --needed --noconfirm \
+        xfdesktop pcmanfm-qt ffmpegthumbnailer xarchiver rofimoji xclip wtype \
+        viewnior mpv fastfetch btop fzf bat entr python-pipx qt5ct \
+        ttf-googlesanscode-nerd ttf-dejavu
+    if command -v paru >/dev/null 2>&1; then
+        paru -S --needed --noconfirm matugen-bin gpu-screen-recorder waypaper swappy-git satty kvantum-theme-catppuccin-git
+    elif command -v yay >/dev/null 2>&1; then
+        yay -S --needed --noconfirm matugen-bin gpu-screen-recorder waypaper swappy-git satty kvantum-theme-catppuccin-git
+    fi
+elif command -v paru >/dev/null 2>&1; then
+    paru -S --needed --noconfirm matugen-bin
 elif command -v yay >/dev/null 2>&1; then
-    echo "==> 6. Installing AUR packages via yay..."
-    yay -S --needed --noconfirm matugen-bin gpu-screen-recorder waypaper swappy-git satty kvantum-theme-catppuccin-git
-else
-    echo "⚠️  Note: Install 'matugen-bin', 'gpu-screen-recorder', 'waypaper', 'swappy-git', and 'satty' from AUR."
+    yay -S --needed --noconfirm matugen-bin
 fi
 
 echo "==> 7. Backing up existing configs safely to ~/.config-backup..."
@@ -128,15 +125,18 @@ if command -v rustup >/dev/null 2>&1; then
     rustup default stable 2>/dev/null || true
 fi
 
+BUILD_DIR="/tmp/niri-cargo-target"
+mkdir -p "$BUILD_DIR" "$HOME/.local/bin"
 RUST_APPS=("control-center" "layout-tuner" "niri-titlebar" "theme-studio" "start-menu" "niri-bar" "niri-notify" "niri-super" "niri-memboost" "niri-shot")
 for app in "${RUST_APPS[@]}"; do
     if [ -d "$REPO_DIR/src/$app" ]; then
         echo "   -> Building $app..."
-        cargo build --release --manifest-path "$REPO_DIR/src/$app/Cargo.toml"
-        cp -f "$REPO_DIR/src/$app/target/release/$app" "$HOME/.local/bin/$app"
+        CARGO_TARGET_DIR="$BUILD_DIR" cargo build --release --manifest-path "$REPO_DIR/src/$app/Cargo.toml"
+        cp -f "$BUILD_DIR/release/$app" "$HOME/.local/bin/$app"
         chmod +x "$HOME/.local/bin/$app"
     fi
 done
+rm -rf "$BUILD_DIR" "$REPO_DIR"/src/*/target
 
 # Replace literal '$HOME' or '/home/confusd' placeholders in text files only (skipping ELF binaries)
 find ~/.config ~/.local/bin -type f -exec grep -Iq . {} \; \
