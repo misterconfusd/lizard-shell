@@ -21,6 +21,28 @@ use std::{
 };
 
 const STATIC_CSS: &str = "
+/* Smooth GTK4 transitions across widgets */
+button, .sm-place-chip, .sm-pin-btn, .sm-dock-btn, .sm-ctx-btn, .sm-clear-btn {
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+row, list row, .sm-row {
+    transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+entry, .sm-search-pill {
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+revealer > * {
+    transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 window.nb-win, window.nb-win.background {
     background: transparent;
     background-color: transparent;
@@ -43,9 +65,8 @@ button.nb-icon-btn:focus,
 button.nb-icon-btn:focus-visible,
 button.nb-icon-btn:active,
 button.nb-icon-btn:checked {
-    min-width: 22px; max-width: 22px;
-    min-height: 22px; max-height: 22px;
-    border-radius: 6px;
+    min-width: 22px;
+    min-height: 22px;
     padding: 0; margin: 3px 2px;
     border: none; outline: none;
     box-shadow: none; background-image: none;
@@ -71,11 +92,10 @@ button.nb-task-btn,
 button.nb-task-btn:focus,
 button.nb-task-btn:focus-visible,
 button.nb-task-btn:active {
-    min-width: 22px; max-width: 22px;
-    min-height: 22px; max-height: 22px;
-    border-radius: 6px;
+    min-width: 22px;
+    min-height: 20px; max-height: 22px;
     border: 1px solid transparent;
-    padding: 0; margin: 3px 2px;
+    padding: 0; margin: 0 2px;
     border: none; outline: none;
     box-shadow: none; background-image: none;
     background: transparent;
@@ -160,6 +180,12 @@ struct BarCfg {
     pill_r: i32,
     margin_v: i32,
     margin_h: i32,
+    font_family: String,
+    bar_font_pt: i32,
+    clock_pt: i32,
+    task_icon_sz: i32,
+    sys_icon_sz: i32,
+    viz_w: i32,
     base: String,
     surface: String,
     surface_hi: String,
@@ -188,6 +214,12 @@ fn read_bar_cfg() -> BarCfg {
         pill_r: 14,
         margin_v: 5,
         margin_h: 5,
+        font_family: "JetBrains Mono".into(),
+        bar_font_pt: 9,
+        clock_pt: 9,
+        task_icon_sz: 16,
+        sys_icon_sz: 15,
+        viz_w: 46,
         base: "#1e1e2e".into(),
         surface: "#313244".into(),
         surface_hi: "#45475a".into(),
@@ -209,6 +241,7 @@ fn read_bar_cfg() -> BarCfg {
                 "show_vol" => cfg.show_vol = v.trim() == "true",
                 "show_sys" => cfg.show_sys = v.trim() == "true",
                 "show_tray" => cfg.show_tray = v.trim() == "true",
+                "font_family" => if !v.trim().is_empty() { cfg.font_family = v.trim().to_string(); },
                 _ => {}
             }
             if let Ok(n) = v.trim().parse::<i32>() {
@@ -221,6 +254,11 @@ fn read_bar_cfg() -> BarCfg {
                         "bar_pill_r" => cfg.pill_r = n,
                         "bar_margin_v" => cfg.margin_v = n,
                         "bar_margin_h" => cfg.margin_h = n,
+                        "bar_font_pt" => cfg.bar_font_pt = n,
+                        "clock_pt" => cfg.clock_pt = n,
+                        "task_icon_sz" => cfg.task_icon_sz = n,
+                        "sys_icon_sz" => cfg.sys_icon_sz = n,
+                        "viz_w" => cfg.viz_w = n,
                         _ => {}
                     }
                 }
@@ -262,11 +300,16 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             min-height: {bar_h}px;
             padding: 0 {bar_pad}px;
         }}
-        .nb-pill, .nb-group-pill {{
+        .nb-pill, .nb-group-pill, box.nb-pill, box.nb-group-pill {{
             background-color: {surface};
             color: {text};
-            border-radius: 9px;
+            border-radius: {pill_r}px;
+            min-height: 28px; max-height: 28px;
+            padding: 0 8px;
+            overflow: hidden;
         }}
+        button.nb-task-btn {{ min-width: {btn_box}px; min-height: 20px; max-height: 22px; border-radius: {pill_r}px; }}
+        button.nb-icon-btn, button.nb-task-btn {{ border-radius: {pill_r}px; }}
         button.nb-icon-btn, button.nb-task-btn {{ color: {text}; }}
         button.nb-icon-btn:hover, button.nb-task-btn:hover {{ background-color: {surface_hi}; }}
         .nb-task-dot.active, .dock-app-dot.active {{ background-color: {blue}; }}
@@ -275,7 +318,10 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         button.nb-ws-dot:hover {{ background-color: {text}; }}
         button.nb-ws-dot.active {{ background-color: {blue}; }}
         button.nb-ws-dot.urgent {{ background-color: {red}; }}
-        .nb-clock, .nb-stat, .nb-win-title {{ color: {text}; }}
+        window.nb-window, window.nb-window * {{ font-family: '{font_family}', 'JetBrainsMono Nerd Font', monospace; }}
+        .nb-stat, .nb-win-title, label.nb-stat, label.nb-win-title {{ color: {text}; font-size: {bar_font_pt}pt; font-weight: 700; }}
+        .nb-clock, label.nb-clock {{ color: {text}; font-size: {clock_pt}pt; font-weight: 800; }}
+        button.nb-icon-btn image, button.nb-task-btn image {{ -gtk-icon-size: {task_icon_sz}px; }}
         .nb-viz-dots {{ color: {blue}; }}
         .dock-stadium {{
             background-color: {base};
@@ -297,6 +343,13 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             background-color: {surface_hi};
         }}
 
+                popover.tray-pop {{ background: transparent; border: none; box-shadow: none; }}
+        popover.tray-pop > contents {{ background-color: {base}; color: {text}; border: 2px solid {blue}; border-radius: 12px; padding: 6px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.58); }}
+        popover.tray-pop separator {{ background-color: {border}; min-height: 1px; margin: 3px 4px; }}
+        .tray-menu-box {{ padding: 2px; min-width: 165px; }}
+        button.tray-menu-btn {{ background: transparent; background-image: none; border: none; border-radius: 6px; padding: 4px 9px; min-height: 22px; font-size: 8.5pt; font-weight: 600; color: {text}; box-shadow: none; }}
+        button.tray-menu-btn:hover {{ background-color: {surface_hi}; color: {blue}; }}
+        .tray-sub-box {{ border-left: 1.5px solid {border}; padding-left: 4px; margin: 2px 0; }}
         .island-pill {{ background-color: {base}; color: {text}; border: 2px solid {blue}; }}
         .island-title {{ color: {text}; }}
         .island-sep {{ background-color: {border}; }}
@@ -312,9 +365,15 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         blue = c.blue,
         red = c.red,
         bar_r = c.bar_r,
+        pill_r = c.pill_r,
         bar_bw = c.bar_bw,
         bar_h = c.bar_h,
         bar_pad = c.bar_pad,
+        font_family = c.font_family,
+        bar_font_pt = c.bar_font_pt,
+        clock_pt = c.clock_pt,
+        task_icon_sz = c.task_icon_sz,
+        btn_box = c.task_icon_sz + 8,
     );
     provider.load_from_data(&css);
 }
@@ -441,7 +500,7 @@ fn read_volume() -> (u32, bool) {
 struct WsInfo { idx: u8, active: bool, urgent: bool }
 
 #[derive(Clone, PartialEq)]
-struct WinInfo { id: u64, title: String, app_id: String, focused: bool }
+struct WinInfo { id: u64, title: String, app_id: String, focused: bool, fullscreen: bool, win_w: f64, win_h: f64 }
 
 fn niri_socket_req(req: &str) -> Option<serde_json::Value> {
     use std::io::{BufRead, BufReader, Write};
@@ -481,7 +540,12 @@ fn query_niri_state() -> (Vec<WsInfo>, Vec<WinInfo>) {
                 let title = item.get("title").and_then(|v| v.as_str()).unwrap_or("").to_string();
                 let app_id = item.get("app_id").and_then(|v| v.as_str()).unwrap_or("").to_string();
                 let focused = item.get("is_focused").and_then(|v| v.as_bool()).unwrap_or(false);
-                if id > 0 && app_id != "waypaper" { windows.push(WinInfo { id, title, app_id, focused }); }
+                let fullscreen = item.get("is_fullscreen").and_then(|v| v.as_bool()).unwrap_or(false)
+                    || item.get("is_windowed_fullscreen").and_then(|v| v.as_bool()).unwrap_or(false);
+                let wsz = item.get("layout").and_then(|l| l.get("window_size")).and_then(|s| s.as_array());
+                let win_w = wsz.and_then(|a| a.first()).and_then(|v| v.as_f64()).unwrap_or(0.0);
+                let win_h = wsz.and_then(|a| a.get(1)).and_then(|v| v.as_f64()).unwrap_or(0.0);
+                if id > 0 && app_id != "waypaper" { windows.push(WinInfo { id, title, app_id, focused, fullscreen, win_w, win_h }); }
             }
         }
     }
@@ -517,13 +581,64 @@ fn clean_app_name(app_id: &str, title: &str) -> String {
     }
 }
 
+fn resolve_block_label(dev_name: &str, clean_model: &str) -> String {
+    if let Ok(entries) = fs::read_dir("/dev/disk/by-label") {
+        for e in entries.flatten() {
+            if let Ok(target) = fs::read_link(e.path()) {
+                let t_str = target.to_string_lossy();
+                if t_str.ends_with(dev_name) || t_str.contains(&format!("/{}", dev_name)) {
+                    let lbl = e.file_name().to_string_lossy().replace("\\x20", " ");
+                    let trimmed = lbl.trim();
+                    if !trimmed.is_empty() { return trimmed.to_string(); }
+                }
+            }
+        }
+    }
+    if clean_model.to_lowercase().contains("reader") {
+        return "SD Card".to_string();
+    }
+    if clean_model.is_empty() { "USB Drive".to_string() } else { clean_model.to_string() }
+}
+
+fn scan_external_devices() -> Option<(String, String, bool)> {
+    let mut devs: Vec<String> = Vec::new();
+    let mut has_usb_drive = false;
+    if let Ok(entries) = fs::read_dir("/sys/block") {
+        for e in entries.flatten() {
+            let name = e.file_name().to_string_lossy().to_string();
+            if name.starts_with("loop") || name.starts_with("zram") || name.starts_with("nvme") || name.starts_with("sr") { continue; }
+            let rem = fs::read_to_string(e.path().join("removable")).unwrap_or_default();
+            if rem.trim() != "1" { continue; }
+            let sz: u64 = fs::read_to_string(e.path().join("size")).unwrap_or_default().trim().parse().unwrap_or(0);
+            if sz == 0 { continue; }
+            let raw_model = fs::read_to_string(e.path().join("device/model")).unwrap_or_default();
+            let clean_model: String = raw_model.split_whitespace().collect::<Vec<_>>().join(" ");
+            has_usb_drive = true;
+            devs.push(resolve_block_label(&name, &clean_model));
+        }
+    }
+    if let Ok(out) = Command::new("bluetoothctl").args(["devices", "Connected"]).stderr(Stdio::null()).output() {
+        for line in String::from_utf8_lossy(&out.stdout).lines() {
+            let parts: Vec<&str> = line.splitn(3, ' ').collect();
+            if parts.len() == 3 && parts[0] == "Device" {
+                let bname: String = parts[2].split_whitespace().collect::<Vec<_>>().join(" ");
+                if !bname.is_empty() { devs.push(bname); }
+            }
+        }
+    }
+    if devs.is_empty() { return None; }
+    let label = if devs.len() == 1 { devs[0].clone() } else { format!("{} Devices", devs.len()) };
+    let tip = format!("Connected: {}", devs.join(", "));
+    Some((label, tip, has_usb_drive))
+}
+
 fn active_music_title() -> Option<String> {
     let pw_running = Command::new("pactl")
-        .args(["list", "sink-inputs", "short"])
+        .args(["list", "sink-inputs"])
         .stderr(Stdio::null())
         .output()
         .ok()
-        .map(|o| String::from_utf8_lossy(&o.stdout).contains("RUNNING"))
+        .map(|o| String::from_utf8_lossy(&o.stdout).contains("Corked: no"))
         .unwrap_or(false);
 
     let mpris_status = Command::new("playerctl")
@@ -715,7 +830,7 @@ fn main() {
         win.add_css_class("nb-win");
 
         win.init_layer_shell();
-        win.set_layer(Layer::Overlay);
+        win.set_layer(Layer::Top);
         win.set_namespace("niri-bar");
         win.set_keyboard_mode(KeyboardMode::None);
 
@@ -766,7 +881,10 @@ fn main() {
         };
 
         let btn_launcher = make_bar_icon_btn(&["view-app-grid-symbolic", "applications-other-symbolic"], "Applications (Super)", 15);
-        btn_launcher.connect_clicked(|_btn| spawn_bg("start-menu", &[]));
+        btn_launcher.set_focus_on_click(false);
+        btn_launcher.connect_clicked(|_| {
+            spawn_bg("bash", &["-c", "if pgrep -x start-menu >/dev/null; then pkill -x start-menu; else start-menu & fi"]);
+        });
         nav_pill.append(&btn_launcher);
 
         let ws_box = GtkBox::new(Orientation::Horizontal, 0);
@@ -802,7 +920,7 @@ fn main() {
             (p, img, l)
         };
 
-        let (net_pill, _net_ico, net_lbl) = make_stat_pill(&["network-transmit-receive-symbolic"], false, "↑ 0B  ↓ 0B");
+        let (net_pill, net_ico, net_lbl) = make_stat_pill(&["network-transmit-receive-symbolic"], false, "↑ 0B  ↓ 0B");
         let (vol_pill, vol_ico, vol_lbl) = make_stat_pill(&["audio-volume-high-symbolic"], true, "50%");
         let cpu_pill = GtkBox::new(Orientation::Horizontal, 6);
         cpu_pill.add_css_class("nb-pill");
@@ -885,8 +1003,31 @@ fn main() {
         clock_cc.append(&clock_lbl);
 
         let btn_cc = make_bar_icon_btn(&["preferences-system-notifications-symbolic", "bell-symbolic", "user-available-symbolic"], "Control Center", 15);
-        btn_cc.connect_clicked(|_btn| spawn_bg("control-center", &[]));
+        btn_cc.set_focus_on_click(false);
+        btn_cc.connect_clicked(|_| spawn_bg("control-center", &[]));
         clock_cc.append(&btn_cc);
+        let dev_pill = GtkBox::new(Orientation::Horizontal, 5);
+        dev_pill.add_css_class("nb-pill");
+        dev_pill.set_valign(Align::Center);
+        dev_pill.set_visible(false);
+        let dev_ico = GtkImage::from_icon_name("drive-removable-media-usb-symbolic");
+        dev_ico.set_pixel_size(14);
+        let dev_lbl = Label::new(None);
+        dev_lbl.add_css_class("nb-stat");
+        dev_lbl.set_max_width_chars(14);
+        dev_lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+        dev_pill.append(&dev_ico);
+        dev_pill.append(&dev_lbl);
+        let dev_is_usb = Rc::new(Cell::new(false));
+        let dev_usb_c = dev_is_usb.clone();
+        let dev_click = GestureClick::new();
+        dev_click.connect_pressed(move |_, _, _, _| {
+            if dev_usb_c.get() { spawn_bg("thunar", &[]); }
+            else { spawn_bg("control-center", &[]); }
+        });
+        dev_pill.add_controller(dev_click);
+        right_box.append(&dev_pill);
+
         let tray_pill = tray::build_tray_pill();
         right_box.append(&tray_pill);
         right_box.append(&clock_cc);
@@ -928,7 +1069,10 @@ fn main() {
         };
 
         let dock_launch = make_dock_circle(&["view-app-grid-symbolic", "applications-other-symbolic"], "Applications (Super)", 19);
-        dock_launch.connect_clicked(|_btn| spawn_bg("start-menu", &[]));
+        dock_launch.set_focus_on_click(false);
+        dock_launch.connect_clicked(|_| {
+            spawn_bg("bash", &["-c", "if pgrep -x start-menu >/dev/null; then pkill -x start-menu; else start-menu & fi"]);
+        });
         dock_pill.append(&dock_launch);
 
         let dock_ws = GtkBox::new(Orientation::Horizontal, 0);
@@ -954,7 +1098,12 @@ fn main() {
         dock_sep2.set_valign(Align::Center);
 dock_pill.append(&dock_sep2);
 let dock_cc = make_dock_circle(&["preferences-system-notifications-symbolic", "bell-symbolic", "user-available-symbolic"], "Control Center", 19);
-dock_cc.connect_clicked(|_btn| spawn_bg("control-center", &[]));
+        {
+            let gc = gtk4::GestureClick::new();
+            gc.set_propagation_phase(gtk4::PropagationPhase::Capture);
+            gc.connect_released(|_, _, _, _| spawn_bg("control-center", &[]));
+            dock_cc.add_controller(gc);
+        }
 dock_pill.append(&dock_cc);
 dock_rev.set_child(Some(&dock_pill));
 dock_root.append(&dock_rev);
@@ -1034,7 +1183,7 @@ win.set_child(Some(&bar_box));
             .build();
         isl_win.add_css_class("nb-win");
         isl_win.init_layer_shell();
-        isl_win.set_layer(Layer::Overlay);
+        isl_win.set_layer(Layer::Top);
         isl_win.set_namespace("niri-window-island");
         isl_win.set_keyboard_mode(KeyboardMode::None);
         isl_win.set_anchor(Edge::Top, true);
@@ -1171,6 +1320,10 @@ let center_title_c = center_title.clone();
         let isl_icon_c = isl_icon_holder.clone();
 let sync_niri = move || {
 let (ws_list, win_list) = query_niri_state();
+ win_list.iter().any(|w| w.focused && (w.fullscreen || (w.win_w >= 1919.0 && w.win_h >= 1079.0)));
+let fs_hidden = win_list.iter().any(|w| w.focused && (w.fullscreen || (w.win_w >= 1919.0 && w.win_h >= 1079.0)));
+win.set_visible(!fs_hidden);
+isl_win.set_visible(!fs_hidden);
 let pins = load_pinned_apps();
 if *prev_ws.borrow() != ws_list {
 *prev_ws.borrow_mut() = ws_list.clone();
@@ -1218,7 +1371,7 @@ if w.focused { b.add_css_class("active"); }
                     let center = GtkBox::new(Orientation::Horizontal, 0);
                     center.set_hexpand(true); center.set_vexpand(true);
                     center.set_halign(Align::Center); center.set_valign(Align::Center);
-                    let ico = make_app_icon(&w.app_id, 16);
+                    let ico = make_app_icon(&w.app_id, read_bar_cfg().task_icon_sz);
                     center.append(&ico);
                     b.set_child(Some(&center));
 let id_str = w.id.to_string();
@@ -1371,11 +1524,22 @@ let _col_changed = prev_cfg.borrow().text != cfg.text;
 *prev_cfg.borrow_mut() = cfg.clone();
 apply_theme_css(&dyn_prov, &cfg);
                 *viz_color.borrow_mut() = cfg.blue.clone();
-                if let Some(p) = make_svg_icon(CPU_SVG, &cfg.text, 15).paintable() { cpu_ico.set_paintable(Some(&p)); }
-                if let Some(p) = make_svg_icon(RAM_SVG, &cfg.text, 15).paintable() { mem_ico.set_paintable(Some(&p)); }
+                if let Some(p) = make_svg_icon(CPU_SVG, &cfg.text, cfg.sys_icon_sz).paintable() { cpu_ico.set_paintable(Some(&p)); }
+                if let Some(p) = make_svg_icon(RAM_SVG, &cfg.text, cfg.sys_icon_sz).paintable() { mem_ico.set_paintable(Some(&p)); }
+                net_ico.set_pixel_size(cfg.sys_icon_sz);
+                vol_ico.set_pixel_size(cfg.sys_icon_sz);
+                dev_ico.set_pixel_size(cfg.sys_icon_sz);
+                viz_area.set_content_width(cfg.viz_w);
+                if let Some(img) = btn_cc.child().and_downcast::<GtkImage>() { img.set_pixel_size(cfg.sys_icon_sz); }
 if mode_changed {
 apply_mode(&cfg);
 }
+net_pill.set_visible(cfg.show_net);
+vol_pill.set_visible(cfg.show_vol);
+cpu_pill.set_visible(cfg.show_sys);
+mem_pill.set_visible(cfg.show_sys);
+tray_pill.set_visible(cfg.show_tray);
+if !cfg.show_center_app { center_pill.set_visible(false); }
 }
 if cfg.mode != 2 {
 let (idle1, tot1) = prev_cpu.get();
@@ -1416,6 +1580,15 @@ vol_lbl.set_text(&format!("{}%", vol));
                 audio_active_flag.store(playing, std::sync::atomic::Ordering::Relaxed);
                 music_pill.set_visible(playing && cfg.show_visualizer);
 
+                if let Some((d_lbl, d_tip, is_usb)) = scan_external_devices() {
+                    dev_is_usb.set(is_usb);
+                    dev_ico.set_icon_name(Some(if is_usb { "drive-removable-media-usb-symbolic" } else { "bluetooth-active-symbolic" }));
+                    dev_lbl.set_text(&d_lbl);
+                    dev_pill.set_tooltip_text(Some(&d_tip));
+                    dev_pill.set_visible(true);
+                } else {
+                    dev_pill.set_visible(false);
+                }
                 clock_lbl.set_text(&format_clock());
 }
 glib::ControlFlow::Continue
