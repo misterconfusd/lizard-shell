@@ -105,12 +105,12 @@ if [ -f "$REPO_DIR/qt6ct-qss/graphite-mocha.qss" ]; then
     sudo cp "$REPO_DIR/qt6ct-qss/graphite-mocha.qss" /usr/share/qt6ct/qss/
 fi
 
-echo "==> 9. Building Native Rust Utilities (control-center, layout-tuner, niri-titlebar, theme-studio)..."
+echo "==> 9. Building Native Rust Utilities..."
 if command -v rustup >/dev/null 2>&1; then
     rustup default stable 2>/dev/null || true
 fi
 
-RUST_APPS=("control-center" "layout-tuner" "niri-titlebar" "theme-studio" "start-menu" "niri-bar")
+RUST_APPS=("control-center" "layout-tuner" "niri-titlebar" "theme-studio" "start-menu" "niri-bar" "niri-notify" "niri-super")
 for app in "${RUST_APPS[@]}"; do
     if [ -d "$REPO_DIR/src/$app" ]; then
         echo "   -> Building $app..."
@@ -120,16 +120,19 @@ for app in "${RUST_APPS[@]}"; do
     fi
 done
 
-# Replace literal '$HOME' or '/home/confusd' placeholders with current user's $HOME
-find ~/.config ~/.local/bin -type f -exec sed -i "s|\$HOME|$HOME|g; s|/home/confusd|$HOME|g" {} + 2>/dev/null || true
+# Replace literal '$HOME' or '/home/confusd' placeholders in text files only (skipping ELF binaries)
+find ~/.config ~/.local/bin -type f -exec grep -Iq . {} \; \
+    -exec sed -i "s|\$HOME|$HOME|g; s|/home/confusd|$HOME|g" {} + 2>/dev/null || true
 
 echo "==> 10. Adapting configs for $INIT_SYS..."
 if [ "$INIT_SYS" = "systemd" ]; then
     sed -i '/spawn-at-startup "pipewire"/d; /spawn-at-startup "wireplumber"/d; /spawn-at-startup "pipewire-pulse"/d' ~/.config/niri/config.kdl 2>/dev/null || true
     systemctl --user enable --now pipewire pipewire-pulse wireplumber 2>/dev/null || true
-    find ~/.config ~/.local/bin -type f -exec sed -i 's/loginctl reboot/systemctl reboot/g; s/loginctl poweroff/systemctl poweroff/g' {} + 2>/dev/null || true
+    find ~/.config ~/.local/bin -type f -exec grep -Iq . {} \; \
+        -exec sed -i 's/loginctl reboot/systemctl reboot/g; s/loginctl poweroff/systemctl poweroff/g' {} + 2>/dev/null || true
 else
-    find ~/.config ~/.local/bin -type f -exec sed -i 's/systemctl reboot/loginctl reboot/g; s/systemctl poweroff/loginctl poweroff/g' {} + 2>/dev/null || true
+    find ~/.config ~/.local/bin -type f -exec grep -Iq . {} \; \
+        -exec sed -i 's/systemctl reboot/loginctl reboot/g; s/systemctl poweroff/loginctl poweroff/g' {} + 2>/dev/null || true
 fi
 
 echo "==> 11. Initializing Dynamic Matugen Theme & Root Symlinks..."
@@ -149,20 +152,21 @@ ln -s $HOME/.config/fontconfig /root/.config/fontconfig
 ln -s $HOME/.config/xfce4 /root/.config/xfce4
 "
 
-echo "==> 12. Rebuilding Font Cache..."
-fc-cache -fv
-
-echo "✅ Done! Configured for $INIT_SYS. Log out and select Niri to apply everything."
-
-# Register niri-notify D-Bus auto-activation (0 MB idle RAM) & makoctl compatibility shim
+echo "==> 12. Registering D-Bus Notification Service & Compatibility Shim..."
 mkdir -p "$HOME/.local/share/dbus-1/services" "$HOME/.local/bin"
 cat << DBUS_EOF > "$HOME/.local/share/dbus-1/services/org.freedesktop.Notifications.service"
 [D-BUS Service]
 Name=org.freedesktop.Notifications
 Exec=$HOME/.local/bin/niri-notify
 DBUS_EOF
+
 cat << SHIM_EOF > "$HOME/.local/bin/makoctl"
 #!/usr/bin/env bash
 exec "\$HOME/.local/bin/niri-notify" "\$@"
 SHIM_EOF
 chmod +x "$HOME/.local/bin/makoctl"
+
+echo "==> 13. Rebuilding Font Cache..."
+fc-cache -fv
+
+echo "✅ Done! Configured for $INIT_SYS. Log out and select Niri to apply everything."

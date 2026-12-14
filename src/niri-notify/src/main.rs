@@ -2,8 +2,9 @@ use gtk4::gdk::Display;
 use gtk4::gio::{self, ApplicationFlags, BusType};
 use gtk4::prelude::*;
 use gtk4::{
-    Align, Application, Box as GtkBox, Button, CssProvider, EventControllerMotion, GestureClick,
-    Image as GtkImage, Label, Orientation, Revealer, RevealerTransitionType, Window,
+    Align, Application, Box as GtkBox, Button, CssProvider, EventControllerMotion,
+    GestureClick, GestureDrag, Image as GtkImage, Label, Orientation, Revealer,
+    RevealerTransitionType, Window,
 };
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 use std::{
@@ -56,74 +57,55 @@ const INTROSPECTION_XML: &str = r#"
 "#;
 
 const STATIC_CSS: &str = "
-window.di-win, window.di-win.background {
-    background: transparent;
-    background-color: transparent;
-    background-image: none;
-    border: none;
-    box-shadow: none;
+/* Smooth GTK4 transitions across widgets */
+button, .sm-place-chip, .sm-pin-btn, .sm-dock-btn, .sm-ctx-btn, .sm-clear-btn {
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+row, list row, .sm-row {
+    transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+entry, .sm-search-pill {
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+revealer > * {
+    transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* { font-family: 'JetBrainsMono Nerd Font', 'DejaVu Sans Mono'; }
+window.di-win, window.di-win.background { background: transparent; border: none; box-shadow: none; }
 .di-island {
-    border-radius: 999px;
-    padding: 8px 12px 8px 14px;
-    margin: 6px 14px 12px 14px;
-    min-width: 270px;
-    transition: all 240ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-.di-island.expanded {
-    border-radius: 22px;
-    padding: 12px 16px;
-    min-width: 340px;
-}
-.di-app-badge {
-    font-size: 7.6pt;
-    font-weight: bold;
-    opacity: 0.65;
-}
-.di-summary {
-    font-size: 9.6pt;
-    font-weight: bold;
-}
-.di-body {
-    font-size: 8.8pt;
-    opacity: 0.85;
-    margin-top: 8px;
-}
-.di-count-pill {
-    font-size: 7.8pt;
-    font-weight: bold;
-    padding: 2px 7px;
-    border-radius: 999px;
-}
-button.di-close-btn,
-button.di-close-btn:focus,
-button.di-close-btn:active {
-    min-width: 26px; max-width: 26px;
-    min-height: 26px; max-height: 26px;
-    border-radius: 999px;
-    padding: 0; margin: 0;
-    border: none; outline: none;
-    box-shadow: none; background-image: none;
-}
-button.di-close-btn image { -gtk-icon-style: symbolic; }
-button.di-act-btn {
-    border-radius: 999px;
-    padding: 4px 11px;
-    margin-top: 8px;
+    border-radius: 24px;
+    padding: 9px 14px;
+    margin-left: 6px;
     margin-right: 6px;
-    font-size: 8.2pt;
-    font-weight: bold;
-    border: none; outline: none;
-    box-shadow: none; background-image: none;
+    margin-bottom: 6px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
 }
-.di-progress-track {
-    min-height: 2px;
-    border-radius: 999px;
-    margin-top: 5px;
-    opacity: 0.55;
+.di-island.expanded { border-radius: 20px; padding: 9px 14px; }
+.di-app-badge { font-size: 9; font-weight: 700; opacity: 0.70; }
+.di-summary { font-size: 9; font-weight: 700; }
+.di-body { font-size: 9; opacity: 0.88; margin-top: 8px; }
+.di-count-pill { font-size: 9; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+button.di-circle-btn, button.di-circle-btn:focus, button.di-circle-btn:active {
+    min-width: 26px; max-width: 26px; min-height: 26px; max-height: 26px;
+    border-radius: 999px; padding: 0; margin: 0;
+    border: none; outline: none; box-shadow: none; background-image: none;
+}
+button.di-circle-btn image { -gtk-icon-style: symbolic; }
+button.di-close-danger:hover { background-color: #f38ba8; color: #11111b; }
+button.di-act-btn {
+    border-radius: 999px; padding: 4px 11px; margin-top: 8px; margin-right: 6px;
+    font-size: 9; font-weight: 700; border: none; outline: none; box-shadow: none;
 }
 ";
-
 #[derive(Clone, Debug)]
 struct NotifItem {
     id: u32,
@@ -142,31 +124,55 @@ enum DaemonCmd {
 }
 
 fn cache_dir() -> String {
-    let home = std::env::var("HOME").unwrap_or_default();
-    let dir = format!("{}/.cache", home);
+    let dir = format!("{}/.cache", std::env::var("HOME").unwrap_or_default());
     let _ = fs::create_dir_all(&dir);
     dir
 }
 
-fn history_file() -> String {
-    format!("{}/niri-notify-history.txt", cache_dir())
-}
+fn history_file() -> String { format!("{}/niri-notify-history.txt", cache_dir()) }
+fn dnd_file() -> String { format!("{}/niri-notify-dnd", cache_dir()) }
+fn is_dnd() -> bool { Path::new(&dnd_file()).exists() }
 
-fn dnd_file() -> String {
-    format!("{}/niri-notify-dnd", cache_dir())
-}
-
-fn is_dnd() -> bool {
-    Path::new(&dnd_file()).exists()
+fn animate_island_slide(island: &GtkBox, show: bool, gen_cell: &Rc<Cell<u64>>, on_done: Option<Rc<dyn Fn()>>) {
+    let gen = gen_cell.get().wrapping_add(1);
+    gen_cell.set(gen);
+    let is_bottom = island.valign() == Align::End;
+    let start_m = if is_bottom {
+        if show { -68 } else { island.margin_bottom() }
+    } else if show { -68 } else { island.margin_top() };
+    let target_m = if show { 6 } else { -68 };
+    let start_op = if show { 0.0 } else { island.opacity() };
+    let target_op = if show { 1.0 } else { 0.0 };
+    if show {
+        island.set_margin_top(start_m);
+        island.set_opacity(0.0);
+    }
+    let t0 = Instant::now();
+    let dur_ms = if show { 230.0 } else { 200.0 };
+    let isl = island.clone();
+    let gc = gen_cell.clone();
+    glib::timeout_add_local(Duration::from_millis(8), move || {
+        if gc.get() != gen { return glib::ControlFlow::Break; }
+        let p = (t0.elapsed().as_secs_f64() * 1000.0 / dur_ms).clamp(0.0, 1.0);
+        let ease = if show { 1.0 - (1.0 - p).powi(3) } else { p * p };
+        let cur_m = (start_m as f64 + (target_m - start_m) as f64 * ease).round() as i32;
+        let cur_op = start_op + (target_op - start_op) * ease;
+        if is_bottom { isl.set_margin_top(0); isl.set_margin_bottom(8); } else { isl.set_margin_top(cur_m); }
+        isl.set_opacity(cur_op);
+        if p >= 1.0 {
+            if is_bottom { isl.set_margin_top(0); isl.set_margin_bottom(8); } else { isl.set_margin_top(target_m); }
+            isl.set_opacity(target_op);
+            if let Some(ref cb) = on_done { cb(); }
+            glib::ControlFlow::Break
+        } else {
+            glib::ControlFlow::Continue
+        }
+    });
 }
 
 fn append_history(item: &NotifItem) {
     let path = history_file();
-    let mut lines: Vec<String> = fs::read_to_string(&path)
-        .unwrap_or_default()
-        .lines()
-        .map(|l| l.to_string())
-        .collect();
+    let mut lines: Vec<String> = fs::read_to_string(&path).unwrap_or_default().lines().map(|l| l.to_string()).collect();
     let clean_body = item.body.replace('\n', " ");
     let entry = if clean_body.is_empty() {
         format!("Notification {}: {}", item.id, item.summary)
@@ -180,15 +186,8 @@ fn append_history(item: &NotifItem) {
 
 fn read_theme() -> (String, String, String, String, u32, u64) {
     let home = std::env::var("HOME").unwrap_or_default();
-    let (mut bg, mut surf, mut fg, mut acc) = (
-        "#1e1e2e".into(),
-        "#313244".into(),
-        "#cdd6f4".into(),
-        "#cba6f7".into(),
-    );
-    let mut pos = 0u32;
-    let mut timeout = 3200u64;
-
+    let (mut bg, mut surf, mut fg, mut acc) = ("#11111b".into(), "#1e1e2e".into(), "#f4f6fb".into(), "#cba6f7".into());
+    let (mut pos, mut timeout) = (0u32, 3200u64);
     if let Ok(txt) = fs::read_to_string(format!("{}/.config/waybar/colors.css", home)) {
         for line in txt.lines() {
             let p: Vec<&str> = line.trim().trim_end_matches(';').split_whitespace().collect();
@@ -204,7 +203,6 @@ fn read_theme() -> (String, String, String, String, u32, u64) {
             }
         }
     }
-
     if let Ok(txt) = fs::read_to_string(format!("{}/.cache/layout-tuner.conf", home)) {
         for line in txt.lines() {
             if let Some((k, v)) = line.split_once('=') {
@@ -218,49 +216,34 @@ fn read_theme() -> (String, String, String, String, u32, u64) {
             }
         }
     }
-
     (bg, surf, fg, acc, pos, timeout)
+}
+fn read_pop_geo() -> (i32, i32) {
+    let home = std::env::var("HOME").unwrap_or_default();
+    let (mut r, mut bw) = (16, 2);
+    if let Ok(txt) = fs::read_to_string(format!("{}/.cache/layout-tuner.conf", home)) {
+        for l in txt.lines() {
+            if let Some((k, v)) = l.split_once('=') {
+                if let Ok(n) = v.trim().parse::<i32>() {
+                    match k.trim() { "pop_r" => r = n, "pop_bw" => bw = n, _ => {} }
+                }
+            }
+        }
+    }
+    (r, bw)
 }
 
 fn apply_live_css(prov: &CssProvider, bg: &str, surf: &str, fg: &str, acc: &str, urgency: u8) {
     let border_col = if urgency == 2 { "#f38ba8" } else { acc };
+    let (pop_r, pop_bw) = read_pop_geo();
     let css = format!(
-        "
-        * {{ font-family: 'JetBrainsMono Nerd Font', 'DejaVu Sans Mono'; }}
-        .di-island {{
-            background-color: {bg};
-            color: {fg};
-            border: 2px solid {border_col};
-        }}
-        .di-count-pill {{
-            background-color: {surf};
-            color: {acc};
-        }}
-        button.di-close-btn {{
-            background-color: {surf};
-            color: {fg};
-        }}
-        button.di-close-btn:hover {{
-            background-color: #f38ba8;
-            color: #11111b;
-        }}
-        button.di-act-btn {{
-            background-color: {surf};
-            color: {fg};
-        }}
-        button.di-act-btn:hover {{
-            background-color: {acc};
-            color: {bg};
-        }}
-        .di-progress-track {{
-            background-color: {acc};
-        }}
-        ",
-        bg = bg,
-        surf = surf,
-        fg = fg,
-        acc = acc,
-        border_col = border_col,
+        ".di-island {{ background-color: {bg}; color: {fg}; border: {pop_bw}px solid {border_col}; border-radius: {pop_r}px; }}
+         .di-count-pill {{ background-color: {surf}; color: {acc}; }}
+         button.di-circle-btn {{ background-color: {surf}; color: {fg}; }}
+         button.di-circle-btn:hover {{ background-color: {acc}; color: {bg}; }}
+         button.di-act-btn {{ background-color: {surf}; color: {fg}; }}
+         button.di-act-btn:hover {{ background-color: {acc}; color: {bg}; }}",
+        bg = bg, surf = surf, fg = fg, acc = acc, border_col = border_col, pop_r = pop_r, pop_bw = pop_bw,
     );
     prov.load_from_data(&css);
 }
@@ -276,96 +259,58 @@ fn hex_rgb(hx: &str) -> (f64, f64, f64) {
     (0.8, 0.65, 0.97)
 }
 
-fn resolve_notif_icon(app_icon: &str, app_name: &str) -> GtkImage {
-    let img = if !app_icon.is_empty() && app_icon.starts_with('/') && Path::new(app_icon).exists() {
-        GtkImage::from_file(app_icon)
+fn resolve_icon(icon_hint: &str, app_name: &str) -> GtkImage {
+    let img = if !icon_hint.is_empty() && icon_hint.starts_with('/') && Path::new(icon_hint).exists() {
+        GtkImage::from_file(icon_hint)
     } else if let Some(disp) = Display::default() {
         let theme = gtk4::IconTheme::for_display(&disp);
-        let lower_app = app_name.to_lowercase();
-        if !app_icon.is_empty() && theme.has_icon(app_icon) {
-            GtkImage::from_icon_name(app_icon)
-        } else if !lower_app.is_empty() && theme.has_icon(&lower_app) {
-            GtkImage::from_icon_name(&lower_app)
-        } else {
-            GtkImage::from_icon_name("preferences-system-notifications-symbolic")
-        }
+        let lower = app_name.to_lowercase();
+        if !icon_hint.is_empty() && theme.has_icon(icon_hint) { GtkImage::from_icon_name(icon_hint) }
+        else if !lower.is_empty() && theme.has_icon(&lower) { GtkImage::from_icon_name(&lower) }
+        else { GtkImage::from_icon_name("preferences-system-notifications-symbolic") }
     } else {
         GtkImage::from_icon_name("preferences-system-notifications-symbolic")
     };
-    img.set_pixel_size(24);
+    img.set_pixel_size(22);
     img
 }
 
 fn handle_cli_args() -> bool {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.is_empty() {
-        return false;
-    }
+    if args.is_empty() { return false; }
     match args[0].as_str() {
-        "history" => {
-            if let Ok(txt) = fs::read_to_string(history_file()) {
-                print!("{}", txt);
-            }
-            true
-        }
+        "history" => { if let Ok(txt) = fs::read_to_string(history_file()) { print!("{}", txt); } true }
         "dismiss" => {
             let _ = fs::remove_file(history_file());
-            let _ = Command::new("gdbus")
-                .args([
-                    "call", "--session",
-                    "--dest", "org.freedesktop.Notifications",
-                    "--object-path", "/org/freedesktop/Notifications",
-                    "--method", "org.freedesktop.Notifications.CloseNotification",
-                    "0",
-                ])
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .spawn();
+            let _ = Command::new("gdbus").args(["call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications", "--method", "org.freedesktop.Notifications.CloseNotification", "0"]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
             true
         }
         "mode" => {
             if args.len() >= 3 && args[2] == "do-not-disturb" {
-                if args[1] == "-a" {
-                    let _ = fs::write(dnd_file(), "1");
-                } else if args[1] == "-r" {
-                    let _ = fs::remove_file(dnd_file());
-                }
-            } else if is_dnd() {
-                println!("do-not-disturb");
-            } else {
-                println!("default");
-            }
+                if args[1] == "-a" { let _ = fs::write(dnd_file(), "1"); } else if args[1] == "-r" { let _ = fs::remove_file(dnd_file()); }
+            } else { println!("{}", if is_dnd() { "do-not-disturb" } else { "default" }); }
             true
         }
         "reload" => true,
         _ => false,
     }
 }
-
 fn start_dbus_server(tx: mpsc::Sender<DaemonCmd>) -> Option<gio::DBusConnection> {
-    let node_info = gio::DBusNodeInfo::for_xml(INTROSPECTION_XML).ok()?;
-    let iface_info = node_info.lookup_interface("org.freedesktop.Notifications")?;
     let conn = gio::bus_get_sync(BusType::Session, gio::Cancellable::NONE).ok()?;
-
+    let node = gio::DBusNodeInfo::for_xml(INTROSPECTION_XML).ok()?;
+    let iface_info = node.lookup_interface("org.freedesktop.Notifications")?;
     let next_id = Rc::new(Cell::new(1u32));
     let _reg_id = conn
         .register_object("/org/freedesktop/Notifications", &iface_info)
         .method_call(move |_conn, _sender, _path, _iface, method, params, invocation| {
             match method {
                 "GetServerInformation" => {
-                    let reply = glib::Variant::tuple_from_iter([
-                        "niri-notify".to_variant(),
-                        "niri-mocha-dotfiles".to_variant(),
-                        "0.1.0".to_variant(),
-                        "1.2".to_variant(),
-                    ]);
+                    let reply = glib::Variant::tuple_from_iter(["niri-notify".to_variant(), "niri-mocha-dotfiles".to_variant(), "0.3.0".to_variant(), "1.2".to_variant()]);
                     invocation.return_value(Some(&reply));
                 }
                 "GetCapabilities" => {
                     let caps: Vec<&str> = vec!["body", "body-markup", "actions", "icon-static"];
-                    let reply = glib::Variant::tuple_from_iter([caps.to_variant()]);
-                    invocation.return_value(Some(&reply));
+                    invocation.return_value(Some(&glib::Variant::tuple_from_iter([caps.to_variant()])));
                 }
                 "Notify" => {
                     let app_name: String = params.child_value(0).get().unwrap_or_default();
@@ -376,257 +321,218 @@ fn start_dbus_server(tx: mpsc::Sender<DaemonCmd>) -> Option<gio::DBusConnection>
                     let raw_actions: Vec<String> = params.child_value(5).get().unwrap_or_default();
                     let hints_var = params.child_value(6);
                     let expire_timeout: i32 = params.child_value(7).get().unwrap_or(-1);
-
-                    let id = if replaces_id > 0 {
-                        replaces_id
-                    } else {
-                        let cur = next_id.get();
-                        next_id.set(cur.wrapping_add(1).max(1));
-                        cur
-                    };
-
-                    let mut urgency = 1u8;
-                    if let Some(dict) = hints_var.get::<glib::VariantDict>() {
-                        if let Some(u) = dict.lookup_value("urgency", Some(glib::VariantTy::BYTE)) {
-                            urgency = u.get::<u8>().unwrap_or(1);
-                        }
-                    }
-
+                    let id = if replaces_id > 0 { replaces_id } else { let c = next_id.get(); next_id.set(c.wrapping_add(1).max(1)); c };
+                    let urgency = hints_var.get::<glib::VariantDict>().and_then(|d| d.lookup_value("urgency", Some(glib::VariantTy::BYTE))).and_then(|u| u.get::<u8>()).unwrap_or(1);
                     let mut actions = Vec::new();
-                    let mut iter = raw_actions.into_iter();
-                    while let (Some(k), Some(lbl)) = (iter.next(), iter.next()) {
-                        if !k.is_empty() && !lbl.is_empty() {
-                            actions.push((k, lbl));
-                        }
-                    }
-
+                    let mut it = raw_actions.into_iter();
+                    while let (Some(k), Some(l)) = (it.next(), it.next()) { if !k.is_empty() && !l.is_empty() { actions.push((k, l)); } }
                     let (_, _, _, _, _, default_to) = read_theme();
-                    let timeout_ms = if expire_timeout > 0 {
-                        expire_timeout as u64
-                    } else if expire_timeout == 0 {
-                        0
-                    } else {
-                        default_to
-                    };
-
-                    let item = NotifItem {
-                        id,
-                        app_name,
-                        app_icon,
-                        summary,
-                        body,
-                        actions,
-                        timeout_ms,
-                        urgency,
-                    };
-
+                    let timeout_ms = if expire_timeout > 0 { expire_timeout as u64 } else if expire_timeout == 0 { 0 } else { default_to };
+                    let item = NotifItem { id, app_name, app_icon, summary, body, actions, timeout_ms, urgency };
                     append_history(&item);
-                    if !is_dnd() || urgency == 2 {
-                        let _ = tx.send(DaemonCmd::Show(item));
-                    }
-
-                    let reply = glib::Variant::tuple_from_iter([id.to_variant()]);
-                    invocation.return_value(Some(&reply));
+                    if !is_dnd() || urgency == 2 { let _ = tx.send(DaemonCmd::Show(item)); }
+                    invocation.return_value(Some(&glib::Variant::tuple_from_iter([id.to_variant()])));
                 }
                 "CloseNotification" => {
-                    let id: u32 = params.child_value(0).get().unwrap_or(0);
-                    let _ = tx.send(DaemonCmd::Close(id));
+                    let _ = tx.send(DaemonCmd::Close(params.child_value(0).get().unwrap_or(0)));
                     invocation.return_value(None);
                 }
                 _ => invocation.return_value(None),
             }
         })
-        .build()
-        .ok()?;
-
-    let _owner = gio::bus_own_name_on_connection(
-        &conn,
-        "org.freedesktop.Notifications",
-        gio::BusNameOwnerFlags::REPLACE | gio::BusNameOwnerFlags::ALLOW_REPLACEMENT,
-
-        |_, _| {},
-        |_, _| {},
-    );
-
+        .build().ok()?;
+    let _owner = gio::bus_own_name_on_connection(&conn, "org.freedesktop.Notifications", gio::BusNameOwnerFlags::REPLACE | gio::BusNameOwnerFlags::ALLOW_REPLACEMENT, |_, _| {}, |_, _| {});
     Some(conn)
+}
+fn apply_island_pos(island: &gtk4::Box, win: &Window, pos: u32) {
+    island.set_margin_start(0);
+    island.set_margin_end(0);
+    island.set_margin_top(0);
+    island.set_margin_bottom(0);
+    match pos {
+        1 => {
+            LayerShell::set_anchor(win, Edge::Top, true);
+            LayerShell::set_anchor(win, Edge::Right, true);
+            LayerShell::set_anchor(win, Edge::Bottom, false);
+            LayerShell::set_anchor(win, Edge::Left, false);
+            LayerShell::set_margin(win, Edge::Top, 6);
+            LayerShell::set_margin(win, Edge::Right, 6);
+            LayerShell::set_margin(win, Edge::Bottom, 0);
+            LayerShell::set_margin(win, Edge::Left, 6);
+            island.set_halign(Align::End);
+            island.set_valign(Align::Start);
+        }
+        2 => {
+            LayerShell::set_anchor(win, Edge::Top, false);
+            LayerShell::set_anchor(win, Edge::Right, true);
+            LayerShell::set_anchor(win, Edge::Bottom, true);
+            LayerShell::set_anchor(win, Edge::Left, false);
+            LayerShell::set_margin(win, Edge::Top, 0);
+            LayerShell::set_margin(win, Edge::Right, 6);
+            LayerShell::set_margin(win, Edge::Bottom, 8);
+            LayerShell::set_margin(win, Edge::Left, 6);
+            island.set_halign(Align::End);
+            island.set_valign(Align::End);
+        }
+        3 => {
+            LayerShell::set_anchor(win, Edge::Top, false);
+            LayerShell::set_anchor(win, Edge::Right, false);
+            LayerShell::set_anchor(win, Edge::Bottom, true);
+            LayerShell::set_anchor(win, Edge::Left, false);
+            LayerShell::set_margin(win, Edge::Top, 0);
+            LayerShell::set_margin(win, Edge::Right, 6);
+            LayerShell::set_margin(win, Edge::Bottom, 8);
+            LayerShell::set_margin(win, Edge::Left, 6);
+            island.set_halign(Align::Center);
+            island.set_valign(Align::End);
+        }
+        4 => {
+            LayerShell::set_anchor(win, Edge::Top, true);
+            LayerShell::set_anchor(win, Edge::Right, false);
+            LayerShell::set_anchor(win, Edge::Bottom, false);
+            LayerShell::set_anchor(win, Edge::Left, true);
+            LayerShell::set_margin(win, Edge::Top, 6);
+            LayerShell::set_margin(win, Edge::Right, 6);
+            LayerShell::set_margin(win, Edge::Bottom, 0);
+            LayerShell::set_margin(win, Edge::Left, 6);
+            island.set_halign(Align::Start);
+            island.set_valign(Align::Start);
+        }
+        5 => {
+            LayerShell::set_anchor(win, Edge::Top, false);
+            LayerShell::set_anchor(win, Edge::Right, false);
+            LayerShell::set_anchor(win, Edge::Bottom, true);
+            LayerShell::set_anchor(win, Edge::Left, true);
+            LayerShell::set_margin(win, Edge::Top, 0);
+            LayerShell::set_margin(win, Edge::Right, 6);
+            LayerShell::set_margin(win, Edge::Bottom, 8);
+            LayerShell::set_margin(win, Edge::Left, 6);
+            island.set_halign(Align::Start);
+            island.set_valign(Align::End);
+        }
+        _ => {
+            LayerShell::set_anchor(win, Edge::Top, true);
+            LayerShell::set_anchor(win, Edge::Right, false);
+            LayerShell::set_anchor(win, Edge::Bottom, false);
+            LayerShell::set_anchor(win, Edge::Left, false);
+            LayerShell::set_margin(win, Edge::Top, 6);
+            LayerShell::set_margin(win, Edge::Right, 6);
+            LayerShell::set_margin(win, Edge::Bottom, 0);
+            LayerShell::set_margin(win, Edge::Left, 6);
+            island.set_halign(Align::Center);
+            island.set_valign(Align::Start);
+        }
+    }
 }
 
 fn main() {
-    if handle_cli_args() {
-        return;
-    }
-
-
-    let app = Application::builder()
-        .application_id("local.niri.notify")
-        .flags(ApplicationFlags::NON_UNIQUE)
-        .build();
-
+    if handle_cli_args() { return; }
+    let app = Application::builder().application_id("local.niri.notify").flags(ApplicationFlags::NON_UNIQUE).build();
     app.connect_activate(|app| {
         let display = Display::default().expect("No display");
-
-        let static_prov = CssProvider::new();
-        static_prov.load_from_data(STATIC_CSS);
-        gtk4::style_context_add_provider_for_display(
-            &display,
-            &static_prov,
-            gtk4::STYLE_PROVIDER_PRIORITY_USER,
-        );
-
+        let static_prov = CssProvider::new(); static_prov.load_from_data(STATIC_CSS);
+        gtk4::style_context_add_provider_for_display(&display, &static_prov, gtk4::STYLE_PROVIDER_PRIORITY_USER);
         let dyn_prov = CssProvider::new();
-        let (bg, surf, fg, acc, init_pos, _) = read_theme();
+        let (bg, surf, fg, acc, _pos, _) = read_theme();
         apply_live_css(&dyn_prov, &bg, &surf, &fg, &acc, 1);
-        gtk4::style_context_add_provider_for_display(
-            &display,
-            &dyn_prov,
-            gtk4::STYLE_PROVIDER_PRIORITY_USER + 1,
-        );
+        gtk4::style_context_add_provider_for_display(&display, &dyn_prov, gtk4::STYLE_PROVIDER_PRIORITY_USER + 1);
 
-        let win = Window::builder()
-            .application(app)
-            .title("Dynamic Island")
-            .resizable(false)
-            .decorated(false)
-            .build();
+        let win = Window::builder().application(app).title("Dynamic Island").resizable(false).decorated(false).build();
         win.add_css_class("di-win");
-
         win.init_layer_shell();
         win.set_layer(Layer::Overlay);
         win.set_namespace("niri-dynamic-island");
         win.set_keyboard_mode(KeyboardMode::None);
+        win.set_anchor(Edge::Top, true);
+        win.set_anchor(Edge::Bottom, true);
+        win.set_anchor(Edge::Left, true);
+        win.set_anchor(Edge::Right, true);
         win.set_exclusive_zone(-1);
-
-        let apply_anchor = {
-            let win = win.clone();
-            move |pos: u32| {
-                for e in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] {
-                    win.set_anchor(e, false);
-                }
-                match pos {
-                    1 => {
-                        win.set_anchor(Edge::Top, true);
-                        win.set_anchor(Edge::Right, true);
-                    }
-                    2 => {
-                        win.set_anchor(Edge::Bottom, true);
-                        win.set_anchor(Edge::Right, true);
-                    }
-                    3 => {
-                        win.set_anchor(Edge::Bottom, true);
-                    }
-                    _ => {
-                        win.set_anchor(Edge::Top, true);
-                    }
-                }
-            }
-        };
-        apply_anchor(init_pos);
-
-        let slide_rev = Revealer::builder()
-            .transition_type(RevealerTransitionType::SlideDown)
-            .transition_duration(260)
-            .reveal_child(false)
-            .build();
+        LayerShell::set_anchor(&win, Edge::Top, true);
+        LayerShell::set_anchor(&win, Edge::Bottom, true);
+        LayerShell::set_anchor(&win, Edge::Left, true);
+        LayerShell::set_anchor(&win, Edge::Right, true);
 
         let island = GtkBox::new(Orientation::Vertical, 0);
         island.add_css_class("di-island");
+        let mako_pos: u32 = std::env::var("HOME")
+            .ok()
+            .and_then(|h| std::fs::read_to_string(format!("{h}/.cache/layout-tuner.conf")).ok())
+            .and_then(|s| {
+                s.lines().find_map(|l| {
+                    l.strip_prefix("mako_pos=")
+                        .and_then(|v| v.trim().parse::<u32>().ok())
+                })
+            })
+            .unwrap_or(0);
+        apply_island_pos(&island, &win, mako_pos);
+        island.set_size_request(352, -1);
 
-        // Centered Top Row: [App Icon] [Centered App + Summary] [Queue Badge] [Radial Ring + Close ×]
         let top_row = GtkBox::new(Orientation::Horizontal, 10);
-        top_row.set_valign(Align::Center);
-        top_row.set_halign(Align::Fill);
-
+        top_row.set_valign(Align::Center); top_row.set_halign(Align::Fill); top_row.set_hexpand(true);
         let icon_holder = GtkBox::new(Orientation::Horizontal, 0);
-        icon_holder.set_valign(Align::Center);
-        icon_holder.set_halign(Align::Center);
         top_row.append(&icon_holder);
 
         let text_col = GtkBox::new(Orientation::Vertical, 1);
-        text_col.set_hexpand(true);
-        text_col.set_valign(Align::Center);
-        text_col.set_halign(Align::Center);
-
-        let app_lbl = Label::new(Some("System"));
-        app_lbl.add_css_class("di-app-badge");
-        app_lbl.set_halign(Align::Center);
-
-        let sum_lbl = Label::new(Some("Notification"));
-        sum_lbl.add_css_class("di-summary");
-        sum_lbl.set_halign(Align::Center);
-        sum_lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-        sum_lbl.set_max_width_chars(28);
-
-        text_col.append(&app_lbl);
-        text_col.append(&sum_lbl);
+        text_col.set_hexpand(true); text_col.set_valign(Align::Center);
+        let app_lbl = Label::new(Some("System")); app_lbl.add_css_class("di-app-badge"); app_lbl.set_halign(Align::Center);
+        let sum_lbl = Label::new(Some("Notification")); sum_lbl.add_css_class("di-summary"); sum_lbl.set_halign(Align::Center);
+        sum_lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End); sum_lbl.set_max_width_chars(24);
+        text_col.append(&app_lbl); text_col.append(&sum_lbl);
         top_row.append(&text_col);
 
-        let stack_badge = Label::new(Some("+1"));
-        stack_badge.add_css_class("di-count-pill");
-        stack_badge.set_valign(Align::Center);
-        stack_badge.set_visible(false);
+        let stack_badge = Label::new(Some("+1")); stack_badge.add_css_class("di-count-pill"); stack_badge.set_visible(false);
         top_row.append(&stack_badge);
-
-        // Radial countdown ring overlay around the circular close button
         let ring_overlay = gtk4::Overlay::new();
-        ring_overlay.set_valign(Align::Center);
-        ring_overlay.set_halign(Align::Center);
-
         let ring_area = gtk4::DrawingArea::new();
-        ring_area.set_content_width(32);
-        ring_area.set_content_height(32);
-        ring_area.set_valign(Align::Center);
-        ring_area.set_halign(Align::Center);
+        ring_area.set_content_width(30); ring_area.set_content_height(30);
         ring_overlay.set_child(Some(&ring_area));
 
-        let btn_close = Button::new();
-        btn_close.add_css_class("di-close-btn");
-        btn_close.set_can_focus(false);
-        btn_close.set_valign(Align::Center);
-        btn_close.set_halign(Align::Center);
-        let close_c = GtkBox::new(Orientation::Horizontal, 0);
-        close_c.set_halign(Align::Center);
-        close_c.set_valign(Align::Center);
-        let close_ico = GtkImage::from_icon_name("window-close-symbolic");
-        close_ico.set_pixel_size(12);
-        close_c.append(&close_ico);
-        btn_close.set_child(Some(&close_c));
+        let btn_close = Button::new(); btn_close.add_css_class("di-circle-btn"); btn_close.add_css_class("di-close-danger");
+        btn_close.set_can_focus(false); btn_close.set_halign(Align::Center); btn_close.set_valign(Align::Center);
+        let c_ico = GtkImage::from_icon_name("window-close-symbolic"); c_ico.set_pixel_size(12);
+        btn_close.set_child(Some(&c_ico));
         ring_overlay.add_overlay(&btn_close);
-
         top_row.append(&ring_overlay);
         island.append(&top_row);
 
-        // Expandable Details Row (Centered body + action pills)
-        let expand_rev = Revealer::builder()
-            .transition_type(RevealerTransitionType::SlideDown)
-            .transition_duration(220)
-            .reveal_child(false)
-            .build();
-
-        let expand_box = GtkBox::new(Orientation::Vertical, 4);
-        expand_box.set_halign(Align::Center);
-        let body_lbl = Label::new(Some(""));
-        body_lbl.add_css_class("di-body");
-        body_lbl.set_halign(Align::Center);
-        body_lbl.set_justify(gtk4::Justification::Center);
-        body_lbl.set_wrap(true);
-        body_lbl.set_max_width_chars(38);
+        let expand_rev = Revealer::builder().transition_type(RevealerTransitionType::SlideDown).transition_duration(220).reveal_child(false).build();
+        let expand_box = GtkBox::new(Orientation::Vertical, 4); expand_box.set_halign(Align::Fill); expand_box.set_hexpand(true);
+        let body_lbl = Label::new(Some("")); body_lbl.add_css_class("di-body"); body_lbl.set_halign(Align::Fill); body_lbl.set_hexpand(true);
+        body_lbl.set_justify(gtk4::Justification::Center); body_lbl.set_wrap(true); body_lbl.set_max_width_chars(34); body_lbl.set_size_request(316, -1);
         expand_box.append(&body_lbl);
-
-        let actions_row = GtkBox::new(Orientation::Horizontal, 4);
-        actions_row.set_halign(Align::Center);
+        let actions_row = GtkBox::new(Orientation::Horizontal, 4); actions_row.set_halign(Align::Center);
         expand_box.append(&actions_row);
-
         expand_rev.set_child(Some(&expand_box));
         island.append(&expand_rev);
 
-        slide_rev.set_child(Some(&island));
-        win.set_child(Some(&slide_rev));
+        let frame = GtkBox::new(Orientation::Vertical, 0);
+        frame.set_hexpand(true);
+        frame.set_vexpand(true);
+        frame.set_halign(Align::Fill);
+        frame.set_valign(Align::Fill);
+        island.set_size_request(352, -1);
+        apply_island_pos(&island, &win, mako_pos);
+        frame.append(&island);
+        {
+            let isl_poll = island.clone();
+            let win_poll = win.clone();
+            let last_pos = std::rc::Rc::new(std::cell::Cell::new(mako_pos));
+            glib::timeout_add_local(std::time::Duration::from_millis(500), move || {
+                let cur = std::env::var("HOME")
+                    .ok()
+                    .and_then(|h| std::fs::read_to_string(format!("{h}/.cache/layout-tuner.conf")).ok())
+                    .and_then(|s| s.lines().find_map(|l| l.strip_prefix("mako_pos=").and_then(|v| v.trim().parse::<u32>().ok())))
+                    .unwrap_or(0);
+                if cur != last_pos.get() {
+                    last_pos.set(cur);
+                    apply_island_pos(&isl_poll, &win_poll, cur);
+                }
+                glib::ControlFlow::Continue
+            });
+        }
+        win.set_child(Some(&frame));
         win.set_visible(false);
-        glib::timeout_add_local_once(Duration::from_secs(4), move || {
-            if std::path::Path::new(&format!("{}/.cache/niri-notify-dnd", std::env::var("HOME").unwrap_or_default())).exists() || true {
-                // exit if no popup is visible
-            }
-        });
 
         let (tx, rx) = mpsc::channel::<DaemonCmd>();
         let dbus_conn = start_dbus_server(tx);
@@ -636,329 +542,175 @@ fn main() {
         let hovered = Rc::new(Cell::new(false));
         let shown_at = Rc::new(RefCell::new(Instant::now()));
         let paused_elapsed = Rc::new(Cell::new(0u64));
-
-        // Hover to expand & pause auto-dismiss
-        {
-            let hovered1 = hovered.clone();
-            let island_c = island.clone();
-            let expand_c = expand_rev.clone();
-            let body_c = body_lbl.clone();
-            let shown_c = shown_at.clone();
-            let paused_c = paused_elapsed.clone();
-            let motion = EventControllerMotion::new();
-
-            motion.connect_enter(move |_m, _x, _y| {
-                hovered1.set(true);
-                paused_c.set(paused_c.get() + shown_c.borrow().elapsed().as_millis() as u64);
-                island_c.add_css_class("expanded");
-                if !body_c.text().is_empty() {
-                    expand_c.set_reveal_child(true);
-                }
-            });
-
-            let hovered2 = hovered.clone();
-            let island_c2 = island.clone();
-            let expand_c2 = expand_rev.clone();
-            let shown_c2 = shown_at.clone();
-            motion.connect_leave(move |_m| {
-                hovered2.set(false);
-                *shown_c2.borrow_mut() = Instant::now();
-                island_c2.remove_css_class("expanded");
-                expand_c2.set_reveal_child(false);
-            });
-            island.add_controller(motion);
-        }
-
-        // Click island to expand/collapse details
-        {
-            let click = GestureClick::new();
-            let island_c = island.clone();
-            let expand_c = expand_rev.clone();
-            let body_c = body_lbl.clone();
-            click.connect_pressed(move |_g, _n, _x, _y| {
-                if !body_c.text().is_empty() {
-                    let next = !expand_c.reveals_child();
-                    expand_c.set_reveal_child(next);
-                    if next {
-                        island_c.add_css_class("expanded");
-                    } else {
-                        island_c.remove_css_class("expanded");
-                    }
-                }
-            });
-            text_col.add_controller(click);
-        }
-
-        let show_next: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
-        let dismiss_current: Rc<dyn Fn(u32)> = {
-            let win = win.clone();
-            let slide_rev = slide_rev.clone();
-            let expand_rev = expand_rev.clone();
-            let island = island.clone();
-            let current_item = current_item.clone();
-            let queue = queue.clone();
-            let show_next_ref = show_next.clone();
-            let conn_c = dbus_conn.clone();
-
-            Rc::new(move |reason: u32| {
-                if let Some(prev) = current_item.borrow_mut().take() {
-                    if let Some(ref c) = conn_c {
-                        let _ = c.emit_signal(
-                            None::<&str>,
-                            "/org/freedesktop/Notifications",
-                            "org.freedesktop.Notifications",
-                            "NotificationClosed",
-                            Some(&(prev.id, reason).to_variant()),
-                        );
-                    }
-                }
-                expand_rev.set_reveal_child(false);
-                island.remove_css_class("expanded");
-
-                if !queue.borrow().is_empty() {
-                    if let Some(cb) = show_next_ref.borrow().as_ref() {
-                        cb();
-                    }
-                } else {
-                    slide_rev.set_reveal_child(false);
-                    let w_c = win.clone();
-                    let q_c = queue.clone();
-                    let cur_c = current_item.clone();
-                    glib::timeout_add_local(Duration::from_millis(190), move || {
-                        if q_c.borrow().is_empty() && cur_c.borrow().is_none() {
-                            w_c.set_visible(false);
-                            let q_exit = q_c.clone();
-                            let cur_exit = cur_c.clone();
-                            glib::timeout_add_local(Duration::from_secs(3), move || {
-                                if q_exit.borrow().is_empty() && cur_exit.borrow().is_none() {
-                                    std::process::exit(0);
-                                }
-                                glib::ControlFlow::Break
-                            });
-                        }
-                        glib::ControlFlow::Break
-                    });
-                }
-})
-};
-{
-let dismiss_c = dismiss_current.clone();
-btn_close.connect_clicked(move |_btn| {
-dismiss_c(2);
-});
-}
-let present_fn: Rc<dyn Fn()> = {
-let win = win.clone();
-let slide_rev = slide_rev.clone();
-let expand_rev = expand_rev.clone();
-let island = island.clone();
-let queue = queue.clone();
-let current_item = current_item.clone();
-let icon_holder = icon_holder.clone();
-let app_lbl = app_lbl.clone();
-let sum_lbl = sum_lbl.clone();
-let body_lbl = body_lbl.clone();
-let actions_row = actions_row.clone();
-let stack_badge = stack_badge.clone();
-let shown_at = shown_at.clone();
-let paused_elapsed = paused_elapsed.clone();
-let dyn_prov = dyn_prov.clone();
-let apply_anchor = apply_anchor.clone();
-let dismiss_c = dismiss_current.clone();
-let conn_c = dbus_conn.clone();
-Rc::new(move || {
-let next = match queue.borrow_mut().pop_front() {
-Some(n) => n,
-None => return,
-};
-let (bg, surf, fg, acc, pos, _) = read_theme();
-apply_live_css(&dyn_prov, &bg, &surf, &fg, &acc, next.urgency);
-apply_anchor(pos);
-slide_rev.set_transition_type(if pos >= 2 {
-RevealerTransitionType::SlideUp
-} else {
-RevealerTransitionType::SlideDown
-});
-while let Some(c) = icon_holder.first_child() {
-icon_holder.remove(&c);
-}
-icon_holder.append(&resolve_notif_icon(&next.app_icon, &next.app_name));
-let app_title = if next.app_name.is_empty() {
-"Notification"
-} else {
-&next.app_name
-};
-app_lbl.set_text(app_title);
-sum_lbl.set_text(&next.summary);
-body_lbl.set_text(&next.body);
-while let Some(c) = actions_row.first_child() {
-actions_row.remove(&c);
-}
-for (act_key, act_label) in &next.actions {
-let b = Button::with_label(act_label);
-b.add_css_class("di-act-btn");
-b.set_can_focus(false);
-let key_c = act_key.clone();
-let nid = next.id;
-let d_c = dismiss_c.clone();
-let c_c = conn_c.clone();
-b.connect_clicked(move |_btn| {
-if let Some(ref conn) = c_c {
-let _ = conn.emit_signal(
-None::<&str>,
-"/org/freedesktop/Notifications",
-"org.freedesktop.Notifications",
-"ActionInvoked",
-Some(&(nid, key_c.as_str()).to_variant()),
-);
-}
-d_c(3);
-});
-actions_row.append(&b);
-}
-let rem = queue.borrow().len();
-if rem > 0 {
-stack_badge.set_text(&format!("+{}", rem));
-stack_badge.set_visible(true);
-} else {
-stack_badge.set_visible(false);
-}
-// Auto-expand briefly if actions exist
-if !next.actions.is_empty() {
-island.add_css_class("expanded");
-expand_rev.set_reveal_child(true);
-} else {
-island.remove_css_class("expanded");
-expand_rev.set_reveal_child(false);
-}
-*current_item.borrow_mut() = Some(next);
-*shown_at.borrow_mut() = Instant::now();
-paused_elapsed.set(0);
-win.set_visible(true);
-win.present();
-let sr = slide_rev.clone();
-glib::timeout_add_local(Duration::from_millis(12), move || {
-sr.set_reveal_child(true);
-glib::ControlFlow::Break
-});
-})
-};
-*show_next.borrow_mut() = Some(present_fn.clone());
-// Main UI loop: poll D-Bus channel & animate progress bar / auto-dismiss
-let queue_t = queue.clone();
-let cur_t = current_item.clone();
-let hov_t = hovered.clone();
-let shown_t = shown_at.clone();
-let paused_t = paused_elapsed.clone();
-let ring_frac = Rc::new(Cell::new(1.0_f64));
+        let ring_frac = Rc::new(Cell::new(1.0f64));
         let ring_col = Rc::new(RefCell::new(acc.clone()));
+        let anim_gen = Rc::new(Cell::new(0u64));
         {
-            let rf = ring_frac.clone();
-            let rc = ring_col.clone();
+            let rf = ring_frac.clone(); let rc = ring_col.clone();
             ring_area.set_draw_func(move |_area, cr, w, h| {
-                let (r, g, b) = hex_rgb(&rc.borrow());
-                let cx = w as f64 / 2.0;
-                let cy = h as f64 / 2.0;
-                let rad = (cx.min(cy)) - 1.5;
+                let (cx, cy, r) = (w as f64 / 2.0, h as f64 / 2.0, (w.min(h) as f64 / 2.0) - 2.0);
+                let (rr, gg, bb) = hex_rgb(&rc.borrow());
                 cr.set_line_width(2.0);
-                // Faint track circle
-                cr.set_source_rgba(r, g, b, 0.22);
-                cr.arc(cx, cy, rad, 0.0, 2.0 * std::f64::consts::PI);
+                cr.set_source_rgba(rr, gg, bb, 0.22);
+                cr.arc(cx, cy, r, 0.0, std::f64::consts::TAU);
                 let _ = cr.stroke();
-                // Active countdown arc starting from top (-PI/2)
                 let frac = rf.get().clamp(0.0, 1.0);
                 if frac > 0.01 {
-                    cr.set_source_rgba(r, g, b, 0.95);
+                    cr.set_source_rgba(rr, gg, bb, 0.95);
                     let start = -std::f64::consts::FRAC_PI_2;
-                    cr.arc(cx, cy, rad, start, start + frac * 2.0 * std::f64::consts::PI);
+                    cr.arc(cx, cy, r, start, start + frac * std::f64::consts::TAU);
                     let _ = cr.stroke();
                 }
             });
         }
 
-        let ring_area_t = ring_area.clone();
-        let ring_frac_t = ring_frac.clone();
-        let ring_col_t = ring_col.clone();
-        let stack_t = stack_badge.clone();
-        let dismiss_t = dismiss_current.clone();
-        let present_t = present_fn.clone();
-        let mut idle_ticks: u32 = 0;
+        let show_next: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
+        let dismiss_current: Rc<dyn Fn(u32)> = {
+            let (w_ref, e_rev, isl, cur_i, q_ref, sn_ref, conn_c, ag_d) = (
+                win.clone(), expand_rev.clone(), island.clone(), current_item.clone(),
+                queue.clone(), show_next.clone(), dbus_conn.clone(), anim_gen.clone(),
+            );
+            Rc::new(move |reason: u32| {
+                if let Some(prev) = cur_i.borrow_mut().take() {
+                    if let Some(ref c) = conn_c {
+                        let _ = c.emit_signal(None::<&str>, "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "NotificationClosed", Some(&(prev.id, reason).to_variant()));
+                    }
+                }
+                e_rev.set_reveal_child(false);
+                isl.remove_css_class("expanded");
+                if !q_ref.borrow().is_empty() {
+                    if let Some(cb) = sn_ref.borrow().as_ref() { cb(); }
+                } else {
+                    let (w2, q2, c2) = (w_ref.clone(), q_ref.clone(), cur_i.clone());
+                    animate_island_slide(&isl, false, &ag_d, Some(Rc::new(move || {
+                        if q2.borrow().is_empty() && c2.borrow().is_none() { w2.set_visible(false); }
+                    })));
+                }
+            })
+        };
 
+        // Drag downward to dismiss (slides & fades up into the top edge)
+        {
+            let drag = GestureDrag::new();
+            let isl_d = island.clone();
+            drag.connect_drag_update(move |_, _, dy| {
+                if dy > 0.0 {
+                    isl_d.set_margin_top(6 + (dy * 0.35).min(24.0) as i32);
+                }
+            });
+            let (isl_e, dis_e) = (island.clone(), dismiss_current.clone());
+            drag.connect_drag_end(move |_, _, dy| {
+                if dy > 28.0 {
+                    dis_e(2);
+                } else {
+                    isl_e.set_margin_top(6);
+                }
+            });
+            island.add_controller(drag);
+        }
+
+        // Hover pauses countdown; click text expands body card
+        {
+            let (h1, sa1, pe1) = (hovered.clone(), shown_at.clone(), paused_elapsed.clone());
+            let m = EventControllerMotion::new();
+            m.connect_enter(move |_, _, _| { h1.set(true); pe1.set(pe1.get() + sa1.borrow().elapsed().as_millis() as u64); });
+            let (h2, sa2) = (hovered.clone(), shown_at.clone());
+            m.connect_leave(move |_| { h2.set(false); *sa2.borrow_mut() = Instant::now(); });
+            island.add_controller(m);
+
+            let (i_c, e_c, b_c) = (island.clone(), expand_rev.clone(), body_lbl.clone());
+            let clk = GestureClick::new();
+            clk.connect_pressed(move |_, _, _, _| {
+                if !b_c.text().is_empty() {
+                    let next = !e_c.reveals_child();
+                    e_c.set_reveal_child(next);
+                    if next { i_c.add_css_class("expanded"); }
+                    else { i_c.remove_css_class("expanded"); }
+                }
+            });
+            text_col.add_controller(clk);
+        }
+
+        {
+            let (q_ref, cur_i, w_ref, e_rev, isl, ih, al, sl, bl, sb, ar, sh_at, p_el, d_prov, r_col, r_frac, r_area, conn_c, dis_c, ag_s) = (
+                queue.clone(), current_item.clone(), win.clone(), expand_rev.clone(),
+                island.clone(), icon_holder.clone(), app_lbl.clone(), sum_lbl.clone(),
+                body_lbl.clone(), stack_badge.clone(), actions_row.clone(), shown_at.clone(),
+                paused_elapsed.clone(), dyn_prov.clone(), ring_col.clone(), ring_frac.clone(),
+                ring_area.clone(), dbus_conn.clone(), dismiss_current.clone(), anim_gen.clone(),
+            );
+            *show_next.borrow_mut() = Some(Rc::new(move || {
+                let Some(item) = q_ref.borrow_mut().pop_front() else { return; };
+                let (bg, surf, fg, acc, _, _) = read_theme();
+                apply_live_css(&d_prov, &bg, &surf, &fg, &acc, item.urgency);
+                *r_col.borrow_mut() = if item.urgency == 2 { "#f38ba8".into() } else { acc };
+                while let Some(c) = ih.first_child() { ih.remove(&c); }
+                ih.append(&resolve_icon(&item.app_icon, &item.app_name));
+                al.set_text(if item.app_name.is_empty() { "System" } else { &item.app_name });
+                sl.set_text(&item.summary);
+                bl.set_text(&item.body);
+                let rem = q_ref.borrow().len();
+                sb.set_visible(rem > 0);
+                if rem > 0 { sb.set_text(&format!("+{}", rem)); }
+                while let Some(c) = ar.first_child() { ar.remove(&c); }
+                for (key, lbl) in &item.actions {
+                    let b = Button::with_label(lbl); b.add_css_class("di-act-btn");
+                    let (id_c, k_c, c_c, d_c) = (item.id, key.clone(), conn_c.clone(), dis_c.clone());
+                    b.connect_clicked(move |_| {
+                        if let Some(ref c) = c_c { let _ = c.emit_signal(None::<&str>, "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "ActionInvoked", Some(&(id_c, k_c.clone()).to_variant())); }
+                        d_c(2);
+                    });
+                    ar.append(&b);
+                }
+                e_rev.set_reveal_child(false);
+                *cur_i.borrow_mut() = Some(item);
+                *sh_at.borrow_mut() = Instant::now();
+                p_el.set(0); r_frac.set(1.0); r_area.queue_draw();
+                let was_hidden = !w_ref.is_visible();
+                isl.set_size_request(352, -1);
+                w_ref.present();
+                if was_hidden { animate_island_slide(&isl, true, &ag_s, None); }
+            }));
+        }
+
+        let dis_btn = dismiss_current.clone();
+        btn_close.connect_clicked(move |_| dis_btn(2));
+
+        let (q_poll, cur_poll, sn_poll, dis_poll, hov_poll, sh_poll, pe_poll, rf_poll, ra_poll, sb_poll) = (
+            queue.clone(), current_item.clone(), show_next.clone(), dismiss_current.clone(),
+            hovered.clone(), shown_at.clone(), paused_elapsed.clone(), ring_frac.clone(),
+            ring_area.clone(), stack_badge.clone(),
+        );
         glib::timeout_add_local(Duration::from_millis(16), move || {
             while let Ok(cmd) = rx.try_recv() {
                 match cmd {
                     DaemonCmd::Show(item) => {
-                        let replaced = {
-                            let mut cur = cur_t.borrow_mut();
-                            if let Some(ref c) = *cur {
-                                if c.id == item.id {
-                                    *cur = Some(item.clone());
-                                    true
-                                } else {
-                                    false
-                                }
-                            } else {
-                                false
-                            }
-                        };
-                        if replaced {
-                            *shown_t.borrow_mut() = Instant::now();
-                            paused_t.set(0);
-                        } else {
-                            queue_t.borrow_mut().push_back(item);
-                            if cur_t.borrow().is_none() {
-                                let (_, _, _, new_acc, _, _) = read_theme();
-                                *ring_col_t.borrow_mut() = new_acc;
-                                present_t();
-                            } else {
-                                let rem = queue_t.borrow().len();
-                                stack_t.set_text(&format!("+{}", rem));
-                                stack_t.set_visible(rem > 0);
-                            }
-                        }
+                        let mut q = q_poll.borrow_mut();
+                        q.retain(|x| x.id != item.id);
+                        q.push_back(item);
+                        let rem = q.len();
+                        drop(q);
+                        if cur_poll.borrow().is_none() {
+                            if let Some(cb) = sn_poll.borrow().as_ref() { cb(); }
+                        } else { sb_poll.set_visible(rem > 0); sb_poll.set_text(&format!("+{}", rem)); }
                     }
                     DaemonCmd::Close(id) => {
-                        if id == 0 {
-                            queue_t.borrow_mut().clear();
-                            dismiss_t(3);
-                        } else if cur_t.borrow().as_ref().map(|c| c.id) == Some(id) {
-                            dismiss_t(3);
-                        } else {
-                            queue_t.borrow_mut().retain(|x| x.id != id);
-                            let rem = queue_t.borrow().len();
-                            stack_t.set_text(&format!("+{}", rem));
-                            stack_t.set_visible(rem > 0);
-                        }
+                        if id == 0 { q_poll.borrow_mut().clear(); dis_poll(3); }
+                        else if cur_poll.borrow().as_ref().map(|x| x.id) == Some(id) { dis_poll(3); }
+                        else { q_poll.borrow_mut().retain(|x| x.id != id); }
                     }
                 }
             }
-
-            let timeout_opt = cur_t.borrow().as_ref().map(|c| c.timeout_ms);
-            if let Some(to_ms) = timeout_opt {
-                if to_ms > 0 {
-                    let active_ms = if hov_t.get() {
-                        paused_t.get()
-                    } else {
-                        paused_t.get() + shown_t.borrow().elapsed().as_millis() as u64
-                    };
-
-                    if active_ms >= to_ms {
-                        dismiss_t(1);
-                    } else {
-                        ring_frac_t.set(1.0 - (active_ms as f64 / to_ms as f64));
-                        ring_area_t.queue_draw();
-                    }
-                } else {
-                    ring_frac_t.set(0.0);
-                    ring_area_t.queue_draw();
+            if let Some(ref item) = *cur_poll.borrow() {
+                if item.timeout_ms > 0 && !hov_poll.get() {
+                    let el = pe_poll.get() + sh_poll.borrow().elapsed().as_millis() as u64;
+                    let frac = 1.0 - (el as f64 / item.timeout_ms as f64);
+                    rf_poll.set(frac); ra_poll.queue_draw();
+                    if el >= item.timeout_ms { dis_poll(1); }
                 }
             }
-
-            if cur_t.borrow().is_none() && queue_t.borrow().is_empty() { idle_ticks += 1; if idle_ticks > 250 { std::process::exit(0); } } else { idle_ticks = 0; }
             glib::ControlFlow::Continue
         });
     });
-
-    let idle_watchdog = true; let _ = idle_watchdog;
     app.run();
 }

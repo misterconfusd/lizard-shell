@@ -5,7 +5,7 @@ use gtk4::glib::Bytes;
 use gtk4::prelude::*;
 use gtk4::{
     Align, Box as GtkBox, Button, GestureClick, Image as GtkImage, Label, Orientation, Popover,
-    Separator,
+    Revealer, RevealerTransitionType, Separator,
 };
 use std::{
     cell::RefCell,
@@ -117,7 +117,15 @@ fn query_item_props(conn: &gio::DBusConnection, bus: &str, path: &str) -> Option
     })
 }
 
-fn build_real_tray_icon(it: &TrayItem) -> GtkImage {
+fn read_tray_icon_sz() -> i32 {
+    let home = std::env::var("HOME").unwrap_or_default();
+    if let Ok(txt) = std::fs::read_to_string(format!("{}/.cache/layout-tuner.conf", home)) {
+        for l in txt.lines() { if let Some((k, v)) = l.split_once('=') { if k.trim() == "tray_icon_sz" { if let Ok(n) = v.trim().parse::<i32>() { return n.clamp(12, 28); } } } }
+    }
+    16
+}
+
+fn build_real_tray_icon(it: &TrayItem, sz: i32) -> GtkImage {
     if let Some((w, h, ref rgba)) = it.pixmap {
         let pb = Pixbuf::from_bytes(
             &Bytes::from(rgba),
@@ -130,13 +138,13 @@ fn build_real_tray_icon(it: &TrayItem) -> GtkImage {
         );
         let tex = Texture::for_pixbuf(&pb);
         let img = GtkImage::from_paintable(Some(&tex));
-        img.set_pixel_size(16);
+        img.set_pixel_size(sz);
         return img;
     }
 
     if !it.icon_name.is_empty() && it.icon_name.starts_with('/') && Path::new(&it.icon_name).exists() {
         let img = GtkImage::from_file(&it.icon_name);
-        img.set_pixel_size(16);
+        img.set_pixel_size(sz);
         return img;
     }
 
@@ -150,14 +158,14 @@ fn build_real_tray_icon(it: &TrayItem) -> GtkImage {
         for candidate in [&clean, &low_clean, &it.icon_name, &low_raw, &low_title] {
             if !candidate.is_empty() && theme.has_icon(candidate) {
                 let img = GtkImage::from_icon_name(candidate);
-                img.set_pixel_size(16);
+                img.set_pixel_size(sz);
                 return img;
             }
         }
     }
 
     let img = GtkImage::from_icon_name("application-x-executable");
-    img.set_pixel_size(16);
+    img.set_pixel_size(sz);
     img
 }
 
@@ -202,10 +210,23 @@ fn send_dbusmenu_click(bus: &str, menu_path: &str, item_id: i32) {
     }
 }
 
-fn collect_dbusmenu_items(node: &glib::Variant, container: &GtkBox, pop: &Popover, bus: &str, menu_path: &str, depth: usize) {
-    if node.n_children() < 3 {
-        return;
+fn has_visible_children(children_var: &glib::Variant) -> bool {
+    for i in 0..children_var.n_children() {
+        let cw = children_var.child_value(i);
+        let cn = if cw.is_type(glib::VariantTy::VARIANT) { cw.child_value(0) } else { cw };
+        if cn.n_children() >= 2 {
+            if let Some(d) = cn.child_value(1).get::<glib::VariantDict>() {
+                let vis = d.lookup_value("visible", Some(glib::VariantTy::BOOLEAN)).and_then(|v| v.get::<bool>()).unwrap_or(true);
+                let lbl = d.lookup_value("label", Some(glib::VariantTy::STRING)).and_then(|v| v.get::<String>()).unwrap_or_default();
+                if vis && !lbl.is_empty() { return true; }
+            }
+        }
     }
+    false
+}
+
+fn collect_dbusmenu_items(node: &glib::Variant, container: &GtkBox, pop: &Popover, bus: &str, menu_path: &str, depth: usize) {
+    if node.n_children() < 3 { return; }
     let id: i32 = node.child_value(0).get().unwrap_or(0);
     let props_var = node.child_value(1);
     let children_var = node.child_value(2);
@@ -238,16 +259,16 @@ fn collect_dbusmenu_items(node: &glib::Variant, container: &GtkBox, pop: &Popove
         }
     }
 
-    if !visible {
-        return;
-    }
+    if !visible { return; }
+    let has_sub = depth > 0 && has_visible_children(&children_var);
 
     if depth > 0 {
         if item_type == "separator" {
             let sep = Separator::new(Orientation::Horizontal);
-            sep.set_margin_top(3);
-            sep.set_margin_bottom(3);
+            sep.set_margin_top(2);
+            sep.set_margin_bottom(2);
             container.append(&sep);
+            return;
         } else if !label.is_empty() {
             let prefix = match (toggle_type.as_str(), toggle_state) {
                 ("checkmark", 1) => "✓ ",
@@ -255,26 +276,60 @@ fn collect_dbusmenu_items(node: &glib::Variant, container: &GtkBox, pop: &Popove
                 ("checkmark", 0) | ("radio", 0) => "   ",
                 _ => "",
             };
-            let indent = if depth > 1 { "  " } else { "" };
-            let full_lbl = format!("{}{}{}", indent, prefix, label);
-
             let btn = Button::new();
-            btn.add_css_class("sm-ctx-btn");
+            btn.add_css_class("tray-menu-btn");
             btn.set_can_focus(false);
             btn.set_sensitive(enabled);
 
-            let lbl = Label::new(Some(&full_lbl));
+            let row = GtkBox::new(Orientation::Horizontal, 6);
+            let lbl = Label::new(Some(&format!("{}{}", prefix, label)));
             lbl.set_xalign(0.0);
-            btn.set_child(Some(&lbl));
+            lbl.set_hexpand(true);
+            lbl.set_max_width_chars(24);
+            lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+            row.append(&lbl);
 
-            let b_c = bus.to_string();
-            let m_c = menu_path.to_string();
-            let p_c = pop.clone();
-            btn.connect_clicked(move |_b| {
-                p_c.popdown();
-                send_dbusmenu_click(&b_c, &m_c, id);
-            });
-            container.append(&btn);
+            if has_sub {
+                let chev = Label::new(Some("▸"));
+                chev.set_opacity(0.75);
+                row.append(&chev);
+                btn.set_child(Some(&row));
+                container.append(&btn);
+
+                let rev = Revealer::builder()
+                    .transition_type(RevealerTransitionType::SlideDown)
+                    .transition_duration(130)
+                    .reveal_child(false)
+                    .build();
+                let sub_box = GtkBox::new(Orientation::Vertical, 1);
+                sub_box.add_css_class("tray-sub-box");
+                sub_box.set_margin_start(10);
+                for i in 0..children_var.n_children() {
+                    let cw = children_var.child_value(i);
+                    let cn = if cw.is_type(glib::VariantTy::VARIANT) { cw.child_value(0) } else { cw };
+                    collect_dbusmenu_items(&cn, &sub_box, pop, bus, menu_path, depth + 1);
+                }
+                rev.set_child(Some(&sub_box));
+                container.append(&rev);
+
+                let (rev_c, chev_c) = (rev.clone(), chev.clone());
+                btn.connect_clicked(move |_| {
+                    let next = !rev_c.reveals_child();
+                    rev_c.set_reveal_child(next);
+                    chev_c.set_text(if next { "▾" } else { "▸" });
+                });
+                return;
+            } else {
+                btn.set_child(Some(&row));
+                let b_c = bus.to_string();
+                let m_c = menu_path.to_string();
+                let p_c = pop.clone();
+                btn.connect_clicked(move |_| {
+                    p_c.popdown();
+                    send_dbusmenu_click(&b_c, &m_c, id);
+                });
+                container.append(&btn);
+            }
         }
     }
 
@@ -318,10 +373,11 @@ gio::Cancellable::NONE,
 if res.n_children() >= 2 {
 let root_node = res.child_value(1);
 let pop = Popover::new();
+pop.add_css_class("tray-pop");
 pop.set_parent(anchor_btn);
 pop.set_has_arrow(false);
-let menu_box = GtkBox::new(Orientation::Vertical, 2);
-menu_box.add_css_class("sm-ctx-box");
+let menu_box = GtkBox::new(Orientation::Vertical, 1);
+menu_box.add_css_class("tray-menu-box");
 collect_dbusmenu_items(&root_node, &menu_box, &pop, bus, menu_path, 0);
 if menu_box.first_child().is_some() {
 pop.set_child(Some(&menu_box));
@@ -340,7 +396,7 @@ pill.add_css_class("nb-group-pill");
 pill.set_valign(Align::Center);
 pill.set_visible(false);
 let items_map: Rc<RefCell<HashMap<String, (String, String)>>> = Rc::new(RefCell::new(HashMap::new()));
-let rendered: Rc<RefCell<Vec<TrayItem>>> = Rc::new(RefCell::new(Vec::new()));
+let rendered: Rc<RefCell<(i32, Vec<TrayItem>)>> = Rc::new(RefCell::new((16, Vec::new())));
 let conn = match gio::bus_get_sync(BusType::Session, gio::Cancellable::NONE) {
 Ok(c) => c,
 Err(_) => return pill,
@@ -411,8 +467,9 @@ live_items.push(it);
 }
 }
 live_items.sort_by(|a, b| a.key.cmp(&b.key));
-if *rendered.borrow() != live_items {
-*rendered.borrow_mut() = live_items.clone();
+let cur_sz = read_tray_icon_sz();
+if rendered.borrow().0 != cur_sz || rendered.borrow().1 != live_items {
+*rendered.borrow_mut() = (cur_sz, live_items.clone());
 while let Some(c) = pill_c.first_child() {
 pill_c.remove(&c);
 }
@@ -427,7 +484,7 @@ center.set_hexpand(true);
 center.set_vexpand(true);
 center.set_halign(Align::Center);
 center.set_valign(Align::Center);
-center.append(&build_real_tray_icon(it));
+center.append(&build_real_tray_icon(it, cur_sz));
 b.set_child(Some(&center));
 let (bus1, path1) = (it.bus_name.clone(), it.obj_path.clone());
 b.connect_clicked(move |_btn| invoke_sni(&bus1, &path1, "Activate"));

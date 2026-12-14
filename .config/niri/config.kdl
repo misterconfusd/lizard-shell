@@ -124,9 +124,10 @@ spawn-at-startup "sh" "-c" "eval $(gnome-keyring-daemon --start --components=pkc
 spawn-at-startup "pipewire"
 spawn-at-startup "wireplumber"
 spawn-at-startup "pipewire-pulse"
-spawn-at-startup "mako"
+spawn-at-startup "niri-notify"
 spawn-at-startup "xhost" "+si:localuser:root"
 spawn-at-startup "niri-bar"
+spawn-at-startup "niri-super"
 
 binds {
     Super_L { spawn "start-menu"; }
@@ -136,7 +137,7 @@ binds {
     Mod+Period { spawn "rofimoji" "--selector" "rofi" "--clipboarder" "wl-copy" "--action" "copy"; }
     Mod+B { spawn "brave"; }
     Mod+Q { close-window; }
-    Print { spawn "/home/confusd/.local/bin/screenshot-edit"; }
+    Print { spawn "/home/confusd/.local/bin/niri-shot"; }
     Mod+U { spawn "/home/confusd/.local/bin/record.sh"; }
 
     // Toggle Niri's themed Overview mode
