@@ -2,36 +2,17 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export NIRI_REPO_DIR="$REPO_DIR"
+export GSK_RENDERER="${GSK_RENDERER:-gl}"
 
-selected=$(zenity --list --checklist \
-  --title="Niri Mocha Installer" \
-  --text="Select installation options:" \
-  --column="Pick" --column="Option" --column="Description" \
-  TRUE "PREBUILT_BINS" "Install prebuilt Rust utilities from bin/ to ~/.local/bin" \
-  FALSE "FORCE_BUILD" "Force compile Rust utilities from source (installs rustup if needed)" \
-  FALSE "SKIP_RUST_APPS" "Skip installing/building Rust utilities" \
-  FALSE "SKIP_ICONS" "Skip installing icon themes to /usr/share/icons" \
-  FALSE "SKIP_QT_THEMES" "Skip installing Kvantum and qt6ct themes" || true)
-
-[ -z "$selected" ] && exit 0
-
-skip_rust=0
-force_build=0
-skip_icons=0
-skip_qt_themes=0
-
-if [[ "$selected" == *"SKIP_RUST_APPS"* ]]; then
-    skip_rust=1
-elif [[ "$selected" == *"FORCE_BUILD"* ]]; then
-    force_build=1
+if [ -x "$REPO_DIR/bin/niri-installer" ]; then
+    BIN_PATH="$REPO_DIR/bin/niri-installer"
+elif command -v niri-installer >/dev/null 2>&1; then
+    BIN_PATH="$(command -v niri-installer)"
+else
+    CACHE_DIR="${NIRI_CARGO_CACHE:-$HOME/.cache/niri-cargo-target}"
+    CARGO_TARGET_DIR="$CACHE_DIR" cargo build --release --manifest-path "$REPO_DIR/src/niri-installer/Cargo.toml"
+    BIN_PATH="$CACHE_DIR/release/niri-installer"
 fi
 
-if [[ "$selected" == *"SKIP_ICONS"* ]]; then
-    skip_icons=1
-fi
-
-if [[ "$selected" == *"SKIP_QT_THEMES"* ]]; then
-    skip_qt_themes=1
-fi
-
-exec foot -e bash -c "cd '$REPO_DIR' && SKIP_RUST_APPS=$skip_rust FORCE_BUILD=$force_build SKIP_ICONS=$skip_icons SKIP_QT_THEMES=$skip_qt_themes ./install.sh; echo 'Press Enter to close...'; read -r"
+exec "$BIN_PATH" 2> >(grep -vE 'GtkImage .* reported baselines|vkAcquireNextImageKHR\(\):.*VK_SUBOPTIMAL_KHR' >&2 || true)

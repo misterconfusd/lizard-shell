@@ -6,21 +6,41 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 echo "=========================================="
 echo "  Niri Dynamic Mocha Dotfiles Installer"
 echo "=========================================="
-echo "Which init system are you using?"
-echo "  1) systemd (Arch Linux / EndeavourOS / CachyOS)"
-echo "  2) dinit   (Artix Linux)"
-echo "  3) runit   (Artix Linux)"
-echo "  4) openrc  (Artix Linux)"
-echo "  5) s6      (Artix Linux)"
-read -rp "Enter choice [1-5]: " init_choice
+if [ "${INIT_SYS:-}" = "auto" ] || [ -z "${INIT_SYS:-}" ]; then
+    if [ -d /run/systemd/system ] || [ "$(cat /proc/1/comm 2>/dev/null || true)" = "systemd" ]; then
+        INIT_SYS="systemd"
+    elif command -v dinitctl >/dev/null 2>&1 || [ "$(cat /proc/1/comm 2>/dev/null || true)" = "dinit" ]; then
+        INIT_SYS="dinit"
+    elif command -v s6-svscan >/dev/null 2>&1 || [ -d /run/service ] || [ -d /service ]; then
+        INIT_SYS="s6"
+    elif command -v runsv >/dev/null 2>&1 || [ -d /run/runit ]; then
+        INIT_SYS="runit"
+    elif command -v rc-service >/dev/null 2>&1 || [ -d /run/openrc ]; then
+        INIT_SYS="openrc"
+    fi
+fi
 
-case "$init_choice" in
-    1) INIT_SYS="systemd" ;;
-    2) INIT_SYS="dinit" ;;
-    3) INIT_SYS="runit" ;;
-    4) INIT_SYS="openrc" ;;
-    5) INIT_SYS="s6" ;;
-    *) echo "Invalid choice, defaulting to systemd."; INIT_SYS="systemd" ;;
+case "${INIT_SYS:-}" in
+    systemd|dinit|runit|openrc|s6)
+        ;;
+    *)
+        echo "Which init system are you using?"
+        echo "  1) systemd (Arch Linux / EndeavourOS / CachyOS)"
+        echo "  2) dinit   (Artix Linux)"
+        echo "  3) runit   (Artix Linux)"
+        echo "  4) openrc  (Artix Linux)"
+        echo "  5) s6      (Artix Linux)"
+        read -rp "Enter choice [1-5]: " init_choice
+
+        case "$init_choice" in
+            1) INIT_SYS="systemd" ;;
+            2) INIT_SYS="dinit" ;;
+            3) INIT_SYS="runit" ;;
+            4) INIT_SYS="openrc" ;;
+            5) INIT_SYS="s6" ;;
+            *) echo "Invalid choice, defaulting to systemd."; INIT_SYS="systemd" ;;
+        esac
+        ;;
 esac
 
 echo "==> Selected init system: $INIT_SYS"
