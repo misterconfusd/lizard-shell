@@ -208,7 +208,7 @@ window-rule {
 }
 
 animations {
-    slowdown 2.00
+    slowdown 1.00
 
     workspace-switch {
         spring damping-ratio=0.92 stiffness=950 epsilon=0.0001
