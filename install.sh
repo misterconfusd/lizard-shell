@@ -27,7 +27,7 @@ echo "==> Selected init system: $INIT_SYS"
 
 echo "==> 1. Installing Core Compositor, Bar, Launcher & Terminals..."
 sudo pacman -S --needed --noconfirm \
-    rustup pkgconf base-devel gtk4 gtk4-layer-shell gammastep xsettingsd \
+    pkgconf base-devel gtk4 gtk4-layer-shell gammastep xsettingsd \
     niri xwayland-satellite xorg-xhost \
     waybar rofi foot mako swaybg wl-clipboard
 
@@ -120,14 +120,27 @@ if [ -f "$REPO_DIR/qt6ct-qss/graphite-mocha.qss" ]; then
     sudo cp "$REPO_DIR/qt6ct-qss/graphite-mocha.qss" /usr/share/qt6ct/qss/
 fi
 
-echo "==> 9. Building Native Rust Utilities..."
-if command -v rustup >/dev/null 2>&1; then
-    rustup default stable 2>/dev/null || true
-fi
-
+echo "==> 9. Installing / Building Native Rust Utilities..."
 BUILD_DIR="/tmp/niri-cargo-target"
 mkdir -p "$HOME/.local/bin"
 RUST_APPS=("control-center" "layout-tuner" "niri-titlebar" "theme-studio" "start-menu" "niri-bar" "niri-notify" "niri-super" "niri-memboost" "niri-shot")
+
+need_build=0
+for app in "${RUST_APPS[@]}"; do
+    if [ "${FORCE_BUILD:-0}" = "1" ] || [ ! -x "$REPO_DIR/bin/$app" ]; then
+        need_build=1
+        break
+    fi
+done
+
+if [ "$need_build" -eq 1 ]; then
+    if ! command -v rustup >/dev/null 2>&1; then
+        echo "   -> Installing rustup for source build..."
+        sudo pacman -S --needed --noconfirm rustup
+    fi
+    rustup default stable 2>/dev/null || true
+fi
+
 for app in "${RUST_APPS[@]}"; do
     if [ "${FORCE_BUILD:-0}" != "1" ] && [ -x "$REPO_DIR/bin/$app" ]; then
         echo "   -> Installing prebuilt $app..."
