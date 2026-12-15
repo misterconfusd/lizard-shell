@@ -17,6 +17,6 @@ A lightweight, cohesive Wayland desktop environment built around **Niri**, **Mat
 ## Quick Install & Sync
 
 ```bash
-./install.sh   # Builds all 7 Rust binaries, configures D-Bus activation, and links configs
+./install.sh   # Builds all 11 Rust binaries, configures D-Bus activation, and links configs
 ./sync.sh      # Syncs live configs back to repo and pushes to GitHub
 ```
