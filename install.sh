@@ -51,18 +51,18 @@ echo "==> 1. Installing Core Compositor, Bar, Launcher & Terminals..."
 sudo pacman -S --needed --noconfirm \
     pkgconf base-devel gtk4 gtk4-layer-shell gammastep xsettingsd \
     niri xwayland-satellite xorg-xhost \
-    waybar rofi foot swaybg wl-clipboard
+    rofi foot swaybg wl-clipboard
 
 echo "==> 2. Installing File Manager, Screenshot & Audio/System Essentials..."
 sudo pacman -S --needed --noconfirm \
-    thunar gvfs-mtp tumbler grim slurp \
-    pipewire pipewire-pulse pipewire-alsa wireplumber pamixer pavucontrol brightnessctl \
-    blueman networkmanager polkit-gnome gnome-keyring libnotify \
+    thunar gvfs-mtp tumbler ffmpegthumbnailer grim \
+    pipewire pipewire-pulse pipewire-alsa wireplumber pavucontrol brightnessctl \
+    blueman polkit-gnome gnome-keyring libnotify \
     python-pillow python-gobject
 
 echo "==> 3. Installing GTK, Qt & Core Fonts..."
 sudo pacman -S --needed --noconfirm \
-    gnome-themes-extra nwg-look qt6ct kvantum \
+    gnome-themes-extra qt6ct kvantum \
     ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji
 
 # 3. Optional / AUR Packages
@@ -76,7 +76,7 @@ fi
 read -rp "Install optional desktop tools & AUR extras (xfdesktop, rofimoji, btop, mpv, waypaper, gpu-screen-recorder)? [y/N]: " opt_choice
 if [[ "${opt_choice:-N}" =~ ^[Yy]$ ]]; then
     sudo pacman -S --needed --noconfirm \
-        xfdesktop ffmpegthumbnailer xarchiver rofimoji xclip \
+        xfdesktop xarchiver rofimoji \
         mpv btop python-pipx qt5ct \
         ttf-googlesanscode-nerd ttf-dejavu
 
