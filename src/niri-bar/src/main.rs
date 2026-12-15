@@ -1,5 +1,5 @@
 mod tray;
-mod cc;
+// mod cc;
 mod launcher;
 use gtk4::gdk::Display;
 use gtk4::gio::ApplicationFlags;
@@ -1299,7 +1299,7 @@ win.set_child(Some(&bar_box));
         }
 
         launcher::mount(app);
-        cc::mount(app);
+        // cc::mount(app);
         net_pill.set_visible(init_cfg.show_net);
         vol_pill.set_visible(init_cfg.show_vol);
         cpu_pill.set_visible(init_cfg.show_sys);

@@ -1039,7 +1039,14 @@ fn main() {
         });
 
         split.append(&left_col); split.append(&right_col); root.append(&split);
-        rev.set_child(Some(&root)); win.set_child(Some(&rev)); animate_drop(&win, &rev, true, is_closing.clone());
+        rev.set_child(Some(&root)); win.set_child(Some(&rev));
+        let is_daemon = std::env::var("CC_DAEMON").as_deref() == Ok("1");
+        if is_daemon {
+            rev.set_reveal_child(false);
+            win.set_visible(false);
+        } else {
+            animate_drop(&win, &rev, true, is_closing.clone());
+        }
 
         let refresh = {
             let (wb, bb, hb, ab, db, nb, vs, vm, vml, ms, mm, mml, bs, bat_l, vpn_l, rec_l, n_l, mt_l, ma_l, pb_btn) = (
