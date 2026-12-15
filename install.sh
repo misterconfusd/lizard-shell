@@ -107,6 +107,8 @@ install_tree_safe() {
         if [ -d "$src" ]; then
             mkdir -p "$dst"
         elif [ -f "$src" ]; then
+            [ "$src" -ef "$dst" ] && continue
+            [ -L "$dst" ] && rm -f "$dst"
             mkdir -p "$(dirname "$dst")"
             if [ -e "$dst" ] && ! cmp -s "$src" "$dst" 2>/dev/null; then
                 mkdir -p "$(dirname "$backup_root/$rel")"
