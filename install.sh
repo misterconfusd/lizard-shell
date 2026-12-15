@@ -55,7 +55,7 @@ sudo pacman -S --needed --noconfirm \
 
 echo "==> 2. Installing File Manager, Screenshot & Audio/System Essentials..."
 sudo pacman -S --needed --noconfirm \
-    thunar gvfs-mtp tumbler ffmpegthumbnailer grim \
+    thunar gvfs-mtp tumbler ffmpegthumbnailer grim slurp \
     pipewire pipewire-pulse pipewire-alsa wireplumber pavucontrol brightnessctl \
     blueman polkit-gnome gnome-keyring libnotify \
     python-pillow python-gobject
