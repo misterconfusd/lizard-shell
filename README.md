@@ -75,11 +75,11 @@ No bloated Electron apps here—just eleven snappy native utilities:
 
 A warm cup of mocha and huge gratitude to the creators and communities who made this setup possible:
 
-* **[vinceliuice](https://github.com)** — Creator of the **Graphite GTK theme**, **Orchis KDE/Kvantum theme**, and **Fluent icon theme** that give this desktop its cozy foundation.
-* **[YaLTeR](https://github.com)** — Creator of the **Niri** scrollable-tiling Wayland compositor.
-* **[InioX](https://github.com)** — Creator of **Matugen**, powering the dynamic Material You color generation across the entire rice.
+* **[vinceliuice](https://github.com/vinceliuice)** — Creator of the **Graphite GTK theme**, **Orchis KDE/Kvantum theme**, and **Fluent icon theme** that give this desktop its cozy foundation.
+* **[YaLTeR](https://github.com/yalter)** — Creator of the **Niri** scrollable-tiling Wayland compositor.
+* **[InioX](https://github.com/InioX)** — Creator of **Matugen**, powering the dynamic Material You color generation across the entire rice.
 * **The Core App & Toolkit Maintainers** — The developers behind **GTK4 & gtk4-layer-shell**, **Rust**, **Foot**, **Rofi / rofimoji**, **Btop**, **Thunar**, **Xfdesktop**, **Qt5ct / Qt6ct**, **Kvantum**, and **gpu-screen-recorder**.
-* **Artix & Arch Linux Communities** — For keeping lightweight, init-agnostic Linux flexible, hackable, and fun to tinker with.
+* **Artix & Arch Linux Communities** — For giving me too much freedom than Microslop gave me .
 
 ---
 
@@ -89,6 +89,8 @@ Most of the Rust and shell code in this repository—as well as this `README.md`
 
 Just because AI helped write the words above doesn’t make my **Special Thanks** any less real—every bit of gratitude to the theme makers, app developers, and Linux ricing community comes straight from the heart. ☕❤️
 
+Feel free to contact me via **[My Telegram account](https://t.me/mrconfusd)**
+
 ---
 
-*Brewed with way too much coffee and Rust by [@misterconfusd](https://github.com).*
+*Brewed with way too much coffee and Rust by [@misterconfusd](https://github.com/misterconfusd).*
