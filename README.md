@@ -14,6 +14,12 @@ A lightweight, cohesive Wayland desktop environment built around **Niri**, **Mat
 | **`layout-tuner`** | Live Geometry & Mode Tweaker | `0.0 MB` *(on-demand)* | Real-time Niri gaps, corner radii, animations, window island toggle, and `Bottom Bar` / `Top Bar` / `Pure Icon Dock` switcher |
 | **`theme-studio`** | Matugen Wallpaper & Color Studio | `0.0 MB` *(on-demand)* | Live wallpaper picker and Material You palette generator across Niri, GTK4, Foot, and all Rust widgets |
 
+| **niri-shot** | Screenshot & Region Capture | 0.0 MB *(on-demand)* | Fast Wayland region and screen capture utility |
+
+| **niri-memboost** | Memory Optimizer | 0.0 MB *(on-demand)* | Lightweight RAM cleanup helper |
+| **niri-super** | Super-Key Action Handler | 0.0 MB *(on-demand)* | Smart tap-vs-hold Super key dispatcher |
+| **niri-installer** | GTK4 GUI Installer | 0.0 MB *(on-demand)* | Interactive graphical setup wizard for Arch & Artix init systems |
+
 ## Quick Install & Sync
 
 ```bash
