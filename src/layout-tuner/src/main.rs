@@ -570,10 +570,10 @@ let pad_v = (c.app_pad / 2).max(2);
 let font_name_tmp = scan_system_fonts().get(c.font_idx as usize).cloned().unwrap_or_else(|| "JetBrains Mono".into());
 let gtk_geo = format!(
 "/* LAYOUT_TUNER_OVERRIDE */
-decoration, window.csd, window.background, headerbar, popover > contents, .cc-card, .sm-card, .ts-win, .lt-win {{ border-radius: {}px; border-width: {}px; }}
+decoration, window.csd, window.background, headerbar, popover > contents, .sm-card, .ts-win, .lt-win {{ border-radius: {}px; border-width: {}px; }}
 window.popup decoration, popover.background > contents, menu, .menu, .context-menu {{ border-radius: {}px; border-width: {}px; margin: 2px; }}
-frame > border, .card, .cc-drawer, .cc-slider-card, .cc-notif-card, .ts-card, .lt-card {{ border-radius: {}px; padding: {}px; border-width: {}px; }}
-button, entry, combobox, spinbutton, row, .cc-tile, .cc-dev-btn, .cc-mgr-btn, .cc-power-btn, .cc-notif-item, .ts-btn, .lt-btn {{ border-radius: {}px; padding: {}px {}px; }}
+frame > border, .card, .ts-card, .lt-card {{ border-radius: {}px; padding: {}px; border-width: {}px; }}
+button, entry, combobox, spinbutton, row, .ts-btn, .lt-btn {{ border-radius: {}px; padding: {}px {}px; }}
 scrollbar slider {{ min-width: {}px; min-height: {}px; border-radius: {}px; }}
 * {{ font-family: '{}', sans-serif; font-weight: {}; }}
 ",c.app_win_r, c.app_bw, c.pop_r, c.pop_bw, c.app_card_r, c.app_pad + 4, c.app_bw,c.app_btn_r, pad_v, c.app_pad + 2, c.app_sb, c.app_sb, c.app_sb_r, font_name_tmp, c.font_weight
