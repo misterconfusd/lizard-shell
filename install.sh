@@ -51,7 +51,7 @@ echo "==> 1. Installing Core Compositor, Bar, Launcher & Terminals..."
 sudo pacman -S --needed --noconfirm \
     pkgconf base-devel gtk4 gtk4-layer-shell gammastep xsettingsd \
     niri xwayland-satellite xorg-xhost \
-    waybar rofi foot mako swaybg wl-clipboard
+    waybar rofi foot swaybg wl-clipboard
 
 echo "==> 2. Installing File Manager, Screenshot & Audio/System Essentials..."
 sudo pacman -S --needed --noconfirm \
@@ -262,6 +262,7 @@ DBUS_EOF
 
 cat << 'SHIM_EOF' > "$HOME/.local/bin/makoctl"
 #!/usr/bin/env bash
+[ "${1:-}" = "reload" ] && exit 0
 exec "$HOME/.local/bin/niri-notify" "$@"
 SHIM_EOF
 chmod +x "$HOME/.local/bin/makoctl"
