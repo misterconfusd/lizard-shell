@@ -57,7 +57,7 @@ echo "==> 2. Installing File Manager, Screenshot & Audio/System Essentials..."
 sudo pacman -S --needed --noconfirm \
     thunar gvfs-mtp tumbler ffmpegthumbnailer grim slurp \
     pipewire pipewire-pulse pipewire-alsa wireplumber pavucontrol brightnessctl \
-    blueman polkit-gnome gnome-keyring libnotify \
+    blueman polkit-gnome gnome-keyring libnotify playerctl wtype \
     python-pillow python-gobject
 
 echo "==> 3. Installing GTK, Qt & Core Fonts..."
@@ -77,7 +77,7 @@ read -rp "Install optional desktop tools & AUR extras (xfdesktop, rofimoji, btop
 if [[ "${opt_choice:-N}" =~ ^[Yy]$ ]]; then
     sudo pacman -S --needed --noconfirm \
         xfdesktop xarchiver rofimoji \
-        mpv btop python-pipx qt5ct \
+        mpv mpv-mpris btop python-pipx qt5ct \
         ttf-googlesanscode-nerd ttf-dejavu
 
     if ! command -v waypaper >/dev/null 2>&1 && command -v pipx >/dev/null 2>&1; then
