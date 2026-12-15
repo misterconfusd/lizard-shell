@@ -30,6 +30,42 @@ No bloated Electron apps here—just eleven snappy native utilities:
 
 ---
 
+## ⌨️ Cozy Keybinds Cheat Sheet
+
+| Category | Keybind | Action |
+| :--- | :--- | :--- |
+| **Launchers & Apps** | `Super` (Tap) | Open `start-menu` |
+| | `Mod + Enter` | Open `foot` terminal |
+| | `Mod + B` | Launch Brave browser |
+| | `Mod + .` | Open `rofimoji` emoji picker |
+| **Rice Studios & Tools** | `Mod + W` | Open Wallpaper Picker / `theme-studio` |
+| | `Mod + Shift + L` | Open `layout-tuner` |
+| | `Mod + C` | Pick screen color (`color-picker`) |
+| | `Print` | Take screenshot (`niri-shot`) |
+| | `Mod + U` | Toggle screen recording (`record.sh`) |
+| **Window & Ribbon Flow** | `Mod + Q` | Close focused window |
+| | `Mod + Tab` | Toggle Niri Overview mode |
+| | `Mod + Left / Right` | Focus previous / next column |
+| | `Mod + Shift + Left / Right` | Move column left / right |
+| | `Mod + 1..4` | Switch workspace `1`–`4` |
+| | `Mod + Shift + 1..4` | Move column to workspace `1`–`4` |
+| | `Mod + R` | Cycle preset column widths |
+| | `Mod + F` / `Mod + Shift + F` | Maximize column / True fullscreen |
+| | `Mod + Shift + Space` | Toggle floating window |
+| | `Mod + Space` | Switch focus between tiling & floating |
+| | `Mod + - / =` (or `Mod + Ctrl + Arrows`) | Resize window width & height |
+| **System & Media** | `XF86Audio*` | Volume up / down / mute with OSD |
+| | `Mod + Shift + /` | Show Niri hotkey overlay |
+| | `Mod + Shift + E` | Exit Niri session |
+
+---
+
+## ⭐ Star History
+
+[![Star History Chart](https://star-history.com)](https://star-history.com)
+
+---
+
 ## 🚀 Brewing Your Setup
 
 1. Clone the repository and enter the directory:
