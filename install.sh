@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "=========================================="
 echo "  Niri Dynamic Mocha Dotfiles Installer"
 echo "=========================================="
+
+# 1. Init System Detection
 if [ "${INIT_SYS:-}" = "auto" ] || [ -z "${INIT_SYS:-}" ]; then
     if [ -d /run/systemd/system ] || [ "$(cat /proc/1/comm 2>/dev/null || true)" = "systemd" ]; then
         INIT_SYS="systemd"
@@ -21,8 +23,7 @@ if [ "${INIT_SYS:-}" = "auto" ] || [ -z "${INIT_SYS:-}" ]; then
 fi
 
 case "${INIT_SYS:-}" in
-    systemd|dinit|runit|openrc|s6)
-        ;;
+    systemd|dinit|runit|openrc|s6) ;;
     *)
         echo "Which init system are you using?"
         echo "  1) systemd (Arch Linux / EndeavourOS / CachyOS)"
@@ -38,13 +39,14 @@ case "${INIT_SYS:-}" in
             3) INIT_SYS="runit" ;;
             4) INIT_SYS="openrc" ;;
             5) INIT_SYS="s6" ;;
-            *) echo "Invalid choice, defaulting to systemd."; INIT_SYS="systemd" ;;
+            *) echo "Invalid choice, defaulting to dinit."; INIT_SYS="dinit" ;;
         esac
         ;;
 esac
 
 echo "==> Selected init system: $INIT_SYS"
 
+# 2. Core Packages
 echo "==> 1. Installing Core Compositor, Bar, Launcher & Terminals..."
 sudo pacman -S --needed --noconfirm \
     pkgconf base-devel gtk4 gtk4-layer-shell gammastep xsettingsd \
@@ -63,26 +65,32 @@ sudo pacman -S --needed --noconfirm \
     gnome-themes-extra nwg-look qt6ct kvantum \
     ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji
 
+# 3. Optional / AUR Packages
+AUR_HELPER=""
+if command -v paru >/dev/null 2>&1; then
+    AUR_HELPER="paru"
+elif command -v yay >/dev/null 2>&1; then
+    AUR_HELPER="yay"
+fi
+
 read -rp "Install optional extra tools/AUR extras (mpv, viewnior, btop, fastfetch, satty, gpu-screen-recorder)? [y/N]: " opt_choice
-if [[ "$opt_choice" =~ ^[Yy]$ ]]; then
+if [[ "${opt_choice:-N}" =~ ^[Yy]$ ]]; then
     sudo pacman -S --needed --noconfirm \
         xfdesktop pcmanfm-qt ffmpegthumbnailer xarchiver rofimoji xclip wtype \
         viewnior mpv fastfetch btop fzf bat entr python-pipx qt5ct \
         ttf-googlesanscode-nerd ttf-dejavu
-    if command -v paru >/dev/null 2>&1; then
-        paru -S --needed --noconfirm matugen-bin gpu-screen-recorder waypaper swappy-git satty kvantum-theme-catppuccin-git
-    elif command -v yay >/dev/null 2>&1; then
-        yay -S --needed --noconfirm matugen-bin gpu-screen-recorder waypaper swappy-git satty kvantum-theme-catppuccin-git
+    if [ -n "$AUR_HELPER" ]; then
+        "$AUR_HELPER" -S --needed --noconfirm matugen-bin gpu-screen-recorder waypaper swappy-git satty kvantum-theme-catppuccin-git
     fi
-elif command -v paru >/dev/null 2>&1; then
-    paru -S --needed --noconfirm matugen-bin
-elif command -v yay >/dev/null 2>&1; then
-    yay -S --needed --noconfirm matugen-bin
+elif [ -n "$AUR_HELPER" ]; then
+    "$AUR_HELPER" -S --needed --noconfirm matugen-bin
 fi
 
-echo "==> 7. Backing up existing configs safely to ~/.config-backup..."
+# 4. Safe Config & Script Deployment
+echo "==> 4. Backing up existing configs safely to ~/.config-backup..."
 BACKUP_DIR="$HOME/.config-backup-$(date +%Y%m%d-%H%M%S)"
-mkdir -p "$BACKUP_DIR" ~/.config ~/.local/bin ~/.themes ~/Pictures/Wallpapers
+BIN_BACKUP_DIR="$HOME/.local-bin-backup-$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$BACKUP_DIR" "$BIN_BACKUP_DIR" ~/.config ~/.local/bin ~/.themes ~/Pictures/Wallpapers
 
 install_tree_safe() {
     local src_root="$1"
@@ -91,6 +99,10 @@ install_tree_safe() {
     [ -d "$src_root" ] || return 0
     while IFS= read -r -d '' src; do
         local rel="${src#$src_root/}"
+        # Skip leftover backup files
+        case "$rel" in
+            *.bak|*.backup|*~) continue ;;
+        esac
         local dst="$dst_root/$rel"
         if [ -d "$src" ]; then
             mkdir -p "$dst"
@@ -107,8 +119,7 @@ install_tree_safe() {
 
 install_tree_safe "$REPO_DIR/.config" "$HOME/.config" "$BACKUP_DIR"
 
-echo "==> 8. Installing Custom Scripts, Themes, Icons, QSS & Wallpapers..."
-BIN_BACKUP_DIR="$HOME/.local-bin-backup-$(date +%Y%m%d-%H%M%S)"
+echo "==> 5. Installing Custom Scripts, Themes, Icons, QSS & Wallpapers..."
 install_tree_safe "$REPO_DIR/.local/bin" "$HOME/.local/bin" "$BIN_BACKUP_DIR"
 find ~/.local/bin -maxdepth 1 -type f -exec chmod +x {} +
 
@@ -117,16 +128,16 @@ if [ -d "$REPO_DIR/wallpapers" ]; then
 fi
 
 if [ -d "$REPO_DIR/themes/Graphite-Mocha" ]; then
-    cp -r "$REPO_DIR/themes/Graphite-Mocha" ~/.themes/
+    cp -rf "$REPO_DIR/themes/Graphite-Mocha" ~/.themes/
     sudo mkdir -p /usr/share/themes
-    sudo cp -r "$REPO_DIR/themes/Graphite-Mocha" /usr/share/themes/
+    sudo cp -rf "$REPO_DIR/themes/Graphite-Mocha" /usr/share/themes/
 fi
 
 if [ "${SKIP_ICONS:-0}" = "1" ]; then
     echo "   -> Skipping icon installation (SKIP_ICONS=1)"
 elif [ -d "$REPO_DIR/icons" ]; then
     sudo mkdir -p /usr/share/icons
-    sudo cp -r "$REPO_DIR/icons/"* /usr/share/icons/
+    sudo cp -rf "$REPO_DIR/icons/"* /usr/share/icons/
     for idir in /usr/share/icons/Fluent*; do
         [ -d "$idir" ] && sudo gtk-update-icon-cache -f -t "$idir" 2>/dev/null || true
     done
@@ -137,60 +148,73 @@ if [ "${SKIP_QT_THEMES:-0}" = "1" ]; then
 else
     if [ -d "$REPO_DIR/kvantum-themes" ]; then
         mkdir -p ~/.config/Kvantum
-        cp -r "$REPO_DIR/kvantum-themes/"* ~/.config/Kvantum/
+        cp -rf "$REPO_DIR/kvantum-themes/"* ~/.config/Kvantum/
     fi
 
     if [ -f "$REPO_DIR/qt6ct-qss/graphite-mocha.qss" ]; then
         sudo mkdir -p /usr/share/qt6ct/qss
-        sudo cp "$REPO_DIR/qt6ct-qss/graphite-mocha.qss" /usr/share/qt6ct/qss/
+        sudo cp -f "$REPO_DIR/qt6ct-qss/graphite-mocha.qss" /usr/share/qt6ct/qss/
     fi
 fi
 
-echo "==> 9. Installing / Building Native Rust Utilities..."
+# 5. Native Rust Suite Deployment
+echo "==> 6. Installing / Building Native Rust Utilities..."
 if [ "${SKIP_RUST_APPS:-0}" = "1" ]; then
     echo "   -> Skipping Rust utilities (SKIP_RUST_APPS=1)"
 else
-BUILD_DIR="/tmp/niri-cargo-target"
-mkdir -p "$HOME/.local/bin"
-RUST_APPS=("control-center" "layout-tuner" "niri-titlebar" "theme-studio" "start-menu" "niri-bar" "niri-notify" "niri-super" "niri-memboost" "niri-shot")
+    BUILD_DIR="/tmp/niri-cargo-target"
+    mkdir -p "$HOME/.local/bin"
+    RUST_APPS=(
+        "control-center"
+        "layout-tuner"
+        "niri-titlebar"
+        "theme-studio"
+        "start-menu"
+        "niri-bar"
+        "niri-notify"
+        "niri-super"
+        "niri-memboost"
+        "niri-shot"
+        "niri-installer"
+    )
 
-need_build=0
-for app in "${RUST_APPS[@]}"; do
-    if [ "${FORCE_BUILD:-0}" = "1" ] || [ ! -x "$REPO_DIR/bin/$app" ]; then
-        need_build=1
-        break
-    fi
-done
+    need_build=0
+    for app in "${RUST_APPS[@]}"; do
+        if [ "${FORCE_BUILD:-0}" = "1" ] || [ ! -x "$REPO_DIR/bin/$app" ]; then
+            need_build=1
+            break
+        fi
+    done
 
-if [ "$need_build" -eq 1 ]; then
-    if ! command -v rustup >/dev/null 2>&1; then
-        echo "   -> Installing rustup for source build..."
-        sudo pacman -S --needed --noconfirm rustup
+    if [ "$need_build" -eq 1 ] && ! command -v cargo >/dev/null 2>&1; then
+        echo "   -> Installing Rust toolchain for source build..."
+        sudo pacman -S --needed --noconfirm rustup || sudo pacman -S --needed --noconfirm rust
+        command -v rustup >/dev/null 2>&1 && rustup default stable 2>/dev/null || true
     fi
-    rustup default stable 2>/dev/null || true
+
+    for app in "${RUST_APPS[@]}"; do
+        if [ "${FORCE_BUILD:-0}" != "1" ] && [ -x "$REPO_DIR/bin/$app" ]; then
+            echo "   -> Installing prebuilt $app..."
+            cp -f "$REPO_DIR/bin/$app" "$HOME/.local/bin/$app"
+            chmod +x "$HOME/.local/bin/$app"
+        elif [ -d "$REPO_DIR/src/$app" ]; then
+            echo "   -> Building $app from source..."
+            mkdir -p "$BUILD_DIR"
+            CARGO_TARGET_DIR="$BUILD_DIR" cargo build --release --manifest-path "$REPO_DIR/src/$app/Cargo.toml"
+            cp -f "$BUILD_DIR/release/$app" "$HOME/.local/bin/$app"
+            chmod +x "$HOME/.local/bin/$app"
+        else
+            echo "   -> Warning: $app not found in bin/ or src/"
+        fi
+    done
+    rm -rf "$BUILD_DIR" "$REPO_DIR"/src/*/target
 fi
 
-for app in "${RUST_APPS[@]}"; do
-    if [ "${FORCE_BUILD:-0}" != "1" ] && [ -x "$REPO_DIR/bin/$app" ]; then
-        echo "   -> Installing prebuilt $app..."
-        cp -f "$REPO_DIR/bin/$app" "$HOME/.local/bin/$app"
-        chmod +x "$HOME/.local/bin/$app"
-    elif [ -d "$REPO_DIR/src/$app" ]; then
-        echo "   -> Building $app from source..."
-        mkdir -p "$BUILD_DIR"
-        CARGO_TARGET_DIR="$BUILD_DIR" cargo build --release --manifest-path "$REPO_DIR/src/$app/Cargo.toml"
-        cp -f "$BUILD_DIR/release/$app" "$HOME/.local/bin/$app"
-        chmod +x "$HOME/.local/bin/$app"
-    fi
-done
-rm -rf "$BUILD_DIR" "$REPO_DIR"/src/*/target
-fi
-
-# Replace literal '$HOME' or '/home/confusd' placeholders in text files only (skipping ELF binaries)
+# 6. Path & Init System Adaptation
+echo "==> 7. Adapting configs for $INIT_SYS..."
 find ~/.config ~/.local/bin -type f -exec grep -Iq . {} \; \
     -exec sed -i "s|\$HOME|$HOME|g; s|/home/confusd|$HOME|g" {} + 2>/dev/null || true
 
-echo "==> 10. Adapting configs for $INIT_SYS..."
 if [ "$INIT_SYS" = "systemd" ]; then
     sed -i '/spawn-at-startup "pipewire"/d; /spawn-at-startup "wireplumber"/d; /spawn-at-startup "pipewire-pulse"/d' ~/.config/niri/config.kdl 2>/dev/null || true
     systemctl --user enable --now pipewire pipewire-pulse wireplumber 2>/dev/null || true
@@ -201,7 +225,9 @@ else
         -exec sed -i 's/systemctl reboot/loginctl reboot/g; s/systemctl poweroff/loginctl poweroff/g' {} + 2>/dev/null || true
 fi
 
-echo "==> 11. Initializing Dynamic Matugen Theme & Root Symlinks..."
+# 7. Matugen Theme & Root Symlinks
+echo "==> 8. Initializing Dynamic Matugen Theme & Root Symlinks..."
+mkdir -p ~/.config/matugen ~/.themes/Graphite-Dynamic
 if command -v matugen >/dev/null 2>&1; then
     matugen color hex -m dark "#cba6f7"
     echo 'matugen color hex -m dark "#cba6f7"' > ~/.config/matugen/last-theme.sh
@@ -210,15 +236,16 @@ fi
 sudo bash -c "
 mkdir -p /root/.config /root/.themes
 rm -rf /root/.themes/Graphite-Dynamic /root/.config/gtk-3.0 /root/.config/gtk-4.0 /root/.config/qt6ct /root/.config/fontconfig /root/.config/xfce4
-ln -s $HOME/.themes/Graphite-Dynamic /root/.themes/Graphite-Dynamic
-ln -s $HOME/.config/gtk-3.0 /root/.config/gtk-3.0
-ln -s $HOME/.config/gtk-4.0 /root/.config/gtk-4.0
-ln -s $HOME/.config/qt6ct /root/.config/qt6ct
-ln -s $HOME/.config/fontconfig /root/.config/fontconfig
-ln -s $HOME/.config/xfce4 /root/.config/xfce4
+ln -s '$HOME/.themes/Graphite-Dynamic' /root/.themes/Graphite-Dynamic
+ln -s '$HOME/.config/gtk-3.0' /root/.config/gtk-3.0
+ln -s '$HOME/.config/gtk-4.0' /root/.config/gtk-4.0
+ln -s '$HOME/.config/qt6ct' /root/.config/qt6ct
+ln -s '$HOME/.config/fontconfig' /root/.config/fontconfig
+ln -s '$HOME/.config/xfce4' /root/.config/xfce4
 "
 
-echo "==> 12. Registering D-Bus Notification Service & Compatibility Shim..."
+# 8. D-Bus Notification Service
+echo "==> 9. Registering D-Bus Notification Service & Compatibility Shim..."
 mkdir -p "$HOME/.local/share/dbus-1/services" "$HOME/.local/bin"
 cat << DBUS_EOF > "$HOME/.local/share/dbus-1/services/org.freedesktop.Notifications.service"
 [D-BUS Service]
@@ -226,13 +253,14 @@ Name=org.freedesktop.Notifications
 Exec=$HOME/.local/bin/niri-notify
 DBUS_EOF
 
-cat << SHIM_EOF > "$HOME/.local/bin/makoctl"
+cat << 'SHIM_EOF' > "$HOME/.local/bin/makoctl"
 #!/usr/bin/env bash
-exec "\$HOME/.local/bin/niri-notify" "\$@"
+exec "$HOME/.local/bin/niri-notify" "$@"
 SHIM_EOF
 chmod +x "$HOME/.local/bin/makoctl"
 
-echo "==> 13. Rebuilding Font Cache..."
-fc-cache -fv
+# 9. Font Cache
 
+echo "==> 10. Rebuilding Font Cache..."
+fc-cache -fv
 echo "✅ Done! Configured for $INIT_SYS. Log out and select Niri to apply everything."
