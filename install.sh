@@ -73,14 +73,19 @@ elif command -v yay >/dev/null 2>&1; then
     AUR_HELPER="yay"
 fi
 
-read -rp "Install optional extra tools/AUR extras (mpv, viewnior, btop, fastfetch, satty, gpu-screen-recorder)? [y/N]: " opt_choice
+read -rp "Install optional desktop tools & AUR extras (xfdesktop, rofimoji, btop, mpv, waypaper, gpu-screen-recorder)? [y/N]: " opt_choice
 if [[ "${opt_choice:-N}" =~ ^[Yy]$ ]]; then
     sudo pacman -S --needed --noconfirm \
-        xfdesktop pcmanfm-qt ffmpegthumbnailer xarchiver rofimoji xclip wtype \
-        viewnior mpv fastfetch btop fzf bat entr python-pipx qt5ct \
+        xfdesktop ffmpegthumbnailer xarchiver rofimoji xclip \
+        mpv btop python-pipx qt5ct \
         ttf-googlesanscode-nerd ttf-dejavu
+
+    if ! command -v waypaper >/dev/null 2>&1 && command -v pipx >/dev/null 2>&1; then
+        pipx install waypaper || true
+    fi
+
     if [ -n "$AUR_HELPER" ]; then
-        "$AUR_HELPER" -S --needed --noconfirm matugen-bin gpu-screen-recorder waypaper swappy-git satty kvantum-theme-catppuccin-git
+        "$AUR_HELPER" -S --needed --noconfirm matugen-bin gpu-screen-recorder
     fi
 elif [ -n "$AUR_HELPER" ]; then
     "$AUR_HELPER" -S --needed --noconfirm matugen-bin
