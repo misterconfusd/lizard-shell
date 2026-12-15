@@ -1,28 +1,44 @@
-# Niri Mocha Dotfiles
+# ☕ Niri Mocha Dotfiles
 
-A lightweight, cohesive Wayland desktop environment built around **Niri**, **Matugen** dynamic Material You theming, and a **100% native Rust + GTK4 Layer-Shell** UI suite (~73 MB total real PSS footprint).
+> *"Like a warm cup of mocha on a rainy night—except your windows scroll infinitely and your RAM stays under 75 MB."*
 
-## Native Rust Desktop Suite (`src/`)
+A cozy, lightweight Wayland desktop built around the **Niri** scrollable-tiling compositor, **Matugen** dynamic Material You theming, and a **100% native Rust + GTK4 Layer-Shell** UI suite.
 
-| Binary | Role | Idle RAM (PSS) | Highlights |
-| :--- | :--- | :---: | :--- |
-| **`niri-bar`** | Status Bar & Auto-Hide Dock | `13.8 MB` | Dual-mode (`Full Bar` / `Pure Icon Dock`) toggled live via `layout-tuner`, animated workspace pills, custom SVG CPU/RAM icons, 8-band Goertzel audio spectrum visualizer |
-| **`niri-titlebar`** | Top Dynamic Window Island | `9.9 MB` | Magnetic top-center hover reveal showing focused app icon/title, direct window controls (Float, Center, Maximize, Fullscreen, Close), and scroll-wheel column switching |
-| **`niri-notify`** | Dynamic Island Notifications | `0.0 MB` *(on-demand)* | D-Bus (`org.freedesktop.Notifications`) auto-activated pill with Cairo radial countdown ring, hover/click detail expansion, DND mode, and history integration |
-| **`start-menu`** | Command & App Launcher | `0.0 MB` *(on-demand)* | Instant launcher with Quick Places, pinned apps, live math evaluator (`1+1`), file search, borderless search morphing, and native right-click/power popovers |
-| **`control-center`** | Quick Settings & Alerts | `0.0 MB` *(on-demand)* | Network, Bluetooth, audio sliders, brightness, Do-Not-Disturb toggle, and notification history drawer |
-| **`layout-tuner`** | Live Geometry & Mode Tweaker | `0.0 MB` *(on-demand)* | Real-time Niri gaps, corner radii, animations, window island toggle, and `Bottom Bar` / `Top Bar` / `Pure Icon Dock` switcher |
-| **`theme-studio`** | Matugen Wallpaper & Color Studio | `0.0 MB` *(on-demand)* | Live wallpaper picker and Material You palette generator across Niri, GTK4, Foot, and all Rust widgets |
+---
 
-| **niri-shot** | Screenshot & Region Capture | 0.0 MB *(on-demand)* | Fast Wayland region and screen capture utility |
+## ✨ Why This Setup Feels Like Home
 
-| **niri-memboost** | Memory Optimizer | 0.0 MB *(on-demand)* | Lightweight RAM cleanup helper |
-| **niri-super** | Super-Key Action Handler | 0.0 MB *(on-demand)* | Smart tap-vs-hold Super key dispatcher |
-| **niri-installer** | GTK4 GUI Installer | 0.0 MB *(on-demand)* | Interactive graphical setup wizard for Arch & Artix init systems |
+* **Scrollable Peace of Mind:** Niri arranges windows on an infinite horizontal ribbon—no more squinting at 1/16th-screen terminal panes.
+* **Chameleon Colors:** Pick a wallpaper in `theme-studio` and Matugen automatically brews a fresh, matching palette across Niri, GTK3/4, Qt5/6, Foot, Btop, Rofi, and every custom Rust widget.
+* **Pure Rust, Zero Electron:** Every bar, popup, notification island, and settings drawer is written natively in Rust + GTK4.
+* **Init-System Agnostic:** Built on Artix Linux (`dinit`), with automatic detection and support for `systemd`, `dinit`, `runit`, `openrc`, and `s6`.
 
-## Quick Install & Sync
+---
 
-```bash
-./install.sh   # Builds all 11 Rust binaries, configures D-Bus activation, and links configs
-./sync.sh      # Syncs live configs back to repo and pushes to GitHub
-```
+## 🛠️ The 11-Piece Rust Toolkit (`src/`)
+
+No bloated Electron apps here—just eleven snappy native utilities:
+
+* **niri-bar** — Live status panel and auto-hide icon dock with animated workspaces and audio spectrum bars.
+* **niri-titlebar** — Top-center hover island with window controls and scroll-wheel column switching.
+* **niri-notify** — On-demand D-Bus notification pill with radial countdown timer and Do-Not-Disturb mode.
+* **start-menu** — Fast app launcher with quick places, pinned items, and built-in math evaluation.
+* **control-center** — Pop-out drawer for Wi-Fi, Bluetooth, audio sliders, brightness, and alert history.
+* **layout-tuner** — Real-time slider controls for gaps, corner rounding, animations, and bar placement.
+* **theme-studio** — Wallpaper browser that generates matching palettes across GTK, Qt, terminals, and widgets.
+* **Plus 4 Lightweight Helpers** — `niri-shot` (captures), `niri-memboost` (RAM cleanup), `niri-super` (tap/hold Super key), and `niri-installer` (GTK4 setup wizard).
+
+---
+
+## 🚀 Brewing Your Setup
+
+1. Clone the repository and enter the directory:
+   ```bash
+   git clone https://github.com && cd niri-mocha-dotfiles
+   ```
+2. Run `./install.sh` (or `./gui-install.sh` for the graphical wizard) to deploy configs, themes, and all 11 Rust binaries.
+3. Run `./sync.sh` anytime to pull live tweaks back into your repo and push to GitHub.
+
+---
+
+*Brewed with way too much coffee and Rust by [@misterconfusd](https://github.com).*
