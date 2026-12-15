@@ -173,12 +173,11 @@ fn animate_island_slide(island: &GtkBox, show: bool, gen_cell: &Rc<Cell<u64>>, o
 fn append_history(item: &NotifItem) {
     let path = history_file();
     let mut lines: Vec<String> = fs::read_to_string(&path).unwrap_or_default().lines().map(|l| l.to_string()).collect();
-    let clean_body = item.body.replace('\n', " ");
-    let entry = if clean_body.is_empty() {
-        format!("Notification {}: {}", item.id, item.summary)
-    } else {
-        format!("Notification {}: {} — {}", item.id, item.summary, clean_body)
-    };
+    let clean_app = item.app_name.replace('|', " ").replace('\n', " ");
+    let clean_ico = item.app_icon.replace('|', " ").replace('\n', " ");
+    let clean_sum = item.summary.replace('|', " ").replace('\n', " ");
+    let clean_body = item.body.replace('|', " ").replace('\n', " ");
+    let entry = format!("{}|{}|{}|{}|{}", item.id, clean_app, clean_ico, clean_sum, clean_body);
     lines.insert(0, entry);
     lines.truncate(40);
     let _ = fs::write(&path, lines.join("\n") + "\n");
