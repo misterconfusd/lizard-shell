@@ -42,28 +42,6 @@ enum ResultItem {
 }
 
 const STATIC_CSS: &str = "
-/* Smooth GTK4 transitions across widgets */
-button, .sm-place-chip, .sm-pin-btn, .sm-dock-btn, .sm-ctx-btn, .sm-clear-btn {
-    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
-                color 160ms cubic-bezier(0.22, 1, 0.36, 1),
-                border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
-                opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-row, list row, .sm-row {
-    transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
-                color 150ms cubic-bezier(0.22, 1, 0.36, 1),
-                border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
-                opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-entry, .sm-search-pill {
-    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
-                border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
-                opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-revealer > * {
-    transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
 window, window.background, window.csd, window.sm-window, window.sm-window.background {
     background: transparent;
     background-color: transparent;
@@ -74,20 +52,20 @@ window, window.background, window.csd, window.sm-window, window.sm-window.backgr
 }
 .sm-backdrop { background-color: rgba(0, 0, 0, 0.01); }
 .sm-card { padding: 10px; border-radius: 14px; min-width: 340px; min-height: 450px; }
-.sm-header-title { font-size: 9; font-weight: bold; }
-.sm-header-sub { font-size: 9; opacity: 0.6; }
-.sm-place-chip { border-radius: 999px; padding: 4px 10px; font-size: 9; font-weight: 600; border: none; outline: none; box-shadow: none; background-image: none; }
-.sm-ascii-pill { font-family: monospace; font-size: 9; font-weight: bold; padding: 3px 10px; border-radius: 999px; }
+.sm-header-title { font-size: 10.5pt; font-weight: bold; }
+.sm-header-sub { font-size: 7.8pt; opacity: 0.6; }
+.sm-place-chip { border-radius: 999px; padding: 4px 10px; font-size: 8pt; font-weight: 600; border: none; outline: none; box-shadow: none; background-image: none; }
+.sm-ascii-pill { font-family: monospace; font-size: 8.5pt; font-weight: bold; padding: 3px 10px; border-radius: 999px; }
 .sm-section-card { border-radius: 12px; padding: 8px; }
 .sm-pin-btn { border-radius: 10px; padding: 6px 4px; border: none; outline: none; box-shadow: none; background: transparent; background-image: none; }
-.sm-pin-lbl { font-size: 9; font-weight: 600; margin-top: 4px; }
+.sm-pin-lbl { font-size: 7.8pt; font-weight: 600; margin-top: 4px; }
 .sm-list { background: transparent; }
-.sm-row { padding: 7px 10px; border-radius: 10px; transition: none; }
-.sm-search-badge { font-size: 9; font-weight: bold; padding: 2px 8px; border-radius: 999px; }
+.sm-row { padding: 7px 10px; border-radius: 10px; transition: all 140ms cubic-bezier(0.22, 1, 0.36, 1); }
+.sm-search-badge { font-size: 7.8pt; font-weight: bold; padding: 2px 8px; border-radius: 999px; }
 .sm-clear-btn { min-width: 22px; max-width: 22px; min-height: 22px; max-height: 22px; border-radius: 999px; padding: 0; border: none; outline: none; box-shadow: none; background: transparent; }
-.sm-row-title { font-size: 9; font-weight: 600; }
-.sm-row-sub { font-size: 9; opacity: 0.62; }
-.sm-math-val { font-size: 9; font-weight: bold; }
+.sm-row-title { font-size: 9.5pt; font-weight: 600; }
+.sm-row-sub { font-size: 8pt; opacity: 0.62; }
+.sm-math-val { font-size: 10.5pt; font-weight: bold; }
 .sm-search-pill, .sm-search-pill:focus-within { border-radius: 999px; padding: 0 12px; min-height: 36px; max-height: 36px; border: 0px solid transparent; outline: none; box-shadow: none; }
 .sm-search-pill entry,
 .sm-search-pill entry:focus,
@@ -103,7 +81,7 @@ window, window.background, window.csd, window.sm-window, window.sm-window.backgr
     min-height: 24px;
     padding: 0 6px;
     margin: 0;
-    font-size: 9;
+    font-size: 9.6pt;
 }
 .sm-dock-btn {
     min-width: 36px; max-width: 36px;
@@ -123,7 +101,7 @@ popover, popover.background, popover > contents, popover.background > contents {
     padding: 0;
 }
 .sm-ctx-box { padding: 6px; border-radius: 12px; }
-.sm-ctx-btn { border-radius: 8px; padding: 6px 10px; font-size: 9; border: none; background: transparent; background-image: none; outline: none; box-shadow: none; }
+.sm-ctx-btn { border-radius: 8px; padding: 6px 10px; font-size: 9pt; border: none; background: transparent; background-image: none; outline: none; box-shadow: none; }
 .sm-ctx-btn image { -gtk-icon-style: symbolic; }
 .sm-ctx-btn.danger { color: #f38ba8; }
 scrollbar, scrollbar trough, scrollbar slider { min-width: 0; min-height: 0; opacity: 0; background: transparent; border: none; }
@@ -701,7 +679,7 @@ pinned_row.remove(&c);
 while let Some(c) = list.first_child() {
 list.remove(&c);
 }
-let apps_snapshot = all_apps.borrow();
+let apps_snapshot = all_apps.borrow().clone();
 let pinned_apps: Vec<AppEntry> = apps_snapshot.iter().filter(|a| a.pinned).take(5).cloned().collect();
 if pinned_apps.is_empty() || !query.trim().is_empty() {
 pinned_row.set_visible(false);
@@ -741,7 +719,7 @@ value: ans,
 }
 // 2. Matching applications
 let mut filtered_apps: Vec<AppEntry> = apps_snapshot
-.iter()
+.into_iter()
 .filter(|a| {
 if q.is_empty() {
 return true;
@@ -754,7 +732,6 @@ a.name.to_lowercase().contains(&q)
 || a.keywords.to_lowercase().contains(&q)
 || a.exec.to_lowercase().contains(&q)
 })
-.cloned()
 .collect();
 if !q.is_empty() {
 filtered_apps.sort_by_key(|a| {
@@ -858,10 +835,6 @@ let app = Application::builder()
 .flags(ApplicationFlags::NON_UNIQUE)
 .build();
 app.connect_activate(move |app| {
-    if let Some(settings) = gtk4::Settings::default() {
-        settings.set_property("gtk-enable-animations", false);
-    }
-
 let display = gtk4::gdk::Display::default().expect("No display");
 let static_provider = CssProvider::new();
 static_provider.load_from_data(STATIC_CSS);
@@ -912,10 +885,15 @@ win.set_margin(Edge::Left, 5);
 win.set_keyboard_mode(KeyboardMode::OnDemand);
 let card = GtkBox::new(Orientation::Vertical, 8);
 card.add_css_class("sm-card");
+let rev = Revealer::builder()
+    .transition_type(RevealerTransitionType::SlideRight)
+    .transition_duration(180)
+    .reveal_child(false)
+    .build();
 
 let top_revealer = Revealer::builder()
     .transition_type(RevealerTransitionType::SlideUp)
-    .transition_duration(0)
+    .transition_duration(170)
     .reveal_child(true)
     .build();
 
@@ -1062,7 +1040,7 @@ let make_dock_btn = |icons: &[&str], tip: &str| -> Button {
 
         let dock_rev = Revealer::builder()
             .transition_type(RevealerTransitionType::SlideLeft)
-            .transition_duration(0)
+            .transition_duration(170)
             .reveal_child(true)
             .build();
         let dock_group = GtkBox::new(Orientation::Horizontal, 6);
@@ -1079,6 +1057,30 @@ win.set_child(Some(&card));
 let all_apps = Rc::new(RefCell::new(load_apps()));
 let shown_items: Rc<RefCell<Vec<ResultItem>>> = Rc::new(RefCell::new(Vec::new()));
 let last_hide = Rc::new(RefCell::new(Instant::now() - Duration::from_secs(5)));
+// Animate ASCII wave + clock only when window is visible (0% CPU when hidden)
+{
+let win_c = win.clone();
+let badge_c = ascii_badge.clone();
+let frames = ["⣾⣽⣻⢿", "⣽⣻⢿⡿", "⣻⢿⡿⣟", "⢿⡿⣟⣯", "⡿⣟⣯⣷", "⣟⣯⣷⣾", "⣯⣷⣾⣽", "⣷⣾⣽⣻"];
+let mut tick: usize = 0;
+glib::timeout_add_local(Duration::from_millis(140), move || {
+if win_c.is_visible() {
+let now_secs = std::time::SystemTime::now()
+.duration_since(std::time::UNIX_EPOCH)
+.map(|d| d.as_secs())
+.unwrap_or(0);
+// Format local HH:MM via libc localtime
+let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+let t_val = now_secs as libc::time_t;
+unsafe { libc::localtime_r(&t_val, &mut tm); }
+let text = format!("{}  {:02}:{:02}:{:02}", frames[tick % frames.len()], tm.tm_hour, tm.tm_min, tm.tm_sec);
+badge_c.set_text(&text);
+tick = tick.wrapping_add(1);
+}
+glib::ControlFlow::Continue
+});
+}
+let anim_gen = Rc::new(std::cell::Cell::new(0u64));
 let hide_panel: Rc<dyn Fn()> = {
     let win = win.clone();
     let backdrop = backdrop.clone();
@@ -1088,29 +1090,58 @@ let hide_panel: Rc<dyn Fn()> = {
     let all_apps = all_apps.clone();
     let shown_items = shown_items.clone();
     let last_hide = last_hide.clone();
-
+    let anim_gen = anim_gen.clone();
+    let dyn_prov = dynamic_provider.clone();
     Rc::new(move || {
         if win.is_visible() {
+            let gen = anim_gen.get().wrapping_add(1);
+            anim_gen.set(gen);
             *last_hide.borrow_mut() = Instant::now();
             win.set_keyboard_mode(KeyboardMode::None);
             backdrop.set_visible(false);
-            win.set_visible(false);
 
-            if !search.text().is_empty() {
-                search.set_text("");
+            let start = Instant::now();
+            let dur = 150.0;
+            let w_c = win.clone();
+            let s_c = search.clone();
+            let l_c = list.clone();
+            let p_c = pinned_row.clone();
+            let a_c = all_apps.clone();
+            let sh_c = shown_items.clone();
+            let gen_c = anim_gen.clone();
+            let prov_c = dyn_prov.clone();
+            let slide_prov = CssProvider::new();
+            if let Some(disp) = gtk4::gdk::Display::default() {
+                gtk4::style_context_add_provider_for_display(&disp, &slide_prov, gtk4::STYLE_PROVIDER_PRIORITY_USER + 5);
             }
+            let _ = prov_c;
 
-            while let Some(c) = list.first_child() {
-                list.remove(&c);
-            }
-            while let Some(c) = pinned_row.first_child() {
-                pinned_row.remove(&c);
-            }
-
-            all_apps.borrow_mut().clear();
-            shown_items.borrow_mut().clear();
-
-            std::process::exit(0);
+            glib::timeout_add_local(Duration::from_millis(8), move || {
+                if gen_c.get() != gen {
+                    if let Some(disp) = gtk4::gdk::Display::default() {
+                        gtk4::style_context_remove_provider_for_display(&disp, &slide_prov);
+                    }
+                    return glib::ControlFlow::Break;
+                }
+                let t = (start.elapsed().as_secs_f64() * 1000.0 / dur).clamp(0.0, 1.0);
+                let ease = 1.0 - (1.0 - t).powi(3);
+                let ml = (-380.0 * ease).round() as i32;
+                slide_prov.load_from_data(&format!(".sm-card {{ margin-left: {}px; margin-right: {}px; }}", ml, -ml));
+                if t >= 1.0 {
+                    w_c.set_visible(false);
+                    if let Some(disp) = gtk4::gdk::Display::default() {
+                        gtk4::style_context_remove_provider_for_display(&disp, &slide_prov);
+                    }
+                    if !s_c.text().is_empty() { s_c.set_text(""); }
+                    while let Some(c) = l_c.first_child() { l_c.remove(&c); }
+                    while let Some(c) = p_c.first_child() { p_c.remove(&c); }
+                    a_c.borrow_mut().clear();
+                    sh_c.borrow_mut().clear();
+                    std::process::exit(0);
+                } else {
+                    glib::ControlFlow::Continue
+                }
+            });
         }
     })
 };
@@ -1205,50 +1236,21 @@ let hide = hide_panel.clone();
     let badge = match_badge.clone();
     let clr = clear_btn.clone();
     let shown_c = shown_items.clone();
-    let pending_search = Rc::new(RefCell::new(None::<glib::SourceId>));
     search.connect_changed(move |entry| {
-        let txt = entry.text().to_string();
+        let txt = entry.text();
         let is_searching = !txt.trim().is_empty();
-
         top_rev.set_reveal_child(!is_searching);
         d_rev.set_reveal_child(!is_searching);
         d_rev.set_visible(!is_searching);
         clr.set_visible(is_searching);
-
-        if let Some(source) = pending_search.borrow_mut().take() {
-            source.remove();
+        rebuild_ui(&pinned_row, &list, &all_apps, &txt, &shown_c, &reload, &hide);
+        if is_searching {
+            let cnt = shown_c.borrow().len();
+            badge.set_text(&format!("{} found", cnt));
+            badge.set_visible(true);
+        } else {
+            badge.set_visible(false);
         }
-
-        let pinned_row = pinned_row.clone();
-        let list = list.clone();
-        let all_apps = all_apps.clone();
-        let shown_c = shown_c.clone();
-        let reload = reload.clone();
-        let hide = hide.clone();
-        let badge = badge.clone();
-        let pending = pending_search.clone();
-
-        let source = glib::timeout_add_local_once(
-            Duration::from_millis(90),
-            move || {
-                pending.borrow_mut().take();
-
-                rebuild_ui(
-                    &pinned_row, &list, &all_apps, &txt,
-                    &shown_c, &reload, &hide
-                );
-
-                if is_searching {
-                    let cnt = shown_c.borrow().len();
-                    badge.set_text(&format!("{} found", cnt));
-                    badge.set_visible(true);
-                } else {
-                    badge.set_visible(false);
-                }
-            },
-        );
-
-        *pending_search.borrow_mut() = Some(source);
     });
 }
 }
@@ -1310,28 +1312,55 @@ let show_panel = {
     let search = search.clone();
     let dynamic_provider = dynamic_provider.clone();
     let reload = reload_fn.clone();
-
+    let anim_gen = anim_gen.clone();
     move || {
+        let gen = anim_gen.get().wrapping_add(1);
+        anim_gen.set(gen);
         apply_live_css(&dynamic_provider);
-
         top_revealer.set_reveal_child(true);
         dock_rev.set_visible(true);
         dock_rev.set_reveal_child(true);
-
         match_badge.set_visible(false);
         clear_btn.set_visible(false);
-
         reload();
+
+        let slide_prov = CssProvider::new();
+        slide_prov.load_from_data(".sm-card { margin-left: -380px; margin-right: 380px; }");
+        if let Some(disp) = gtk4::gdk::Display::default() {
+            gtk4::style_context_add_provider_for_display(&disp, &slide_prov, gtk4::STYLE_PROVIDER_PRIORITY_USER + 5);
+        }
 
         backdrop.set_visible(true);
         backdrop.present();
-
         win.set_margin(Edge::Left, 5);
         win.set_keyboard_mode(KeyboardMode::Exclusive);
         win.set_visible(true);
         win.present();
-
         search.grab_focus();
+
+        let start = Instant::now();
+        let dur = 160.0;
+        let gen_c = anim_gen.clone();
+        glib::timeout_add_local(Duration::from_millis(8), move || {
+            if gen_c.get() != gen {
+                if let Some(disp) = gtk4::gdk::Display::default() {
+                    gtk4::style_context_remove_provider_for_display(&disp, &slide_prov);
+                }
+                return glib::ControlFlow::Break;
+            }
+            let t = (start.elapsed().as_secs_f64() * 1000.0 / dur).clamp(0.0, 1.0);
+            let ease = 1.0 - (1.0 - t).powi(3);
+            let ml = (-380.0 * (1.0 - ease)).round() as i32;
+            slide_prov.load_from_data(&format!(".sm-card {{ margin-left: {}px; margin-right: {}px; }}", ml, -ml));
+            if t >= 1.0 {
+                if let Some(disp) = gtk4::gdk::Display::default() {
+                    gtk4::style_context_remove_provider_for_display(&disp, &slide_prov);
+                }
+                glib::ControlFlow::Break
+            } else {
+                glib::ControlFlow::Continue
+            }
+        });
     }
 };
 
