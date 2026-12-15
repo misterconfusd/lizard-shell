@@ -60,12 +60,6 @@ No bloated Electron apps here—just eleven snappy native utilities:
 
 ---
 
-## ⭐ Star History
-
-[![Star History Chart](https://star-history.com)](https://star-history.com)
-
----
-
 ## 🚀 Brewing Your Setup
 
 1. Clone the repository and enter the directory:
@@ -74,6 +68,18 @@ No bloated Electron apps here—just eleven snappy native utilities:
    ```
 2. Run `./install.sh` (or `./gui-install.sh` for the graphical wizard) to deploy configs, themes, and all 11 Rust binaries.
 3. Run `./sync.sh` anytime to pull live tweaks back into your repo and push to GitHub.
+
+---
+
+## 🙏 Special Thanks
+
+A warm cup of mocha and huge gratitude to the creators and communities who made this setup possible:
+
+* **[vinceliuice](https://github.com)** — Creator of the **Graphite GTK theme**, **Orchis KDE/Kvantum theme**, and **Fluent icon theme** that give this desktop its cozy foundation.
+* **[YaLTeR](https://github.com)** — Creator of the **Niri** scrollable-tiling Wayland compositor.
+* **[InioX](https://github.com)** — Creator of **Matugen**, powering the dynamic Material You color generation across the entire rice.
+* **The Core App & Toolkit Maintainers** — The developers behind **GTK4 & gtk4-layer-shell**, **Rust**, **Foot**, **Rofi / rofimoji**, **Btop**, **Thunar**, **Xfdesktop**, **Qt5ct / Qt6ct**, **Kvantum**, and **gpu-screen-recorder**.
+* **Artix & Arch Linux Communities** — For keeping lightweight, init-agnostic Linux flexible, hackable, and fun to tinker with.
 
 ---
 
