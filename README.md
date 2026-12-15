@@ -83,4 +83,12 @@ A warm cup of mocha and huge gratitude to the creators and communities who made 
 
 ---
 
+## 🤖 A Quick Honest Note
+
+Most of the Rust and shell code in this repository—as well as this `README.md`—was written with the help of AI, while the **UI design, layout ideas, aesthetic direction, and endless late-night tweaking** were crafted by me.
+
+Just because AI helped write the words above doesn’t make my **Special Thanks** any less real—every bit of gratitude to the theme makers, app developers, and Linux ricing community comes straight from the heart. ☕❤️
+
+---
+
 *Brewed with way too much coffee and Rust by [@misterconfusd](https://github.com).*
