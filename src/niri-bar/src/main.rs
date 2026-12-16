@@ -1450,6 +1450,8 @@ let (ws_list, win_list) = query_niri_state();
  win_list.iter().any(|w| w.focused && (w.fullscreen || (w.win_w >= 1919.0 && w.win_h >= 1079.0)));
 let fs_hidden = win_list.iter().any(|w| w.focused && (w.fullscreen || (w.win_w >= 1919.0 && w.win_h >= 1079.0)));
 win.set_visible(!fs_hidden);
+let has_focused_win = win_list.iter().any(|w| w.focused);
+isl_win.set_visible(has_focused_win);
 let pins = load_pinned_apps();
 if *prev_ws.borrow() != ws_list {
 *prev_ws.borrow_mut() = ws_list.clone();
