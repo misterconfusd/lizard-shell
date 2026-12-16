@@ -166,6 +166,7 @@ fn spawn_bg(prog: &str, args: &[&str]) {
 #[derive(Clone, PartialEq)]
 struct BarCfg {
     mode: u32,
+    dot_pos: u32,
     titlebars: bool,
     show_center_app: bool,
     show_visualizer: bool,
@@ -206,6 +207,7 @@ fn read_bar_cfg() -> BarCfg {
     let home = std::env::var("HOME").unwrap_or_default();
     let mut cfg = BarCfg {
         mode: 0,
+        dot_pos: 0,
         titlebars: true,
         show_center_app: true,
         show_visualizer: true,
@@ -259,6 +261,7 @@ fn read_bar_cfg() -> BarCfg {
             if let Ok(n) = v.trim().parse::<i32>() {
                     match k.trim() {
                         "bar_pos" => cfg.mode = n as u32,
+                        "dot_pos" => cfg.dot_pos = n as u32,
                         "bar_h" => cfg.bar_h = n.clamp(32, 56),
                         "bar_r" => { cfg.bar_r_tl = n; cfg.bar_r_tr = n; cfg.bar_r_br = n; cfg.bar_r_bl = n; }
                         "bar_r_tl" => cfg.bar_r_tl = n,
@@ -1292,14 +1295,9 @@ win.set_child(Some(&bar_box));
         isl_win.set_keyboard_mode(KeyboardMode::None);
         isl_win.set_default_width(46);
         isl_win.set_default_height(14);
-        isl_win.set_anchor(Edge::Right, true);
-        isl_win.set_anchor(Edge::Top, true);
-        isl_win.set_margin(Edge::Top, 12);
-        isl_win.set_margin(Edge::Right, 4);
         isl_win.set_exclusive_zone(-1);
 
         let isl_root = GtkBox::new(Orientation::Vertical, 6);
-        isl_root.set_valign(Align::Start);
         isl_root.set_size_request(46, -1);
         isl_root.set_halign(Align::Center);
 
@@ -1307,13 +1305,9 @@ win.set_child(Some(&bar_box));
         isl_dot.add_css_class("island-dot");
         isl_dot.set_can_focus(false);
         isl_dot.set_focus_on_click(false);
-        isl_dot.set_valign(Align::Start);
-        isl_dot.set_halign(Align::End);
-        isl_dot.set_margin_end(10);
         isl_dot.set_tooltip_text(Some("Window Controls"));
 
         let isl_rev = Revealer::builder()
-            .halign(Align::Start)
             .transition_type(RevealerTransitionType::SlideDown)
             .transition_duration(170)
             .reveal_child(false)
@@ -1381,6 +1375,45 @@ win.set_child(Some(&bar_box));
         isl_root.append(&isl_dot);
         isl_root.append(&isl_rev);
         isl_win.set_child(Some(&isl_root));
+
+        let apply_isl_corner = {
+            let w = isl_win.clone();
+            let rt = isl_root.clone();
+            let dt = isl_dot.clone();
+            let rv = isl_rev.clone();
+            move |c: &BarCfg| {
+                let is_left = c.dot_pos == 1 || c.dot_pos == 3;
+                let is_bottom = c.dot_pos == 2 || c.dot_pos == 3;
+                let bar_offset = if c.mode != 2 { c.bar_h + c.margin_v } else { 0 };
+                w.set_anchor(Edge::Top, !is_bottom);
+                w.set_anchor(Edge::Bottom, is_bottom);
+                w.set_anchor(Edge::Right, !is_left);
+                w.set_anchor(Edge::Left, is_left);
+                w.set_margin(Edge::Top, if !is_bottom { 12 + if c.mode == 1 { bar_offset } else { 0 } } else { 0 });
+                w.set_margin(Edge::Bottom, if is_bottom { 12 + if c.mode == 0 { bar_offset } else { 0 } } else { 0 });
+                w.set_margin(Edge::Right, if !is_left { 4 } else { 0 });
+                w.set_margin(Edge::Left, if is_left { 4 } else { 0 });
+
+                rt.set_valign(if is_bottom { Align::End } else { Align::Start });
+                dt.set_valign(if is_bottom { Align::End } else { Align::Start });
+                dt.set_halign(if is_left { Align::Start } else { Align::End });
+                dt.set_margin_start(if is_left { 10 } else { 0 });
+                dt.set_margin_end(if !is_left { 10 } else { 0 });
+
+                rv.set_halign(if is_left { Align::End } else { Align::Start });
+                rv.set_transition_type(if is_bottom { RevealerTransitionType::SlideUp } else { RevealerTransitionType::SlideDown });
+
+                while let Some(ch) = rt.first_child() { rt.remove(&ch); }
+                if is_bottom {
+                    rt.append(&rv);
+                    rt.append(&dt);
+                } else {
+                    rt.append(&dt);
+                    rt.append(&rv);
+                }
+            }
+        };
+        apply_isl_corner(&init_cfg);
 
         let isl_scroll = EventControllerScroll::new(EventControllerScrollFlags::VERTICAL);
         isl_scroll.connect_scroll(|_, _, dy| {
@@ -1656,7 +1689,8 @@ let _col_changed = prev_cfg.borrow().text != cfg.text;
 || prev_cfg.borrow().margin_h != cfg.margin_h
 || prev_cfg.borrow().bar_h != cfg.bar_h
 || prev_cfg.borrow().bar_r_tl != cfg.bar_r_tl
-|| prev_cfg.borrow().bar_bw_t != cfg.bar_bw_t;
+|| prev_cfg.borrow().bar_bw_t != cfg.bar_bw_t
+|| prev_cfg.borrow().dot_pos != cfg.dot_pos;
 *prev_cfg.borrow_mut() = cfg.clone();
 let is_cozy = cfg.bar_r_tl == 20 && cfg.bar_r_tr == 20 && cfg.bar_r_br == 20 && cfg.bar_r_bl == 20 && cfg.bar_h == 41 && cfg.margin_v == 5;
 if is_cozy {
@@ -1675,6 +1709,7 @@ apply_theme_css(&dyn_prov, &cfg);
                 if let Some(img) = btn_cc.child().and_downcast::<GtkImage>() { img.set_pixel_size(cfg.sys_icon_sz); }
 if mode_changed {
 apply_mode(&cfg);
+apply_isl_corner(&cfg);
 }
 net_pill.set_visible(cfg.show_net);
 vol_pill.set_visible(cfg.show_vol);
