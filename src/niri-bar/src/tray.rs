@@ -5,7 +5,7 @@ use gtk4::glib::Bytes;
 use gtk4::prelude::*;
 use gtk4::{
     Align, Box as GtkBox, Button, GestureClick, Image as GtkImage, Label, Orientation, Popover,
-    Revealer, RevealerTransitionType,
+    Revealer, RevealerTransitionType, Switch,
 };
 use std::{
     cell::RefCell,
@@ -298,12 +298,37 @@ fn collect_dbusmenu_items(node: &glib::Variant, container: &GtkBox, pop: &Popove
     if item_type == "separator" {
         return;
     } else if !label.is_empty() {
-        let prefix = match (toggle_type.as_str(), toggle_state) {
-            ("checkmark", 1) => "✓ ",
-            ("radio", 1) => "● ",
-            ("checkmark", 0) | ("radio", 0) => "   ",
-            _ => "",
-        };
+        let is_toggle = (toggle_type == "checkmark" || toggle_type == "radio") && (toggle_state == 0 || toggle_state == 1);
+        if is_toggle && !has_sub {
+            let row = GtkBox::new(Orientation::Horizontal, 8);
+            row.add_css_class("tray-toggle-row");
+            row.set_sensitive(enabled);
+            let lbl = Label::new(Some(&label));
+            lbl.add_css_class("tray-toggle-lbl");
+            lbl.set_xalign(0.0);
+            lbl.set_hexpand(true);
+            lbl.set_max_width_chars(22);
+            lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+            let sw = Switch::new();
+            sw.add_css_class("tray-sw");
+            sw.set_active(toggle_state == 1);
+            sw.set_valign(Align::Center);
+            sw.set_can_focus(false);
+            row.append(&lbl);
+            row.append(&sw);
+
+            let b_c = bus.to_string();
+            let m_c = menu_path.to_string();
+            let p_c = pop.clone();
+            sw.connect_state_set(move |_, _| {
+                p_c.popdown();
+                send_dbusmenu_click(&b_c, &m_c, id);
+                glib::Propagation::Proceed
+            });
+            container.append(&row);
+            return;
+        }
+
         let btn = Button::new();
         btn.add_css_class("tray-menu-btn");
         if toggle_state == 1 {
@@ -313,8 +338,9 @@ fn collect_dbusmenu_items(node: &glib::Variant, container: &GtkBox, pop: &Popove
         btn.set_sensitive(enabled);
 
         let row = GtkBox::new(Orientation::Horizontal, 4);
-        let lbl = Label::new(Some(&format!("{}{}", prefix, label)));
-        lbl.set_xalign(0.0);
+        let lbl = Label::new(Some(&label));
+        lbl.set_xalign(if has_sub { 0.0 } else { 0.5 });
+        if !has_sub { lbl.set_halign(Align::Center); }
         lbl.set_hexpand(true);
         lbl.set_max_width_chars(22);
         lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
@@ -406,8 +432,13 @@ pop.add_css_class("tray-pop");
 pop.set_parent(anchor_btn);
 pop.set_has_arrow(false);
     pop.set_offset(0, -10);
-let menu_box = GtkBox::new(Orientation::Vertical, 1);
+let menu_box = GtkBox::new(Orientation::Vertical, 5);
 menu_box.add_css_class("tray-menu-box");
+let tip_owned = anchor_btn.tooltip_text().map(|s| s.to_string()).unwrap_or_else(|| "Tray App".to_string());
+let hdr = Label::new(Some(if tip_owned.is_empty() { "Tray App" } else { &tip_owned }));
+hdr.add_css_class("tray-menu-hdr");
+hdr.set_xalign(0.5);
+menu_box.append(&hdr);
 collect_dbusmenu_items(&root_node, &menu_box, &pop, bus, menu_path, 0);
 if menu_box.first_child().is_some() {
 pop.set_child(Some(&menu_box));
