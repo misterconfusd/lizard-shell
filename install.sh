@@ -173,9 +173,8 @@ else
     mkdir -p "$HOME/.local/bin"
     RUST_APPS=(
         "control-center"
-        "layout-tuner"
+        "mocha-settings"
         "niri-titlebar"
-        "theme-studio"
         "start-menu"
         "niri-bar"
         "niri-notify"

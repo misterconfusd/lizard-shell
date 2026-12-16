@@ -24,7 +24,7 @@ for dir in .config/*/; do
 done
 
 echo "🔄 Syncing tracked .local/bin scripts..."
-EXCLUDED_BINS=("control-center" "layout-tuner" "niri-titlebar" "theme-studio" "start-menu" "niri-bar" "niri-notify" "niri-super" "niri-memboost" "niri-shot" "niri-installer" "makoctl")
+EXCLUDED_BINS=("control-center" "mocha-settings" "layout-tuner" "niri-titlebar" "theme-studio" "start-menu" "niri-bar" "niri-notify" "niri-super" "niri-memboost" "niri-shot" "niri-installer" "makoctl")
 for file in .local/bin/*; do
     [ -e "$file" ] || continue
     name=$(basename "$file")

@@ -1059,7 +1059,7 @@ let make_dock_btn = |icons: &[&str], tip: &str| -> Button {
 
         let btn_files = make_dock_btn(&["system-file-manager-symbolic", "folder-open-symbolic", "folder-symbolic"], "Files");
         let btn_term = make_dock_btn(&["terminal-symbolic", "utilities-terminal-symbolic"], "Terminal");
-        let btn_theme = make_dock_btn(&["preferences-desktop-theme-symbolic", "preferences-color-symbolic", "applications-graphics-symbolic"], "Theme Studio");
+        let btn_theme = make_dock_btn(&["preferences-desktop-theme-symbolic", "preferences-color-symbolic", "applications-graphics-symbolic"], "Settings (Personalization)");
         let btn_power = make_dock_btn(&["system-shutdown-symbolic"], "Power Menu");
 
         search_pill.append(&btn_power);
@@ -1178,7 +1178,7 @@ btn_term.connect_clicked(move |_btn| { hide(); spawn_bg("foot", &[]); });
 }
 {
 let hide = hide_panel.clone();
-btn_theme.connect_clicked(move |_btn| { hide(); spawn_bg("theme-studio", &[]); });
+btn_theme.connect_clicked(move |_btn| { hide(); spawn_bg("mocha-settings", &["--appearance"]); });
 }
 // Native rounded Power Menu popover directly on the Power button
 {
