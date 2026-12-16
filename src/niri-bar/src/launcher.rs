@@ -75,8 +75,7 @@ window, window.background, window.csd, window.sm-window, window.sm-window.backgr
     box-shadow: none;
     outline: none;
 }
-.sm-backdrop { background-color: rgba(0, 0, 0, 0.01); }
-.sm-card { padding: 10px; border-radius: 14px; min-width: 340px; min-height: 450px; }
+.sm-card { padding: 10px; border-radius: 20px; min-width: 340px; min-height: 0px; }
 .sm-header-title { font-size: 9; font-weight: bold; }
 .sm-header-sub { font-size: 9; opacity: 0.6; }
 .sm-place-chip { border-radius: 999px; padding: 4px 10px; font-size: 9; font-weight: 600; border: none; outline: none; box-shadow: none; background-image: none; }
@@ -91,7 +90,7 @@ window, window.background, window.csd, window.sm-window, window.sm-window.backgr
 .sm-row-title { font-size: 9; font-weight: 600; }
 .sm-row-sub { font-size: 9; opacity: 0.62; }
 .sm-math-val { font-size: 9; font-weight: bold; }
-.sm-search-pill, .sm-search-pill:focus-within { border-radius: 999px; padding: 0 12px; min-height: 36px; max-height: 36px; border: 0px solid transparent; outline: none; box-shadow: none; }
+.sm-search-pill, .sm-search-pill:focus-within { border-radius: 999px; padding: 0 10px 0 12px; min-height: 36px; border: 0px solid transparent; outline: none; box-shadow: none; }
 .sm-search-pill entry,
 .sm-search-pill entry:focus,
 .sm-search-pill entry:focus-visible,
@@ -108,9 +107,8 @@ window, window.background, window.csd, window.sm-window, window.sm-window.backgr
     margin: 0;
     font-size: 9;
 }
-.sm-dock-btn {
-    min-width: 36px; max-width: 36px;
-    min-height: 36px; max-height: 36px;
+.sm-search-pill button.sm-dock-btn, .sm-dock-btn {
+    min-width: 24px; min-height: 24px;
     border-radius: 999px;
     padding: 0; margin: 0;
     border: none; outline: none;
@@ -182,7 +180,8 @@ fn apply_live_css(provider: &CssProvider) {
     let (bg, surf, fg, acc, brd) = live_colors();
     let css = format!(
         "
-        .sm-card {{ background-color: {bg}; color: {fg}; border: 2px solid {brd}; }}
+        window.sm-window, window.sm-window.background, window.sm-window.csd {{ background: transparent; background-image: none; border: none; box-shadow: none; }}
+        .sm-card {{ background-color: {bg}; background-clip: padding-box; color: {fg}; border: 2px solid {brd}; border-radius: 20px; }}
         .sm-ascii-pill, .sm-search-badge {{ background-color: {acc_soft}; color: {acc}; border: 1px solid {acc_mid}; }}
         .sm-clear-btn {{ color: {fg}; opacity: 0.7; }}
         .sm-clear-btn:hover {{ background-color: {surf_hover}; opacity: 1.0; }}
@@ -212,12 +211,15 @@ fn apply_live_css(provider: &CssProvider) {
         .sm-math-val {{ color: {acc}; }}
         .sm-search-pill, .sm-search-pill:focus-within {{ background-color: {surf}; border: none; outline: none; box-shadow: none; }}
         .sm-search-pill entry {{ color: {fg}; caret-color: {acc}; }}
-        .sm-dock-btn {{ background-color: {surf}; color: {fg}; }}
+        .sm-search-pill button.sm-dock-btn, .sm-dock-btn {{ background-color: {surf}; color: {fg}; }}
         .sm-dock-btn:hover {{ background-color: {acc}; color: {bg}; }}
         .sm-ctx-box {{ background-color: {bg}; color: {fg}; border: 2px solid {acc}; }}
         .sm-ctx-btn {{ color: {fg}; }}
         .sm-ctx-btn:hover {{ background-color: {surf}; color: {acc}; }}
         .sm-ctx-btn.danger:hover {{ background-color: rgba(243, 139, 168, 0.2); color: #f38ba8; }}
+        tooltip, tooltip.background, tooltip.csd {{ background: transparent; border: none; box-shadow: none; padding: 0; }}
+        tooltip > box {{ background-color: {bg}; background-clip: padding-box; color: {fg}; border: 1px solid {brd_soft}; border-radius: 999px; padding: 3px 10px; box-shadow: none; }}
+        tooltip label {{ color: {fg}; font-size: 7.8pt; font-weight: 500; padding: 0; }}
         ",
         bg = bg,
         surf = surf,
@@ -320,45 +322,74 @@ let formatted = format!("{:.6}", res);
 Some(formatted.trim_end_matches('0').trim_end_matches('.').to_string())
 }
 }
+static FILE_INDEX: std::sync::OnceLock<std::sync::Mutex<Vec<(String, String, PathBuf, bool)>>> = std::sync::OnceLock::new();
+static INDEX_STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn ensure_file_index() {
+    if INDEX_STARTED.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return;
+    }
+    std::thread::spawn(|| {
+        let home = std::env::var("HOME").unwrap_or_default();
+        let roots = [
+            format!("{}/Music", home),
+            format!("{}/Documents", home),
+            format!("{}/Downloads", home),
+            format!("{}/Pictures", home),
+            format!("{}/Videos", home),
+            format!("{}/Desktop", home),
+            format!("{}/niri-mocha-dotfiles", home),
+        ];
+        let mut idx = Vec::with_capacity(4096);
+        for root in &roots {
+            let p = Path::new(root);
+            if !p.exists() { continue; }
+            let mut stack = vec![(p.to_path_buf(), 0usize)];
+            while let Some((dir, depth)) = stack.pop() {
+                if depth > 5 { continue; }
+                if let Ok(entries) = fs::read_dir(&dir) {
+                    for entry in entries.flatten() {
+                        let fname = entry.file_name().to_string_lossy().to_string();
+                        if fname.starts_with('.') || fname == "target" || fname == "node_modules" || fname == "__pycache__" {
+                            continue;
+                        }
+                        let path = entry.path();
+                        let is_dir = entry.file_type().map(|t| t.is_dir()).unwrap_or(false);
+                        let fname_lc = fname.to_lowercase();
+                        idx.push((fname, fname_lc, path.clone(), is_dir));
+                        if is_dir && depth < 5 {
+                            stack.push((path, depth + 1));
+                        }
+                    }
+                }
+            }
+        }
+        let store = FILE_INDEX.get_or_init(|| std::sync::Mutex::new(Vec::new()));
+        if let Ok(mut guard) = store.lock() {
+            *guard = idx;
+        }
+    });
+}
+
 fn search_files(query: &str) -> Vec<(String, PathBuf, bool)> {
-let q = query.trim().trim_start_matches('/').to_lowercase();
-if q.len() < 2 {
-return Vec::new();
-}
-let home = std::env::var("HOME").unwrap_or_default();
-let roots = [
-format!("{}/Desktop", home),
-format!("{}/Documents", home),
-format!("{}/Downloads", home),
-format!("{}/Pictures", home),
-format!("{}/Videos", home),
-format!("{}/niri-mocha-dotfiles", home),
-];
-let mut results = Vec::new();
-for root in &roots {
-let p = Path::new(root);
-if !p.exists() { continue; }
-let mut stack = vec![(p.to_path_buf(), 0usize)];
-while let Some((dir, depth)) = stack.pop() {
-if depth > 2 || results.len() >= 8 { continue; }
-if let Ok(entries) = fs::read_dir(&dir) {
-for entry in entries.flatten() {
-let path = entry.path();
-let fname = entry.file_name().to_string_lossy().to_string();
-if fname.starts_with('.') { continue; }
-let is_dir = path.is_dir();
-if fname.to_lowercase().contains(&q) {
-results.push((fname, path.clone(), is_dir));
-if results.len() >= 8 { break; }
-}
-if is_dir && depth < 2 {
-stack.push((path, depth + 1));
-}
-}
-}
-}
-}
-results
+    ensure_file_index();
+    let q = query.trim().trim_start_matches('/').to_lowercase();
+    if q.len() < 2 {
+        return Vec::new();
+    }
+    let store = FILE_INDEX.get_or_init(|| std::sync::Mutex::new(Vec::new()));
+    let mut results = Vec::new();
+    if let Ok(guard) = store.lock() {
+        for (fname, fname_lc, path, is_dir) in guard.iter() {
+            if fname_lc.contains(&q) {
+                results.push((fname.clone(), path.clone(), *is_dir));
+                if results.len() >= 12 {
+                    break;
+                }
+            }
+        }
+    }
+    results
 }
 
 fn make_app_icon(icon_str: &str, size: i32) -> GtkImage {
@@ -766,11 +797,11 @@ while let Some(c) = list.first_child() {
 list.remove(&c);
 }
 let apps_snapshot = all_apps.borrow().clone();
-let pinned_apps: Vec<AppEntry> = apps_snapshot.iter().filter(|a| a.pinned).take(5).cloned().collect();
+let pinned_apps: Vec<AppEntry> = apps_snapshot.iter().filter(|a| a.pinned).take(14).cloned().collect();
 if pinned_apps.is_empty() || !query.trim().is_empty() {
-pinned_row.set_visible(false);
+if let Some(p) = pinned_row.parent() { p.set_visible(false); }
 } else {
-pinned_row.set_visible(true);
+if let Some(p) = pinned_row.parent() { p.set_visible(true); }
 for app in &pinned_apps {
 let btn = Button::new();
 btn.add_css_class("sm-pin-btn");
@@ -838,7 +869,7 @@ is_dir,
 }
 }
 *shown_items.borrow_mut() = items.clone();
-for item in items.iter() {
+for item in items.iter().take(24) {
 let row = ListBoxRow::new();
 let hb = GtkBox::new(Orientation::Horizontal, 10);
 hb.add_css_class("sm-row");
@@ -921,115 +952,35 @@ gtk4::style_context_add_provider_for_display(
 &dynamic_provider,
 gtk4::STYLE_PROVIDER_PRIORITY_USER + 1,
 );
-let backdrop = Window::builder()
-    .application(app)
-    .decorated(false)
-    .build();
-backdrop.add_css_class("sm-window");
-backdrop.init_layer_shell();
-backdrop.set_layer(Layer::Overlay);
-backdrop.set_keyboard_mode(KeyboardMode::None);
-for edge in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] {
-    backdrop.set_anchor(edge, true);
-}
-backdrop.set_exclusive_zone(-1);
-let bg_sensor = GtkBox::new(Orientation::Horizontal, 0);
-bg_sensor.set_hexpand(true);
-bg_sensor.set_vexpand(true);
-bg_sensor.add_css_class("sm-backdrop");
-backdrop.set_child(Some(&bg_sensor));
-
 let win = Window::builder()
 .application(app)
 .default_width(360)
-.default_height(460)
+.default_height(1)
 .resizable(false)
 .decorated(false)
 .build();
 win.add_css_class("sm-window");
 win.init_layer_shell();
 win.set_layer(Layer::Overlay);
-win.set_anchor(Edge::Bottom, true);
-win.set_anchor(Edge::Left, true);
-win.set_margin(Edge::Bottom, 5);
-win.set_margin(Edge::Left, 5);
+win.set_anchor(Edge::Bottom, false);
+win.set_anchor(Edge::Left, false);
+win.set_margin(Edge::Bottom, 0);
+win.set_margin(Edge::Left, 0);
 win.set_keyboard_mode(KeyboardMode::OnDemand);
-let card = GtkBox::new(Orientation::Vertical, 8);
+let card = GtkBox::new(Orientation::Vertical, 6);
 card.add_css_class("sm-card");
-let _rev = Revealer::builder()
-    .transition_type(RevealerTransitionType::Crossfade)
-    .transition_duration(180)
-    .reveal_child(false)
-    .build();
 
-let top_revealer = Revealer::builder()
-    .transition_type(RevealerTransitionType::SlideUp)
-    .transition_duration(170)
-    .reveal_child(true)
-    .build();
-
-let top_box = GtkBox::new(Orientation::Vertical, 10);
-
-let user_name = std::env::var("USER").unwrap_or_else(|_| "user".into());
-let up_secs = fs::read_to_string("/proc/uptime")
-    .ok()
-    .and_then(|s| s.split_whitespace().next().and_then(|v| v.parse::<f64>().ok()))
-    .unwrap_or(0.0) as u64;
-let up_str = format!("{} · up {}h {}m", user_name, up_secs / 3600, (up_secs % 3600) / 60);
-
-let header = GtkBox::new(Orientation::Horizontal, 8);
-let title_col = GtkBox::new(Orientation::Vertical, 1);
-title_col.set_hexpand(true);
-let h_title = Label::new(Some("Command Launcher"));
-h_title.add_css_class("sm-header-title");
-h_title.set_xalign(0.0);
-let h_sub = Label::new(Some(&up_str));
-h_sub.add_css_class("sm-header-sub");
-h_sub.set_xalign(0.0);
-title_col.append(&h_title);
-title_col.append(&h_sub);
-
-let ascii_badge = Label::new(Some("⣾⣽⣻⢿ 00:00"));
-ascii_badge.add_css_class("sm-ascii-pill");
-ascii_badge.set_valign(Align::Center);
-header.append(&title_col);
-header.append(&ascii_badge);
-top_box.append(&header);
-
-let places_row = GtkBox::new(Orientation::Horizontal, 5);
-let home_dir = std::env::var("HOME").unwrap_or_default();
-for (label, sub) in [
-    ("Home", ""),
-    ("Downloads", "/Downloads"),
-    ("Docs", "/Documents"),
-    ("Pics", "/Pictures"),
-    ("Dotfiles", "/niri-mocha-dotfiles"),
-] {
-    let b = Button::with_label(label);
-    b.add_css_class("sm-place-chip");
-    b.set_can_focus(false);
-    let target = format!("{}{}", home_dir, sub);
-    b.connect_clicked(move |_btn| {
-        spawn_bg("xdg-open", &[&target]);
-    });
-    places_row.append(&b);
-}
-top_box.append(&places_row);
-
-let pinned_row = GtkBox::new(Orientation::Horizontal, 4);
-pinned_row.set_homogeneous(true);
-pinned_row.add_css_class("sm-section-card");
-top_box.append(&pinned_row);
-
-top_revealer.set_child(Some(&top_box));
-card.append(&top_revealer);
+let pinned_row = GtkBox::new(Orientation::Horizontal, 0);
+pinned_row.set_visible(false);
+let ascii_badge = Label::new(None);
+let top_revealer = Revealer::new();
 
 let list_card = GtkBox::new(Orientation::Vertical, 0);
 list_card.add_css_class("sm-section-card");
 list_card.set_vexpand(true);
-let scroll = ScrolledWindow::new(); scroll.set_min_content_height(255); scroll.set_vexpand(true); scroll.set_hexpand(true);
+let scroll = ScrolledWindow::new(); scroll.set_min_content_height(276); scroll.set_vexpand(true); scroll.set_hexpand(true);
 scroll.set_policy(PolicyType::Never, PolicyType::Automatic);
-scroll.set_kinetic_scrolling(false);
+scroll.set_kinetic_scrolling(true);
 scroll.set_vexpand(true);
 let list = ListBox::new();
 list.set_selection_mode(SelectionMode::Single);
@@ -1037,8 +988,6 @@ list.add_css_class("sm-list");
 scroll.set_child(Some(&list));
 list_card.append(&scroll);
 card.append(&list_card);
-let bottom_bar = GtkBox::new(Orientation::Horizontal, 0);
-bottom_bar.set_valign(Align::Center);
 let search_pill = GtkBox::new(Orientation::Horizontal, 4);
 search_pill.add_css_class("sm-search-pill");
 search_pill.set_hexpand(true);
@@ -1048,6 +997,7 @@ search_icon.set_pixel_size(15);
 let search = Entry::new();
 search.set_placeholder_text(Some("Apps, files, or 1+1..."));
 search.set_hexpand(true);
+search.set_width_chars(1);
 
 let match_badge = Label::new(Some(""));
 match_badge.add_css_class("sm-search-badge");
@@ -1074,10 +1024,11 @@ search_pill.append(&search_icon);
 search_pill.append(&search);
 search_pill.append(&match_badge);
 search_pill.append(&clear_btn);
-bottom_bar.append(&search_pill);
+card.append(&search_pill);
 let make_dock_btn = |icons: &[&str], tip: &str| -> Button {
             let b = Button::new();
             b.add_css_class("sm-dock-btn");
+            b.set_size_request(24, 24);
             b.set_valign(Align::Center);
             b.set_halign(Align::Center);
             b.set_tooltip_text(Some(tip));
@@ -1090,7 +1041,7 @@ let make_dock_btn = |icons: &[&str], tip: &str| -> Button {
             };
 
             let center_box = GtkBox::new(Orientation::Horizontal, 0);
-            center_box.set_hexpand(true);
+            center_box.set_hexpand(false);
             center_box.set_vexpand(true);
             center_box.set_halign(Align::Center);
             center_box.set_valign(Align::Center);
@@ -1109,22 +1060,8 @@ let make_dock_btn = |icons: &[&str], tip: &str| -> Button {
         let btn_theme = make_dock_btn(&["preferences-desktop-theme-symbolic", "preferences-color-symbolic", "applications-graphics-symbolic"], "Theme Studio");
         let btn_power = make_dock_btn(&["system-shutdown-symbolic"], "Power Menu");
 
-        let dock_rev = Revealer::builder()
-            .transition_type(RevealerTransitionType::Crossfade)
-            .transition_duration(170)
-            .reveal_child(true)
-            .build();
-        let dock_group = GtkBox::new(Orientation::Horizontal, 6);
-        dock_group.set_margin_start(6);
-        dock_group.set_valign(Align::Center);
-        dock_group.append(&btn_files);
-        dock_group.append(&btn_term);
-        dock_group.append(&btn_theme);
-        dock_group.append(&btn_power);
-        dock_rev.set_child(Some(&dock_group));
-        bottom_bar.append(&dock_rev);
-        card.append(&bottom_bar);
-let slide_rev = Revealer::builder().transition_type(RevealerTransitionType::Crossfade).transition_duration(180).reveal_child(false).build();
+        search_pill.append(&btn_power);
+let slide_rev = Revealer::builder().transition_type(RevealerTransitionType::Crossfade).transition_duration(150).reveal_child(false).build();
 slide_rev.set_child(Some(&card));
 win.set_child(Some(&slide_rev));
 let all_apps = Rc::new(RefCell::new(load_apps()));
@@ -1157,12 +1094,7 @@ glib::ControlFlow::Continue
 let hide_panel: Rc<dyn Fn()> = {
     let win = win.clone();
     let slide_rev = slide_rev.clone();
-    let backdrop = backdrop.clone();
     let search = search.clone();
-    let list = list.clone();
-    let pinned_row = pinned_row.clone();
-    let all_apps = all_apps.clone();
-    let shown_items = shown_items.clone();
     let last_hide = last_hide.clone();
     let panel_gen = panel_gen.clone();
     Rc::new(move || {
@@ -1171,37 +1103,27 @@ let hide_panel: Rc<dyn Fn()> = {
             panel_gen.set(gen);
             *last_hide.borrow_mut() = Instant::now();
             win.set_keyboard_mode(KeyboardMode::None);
-            backdrop.set_visible(false);
             slide_rev.set_reveal_child(false);
             let w_c = win.clone();
             let s_c = search.clone();
-            let l_c = list.clone();
-            let p_c = pinned_row.clone();
-            let a_c = all_apps.clone();
-            let sh_c = shown_items.clone();
             let gen_c = panel_gen.clone();
-            glib::timeout_add_local_once(Duration::from_millis(145), move || {
+            glib::timeout_add_local_once(Duration::from_millis(150), move || {
                 if gen_c.get() != gen {
                     return;
                 }
                 w_c.set_visible(false);
                 if !s_c.text().is_empty() { s_c.set_text(""); }
-                while let Some(c) = l_c.first_child() { l_c.remove(&c); }
-                while let Some(c) = p_c.first_child() { p_c.remove(&c); }
-                a_c.borrow_mut().clear();
-                sh_c.borrow_mut().clear();
-                unsafe { libc::malloc_trim(0); }
             });
         }
     })
 };
 
-    let click_out = GestureClick::new();
     let hide = hide_panel.clone();
-    click_out.connect_pressed(move |_g, _n, _x, _y| {
-        hide();
+    win.connect_is_active_notify(move |w| {
+        if w.is_visible() && !w.is_active() {
+            hide();
+        }
     });
-    bg_sensor.add_controller(click_out);
 
 let on_reload: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
 let reload_fn: Rc<dyn Fn()> = {
@@ -1220,7 +1142,28 @@ rebuild_ui(&pinned_row, &list, &all_apps, &search.text(), &shown_items, cb, &hid
 })
 };
 *on_reload.borrow_mut() = Some(reload_fn.clone());
-rebuild_ui(&pinned_row, &list, &all_apps, "", &shown_items, &reload_fn, &hide_panel);
+{
+    let all_apps_bg = all_apps.clone();
+    let pinned_bg = pinned_row.clone();
+    let list_bg = list.clone();
+    let shown_bg = shown_items.clone();
+    let reload_bg = reload_fn.clone();
+    let hide_bg = hide_panel.clone();
+    let (tx, rx) = std::sync::mpsc::channel::<Vec<AppEntry>>();
+    ensure_file_index();
+    std::thread::spawn(move || {
+        let _ = tx.send(load_apps());
+    });
+    glib::timeout_add_local(Duration::from_millis(15), move || {
+        if let Ok(apps) = rx.try_recv() {
+            *all_apps_bg.borrow_mut() = apps;
+            rebuild_ui(&pinned_bg, &list_bg, &all_apps_bg, "", &shown_bg, &reload_bg, &hide_bg);
+            glib::ControlFlow::Break
+        } else {
+            glib::ControlFlow::Continue
+        }
+    });
+}
 {
 let hide = hide_panel.clone();
 btn_files.connect_clicked(move |_btn| { hide(); spawn_bg("thunar", &[]); });
@@ -1280,7 +1223,6 @@ let reload = reload_fn.clone();
 let hide = hide_panel.clone();
 {
     let top_rev = top_revealer.clone();
-    let d_rev = dock_rev.clone();
     let badge = match_badge.clone();
     let clr = clear_btn.clone();
     let shown_c = shown_items.clone();
@@ -1289,8 +1231,6 @@ let hide = hide_panel.clone();
         let txt = entry.text().to_string();
         let is_searching = !txt.trim().is_empty();
         top_rev.set_reveal_child(!is_searching);
-        d_rev.set_reveal_child(!is_searching);
-        d_rev.set_visible(!is_searching);
         clr.set_visible(is_searching);
         let gen = search_gen.get().wrapping_add(1);
         search_gen.set(gen);
@@ -1302,7 +1242,7 @@ let hide = hide_panel.clone();
         let reload = reload.clone();
         let hide = hide.clone();
         let badge = badge.clone();
-        glib::timeout_add_local_once(Duration::from_millis(75), move || {
+        glib::timeout_add_local_once(Duration::from_millis(0), move || {
             if search_gen_c.get() != gen {
                 return;
             }
@@ -1377,7 +1317,6 @@ win.add_controller(key_ctrl);
 let show_panel = {
     let win = win.clone();
     let slide_rev = slide_rev.clone();
-    let backdrop = backdrop.clone();
     let search = search.clone();
     let dynamic_provider = dynamic_provider.clone();
     let reload = reload_fn.clone();
@@ -1385,16 +1324,17 @@ let show_panel = {
     move || {
         panel_gen.set(panel_gen.get().wrapping_add(1));
         apply_live_css(&dynamic_provider);
-        top_revealer.set_reveal_child(true);
-        dock_rev.set_visible(true);
-        dock_rev.set_reveal_child(true);
         match_badge.set_visible(false);
         clear_btn.set_visible(false);
-        reload();
-        backdrop.set_visible(true);
-        backdrop.present();
+        if all_apps.borrow().is_empty() {
+            reload();
+        }
+        card.set_opacity(1.0);
+        card.set_margin_top(0);
+        slide_rev.set_transition_type(RevealerTransitionType::Crossfade);
+        slide_rev.set_transition_duration(150);
         slide_rev.set_reveal_child(false);
-        win.set_margin(Edge::Left, 5);
+        win.set_margin(Edge::Left, 0);
         win.set_keyboard_mode(KeyboardMode::Exclusive);
         win.set_visible(true);
         win.present();
@@ -1411,11 +1351,6 @@ if !start_hidden {
 show_panel();
 } else {
 win.set_visible(false);
-backdrop.set_visible(false);
-while let Some(c) = list.first_child() { list.remove(&c); }
-while let Some(c) = pinned_row.first_child() { pinned_row.remove(&c); }
-all_apps.borrow_mut().clear();
-unsafe { libc::malloc_trim(0); }
 }
 let sp = format!("{}/.cache/start-menu.sock", std::env::var("HOME").unwrap_or_default());
 let _ = fs::remove_file(&sp);
@@ -1427,7 +1362,7 @@ drop(stream);
 let _ = tx_s.send(());
 }
 });
-glib::timeout_add_local(Duration::from_millis(20), move || {
+glib::timeout_add_local(Duration::from_millis(25), move || {
 while rx_s.try_recv().is_ok() {
 if win.is_visible() {
 hide_panel();
