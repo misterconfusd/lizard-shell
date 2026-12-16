@@ -1,3 +1,4 @@
+use gtk4::Popover;
 mod tray;
 // mod cc;
 mod launcher;
@@ -5,7 +6,7 @@ use gtk4::gdk::Display;
 use gtk4::gio::ApplicationFlags;
 use gtk4::prelude::*;
 use gtk4::{
-    Align, Application, Box as GtkBox, Button, CenterBox, CssProvider, EventControllerMotion,
+    Align, Application, Box as GtkBox, Button, CenterBox, CssProvider, DragSource, DropTarget, EventControllerMotion, Switch,
     EventControllerScroll, EventControllerScrollFlags, GestureClick, Image as GtkImage, Label,
     Orientation, Revealer, RevealerTransitionType, Window,
 };
@@ -231,7 +232,7 @@ fn read_bar_cfg() -> BarCfg {
         bar_pad: 6,
         pill_r: 14,
         margin_v: 5,
-        margin_h: 5,
+        margin_h: 24,
         font_family: "JetBrains Mono".into(),
         bar_font_pt: 9,
         clock_pt: 9,
@@ -322,26 +323,45 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         "
         * {{ font-family: 'JetBrainsMono Nerd Font', 'DejaVu Sans Mono'; }}
         .nb-bar {{
-            background-color: {base};
+            background-color: alpha({base}, 0.95);
+            background-image: none;
             background-clip: padding-box;
             color: {text};
             border: none;
-            box-shadow: inset 0 {bar_bw_t}px 0 0 {border},
-                        inset -{bar_bw_r}px 0 0 0 {border},
-                        inset 0 -{bar_bw_b}px 0 0 {border},
-                        inset {bar_bw_l}px 0 0 0 {border};
+            box-shadow: inset 0 0 0 1.5px {border};
             border-radius: {bar_r_tl}px {bar_r_tr}px {bar_r_br}px {bar_r_bl}px;
             min-height: {bar_h}px;
-            padding: 0 3px;
+            padding: 0 4px;
         }}
         .nb-pill, .nb-group-pill, box.nb-pill, box.nb-group-pill {{
-            background-color: {surface};
+            background-color: alpha({surface}, 0.94);
+            background-image: none;
             color: {text};
-            border: 1px solid {border};
-            border-radius: {pill_r}px;
+            border: 1px solid alpha({border}, 0.65);
+            box-shadow: none;
+            border-radius: 999px;
             min-height: 28px; max-height: 28px;
-            padding: 0 8px;
+            padding: 0 11px;
+            margin: 0 2px;
             overflow: hidden;
+        }}
+        .nb-clock-pill {{
+            background-color: alpha({blue}, 0.16);
+        }}
+        .nb-circle-pill {{
+            min-width: 28px; max-width: 28px;
+            min-height: 28px; max-height: 28px;
+            padding: 0;
+        }}
+        .nb-dragging {{
+            opacity: 0.45;
+        }}
+        .nb-drop-hover {{
+            box-shadow: inset 0 0 0 1.5px {blue};
+        }}
+        .nb-zone-hover {{
+            background-color: alpha({blue}, 0.14);
+            border-radius: 999px;
         }}
         button.nb-icon-btn,
         button.nb-icon-btn:hover,
@@ -371,8 +391,8 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         button.nb-ws-dot.active {{ background-color: {blue}; }}
         button.nb-ws-dot.urgent {{ background-color: {red}; }}
         window.nb-window, window.nb-window * {{ font-family: '{font_family}', 'JetBrainsMono Nerd Font', monospace; }}
-        .nb-stat, .nb-win-title, label.nb-stat, label.nb-win-title {{ color: {text}; font-size: {bar_font_pt}pt; font-weight: 700; }}
-        .nb-clock, label.nb-clock {{ color: {text}; font-size: {clock_pt}pt; font-weight: 800; }}
+        .nb-stat, .nb-win-title, label.nb-stat, label.nb-win-title {{ color: {text}; font-size: {bar_font_pt}pt; font-weight: 500; }}
+        .nb-clock, label.nb-clock {{ color: {text}; font-size: {clock_pt}pt; font-weight: 600; }}
         button.nb-icon-btn image, button.nb-task-btn image {{ -gtk-icon-size: {task_icon_sz}px; }}
         .nb-viz-dots {{ color: {blue}; }}
         .dock-stadium {{
@@ -395,21 +415,56 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             background-color: {surface_hi};
         }}
 
-                popover.tray-pop {{ background: transparent; border: none; box-shadow: none; margin-bottom: 10px; }}
+        popover.tray-pop {{ background: transparent; border: none; box-shadow: none; margin-bottom: 10px; }}
         popover.tray-pop > contents {{
-            background-color: {base};
+            background-color: alpha({base}, 0.97);
+            background-image: none;
             color: {text};
             border: 1.5px solid {border};
-            border-radius: 14px;
-            padding: 6px;
-            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.52);
+            border-radius: 16px;
+            padding: 8px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
         }}
-        .tray-menu-box {{ padding: 0; min-width: 158px; }}
+        .tray-menu-box {{ padding: 0; min-width: 196px; }}
+        .tray-menu-hdr {{
+            color: {blue};
+            font-size: 7.8pt;
+            font-weight: 600;
+            padding: 1px 8px 4px 8px;
+        }}
         .tray-group-card {{
             background-color: {surface};
-            border: 1px solid {border};
-            border-radius: 10px;
-            padding: 2px;
+            border: 1px solid alpha({border}, 0.65);
+            border-radius: 12px;
+            padding: 4px;
+        }}
+        .tray-toggle-row {{
+            padding: 3px 8px;
+            min-height: 24px;
+        }}
+        .tray-toggle-lbl {{
+            color: {text};
+            font-size: 8.3pt;
+            font-weight: 500;
+        }}
+        switch.tray-sw {{
+            min-width: 30px; min-height: 16px;
+            background-color: alpha({dim}, 0.35);
+            border: 1px solid alpha({border}, 0.8);
+            border-radius: 999px;
+            padding: 1px;
+        }}
+        switch.tray-sw:checked {{
+            background-color: {blue};
+            border-color: {blue};
+        }}
+        switch.tray-sw slider {{
+            min-width: 12px; min-height: 12px;
+            border-radius: 999px;
+            background-color: {text};
+        }}
+        switch.tray-sw:checked slider {{
+            background-color: {base};
         }}
         button.tray-menu-btn,
         button.tray-menu-btn:focus,
@@ -418,16 +473,16 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             background-color: transparent;
             background-image: none;
             border: none;
-            border-radius: 7px;
-            padding: 2px 7px;
+            border-radius: 9px;
+            padding: 4px 9px;
             margin: 0;
-            min-height: 20px;
-            font-size: 8pt;
-            font-weight: 600;
+            min-height: 23px;
+            font-size: 8.3pt;
+            font-weight: 500;
             color: {text};
             box-shadow: none;
             outline: none;
-            transition: all 120ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: background-color 120ms ease, color 120ms ease;
         }}
         button.tray-menu-btn:hover {{
             background-color: {surface_hi};
@@ -436,18 +491,24 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         button.tray-menu-btn.tray-checked {{
             color: {blue};
         }}
+        button.tray-menu-btn.tray-danger:hover {{
+            background-color: alpha({red}, 0.16);
+            color: {red};
+        }}
         button.tray-menu-btn:disabled {{
             background: transparent;
             color: {dim};
-            opacity: 0.8;
-            font-size: 7.5pt;
-            min-height: 17px;
-            padding: 1px 7px;
+            opacity: 0.9;
+            font-size: 7.8pt;
+            min-height: 19px;
+            padding: 2px 9px;
         }}
         .tray-sub-box {{
-            border-left: 1.5px solid {border};
-            padding-left: 4px;
-            margin: 2px 0 2px 6px;
+            background-color: {base};
+            border: 1px solid alpha({border}, 0.55);
+            border-radius: 10px;
+            padding: 3px;
+            margin: 3px 4px;
         }}
         button.island-dot,
         button.island-dot:focus,
@@ -498,11 +559,6 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         bar_r_tr = c.bar_r_tr,
         bar_r_br = c.bar_r_br,
         bar_r_bl = c.bar_r_bl,
-        pill_r = c.pill_r,
-        bar_bw_t = c.bar_bw_t,
-        bar_bw_r = c.bar_bw_r,
-        bar_bw_b = c.bar_bw_b,
-        bar_bw_l = c.bar_bw_l,
         bar_h = c.bar_h,
         font_family = c.font_family,
         bar_font_pt = c.bar_font_pt,
@@ -734,6 +790,57 @@ fn resolve_block_label(dev_name: &str, clean_model: &str) -> String {
     if clean_model.is_empty() { "USB Drive".to_string() } else { clean_model.to_string() }
 }
 
+#[derive(Clone)]
+enum ExtDevItem {
+    Usb { label: String, blk_dev: String, part_dev: String, mounted: bool },
+    Bt { name: String, mac: String },
+}
+
+fn list_detailed_devices() -> Vec<ExtDevItem> {
+    let mut list = Vec::new();
+    let mounts_txt = fs::read_to_string("/proc/mounts").unwrap_or_default();
+    if let Ok(entries) = fs::read_dir("/sys/block") {
+        for e in entries.flatten() {
+            let name = e.file_name().to_string_lossy().to_string();
+            if name.starts_with("loop") || name.starts_with("zram") || name.starts_with("nvme") || name.starts_with("sr") { continue; }
+            let rem = fs::read_to_string(e.path().join("removable")).unwrap_or_default();
+            if rem.trim() != "1" { continue; }
+            let sz: u64 = fs::read_to_string(e.path().join("size")).unwrap_or_default().trim().parse().unwrap_or(0);
+            if sz == 0 { continue; }
+            let raw_model = fs::read_to_string(e.path().join("device/model")).unwrap_or_default();
+            let clean_model: String = raw_model.split_whitespace().collect::<Vec<_>>().join(" ");
+            let label = resolve_block_label(&name, &clean_model);
+            let mut part_name = name.clone();
+            if let Ok(sub) = fs::read_dir(e.path()) {
+                for se in sub.flatten() {
+                    let sname = se.file_name().to_string_lossy().to_string();
+                    if sname.starts_with(&name) && sname.len() > name.len() {
+                        part_name = sname;
+                        break;
+                    }
+                }
+            }
+            let blk_dev = format!("/dev/{}", name);
+            let part_dev = format!("/dev/{}", part_name);
+            let mounted = mounts_txt.lines().any(|l| l.starts_with(&format!("{} ", part_dev)) || l.starts_with(&format!("{} ", blk_dev)));
+            list.push(ExtDevItem::Usb { label, blk_dev, part_dev, mounted });
+        }
+    }
+    if let Ok(out) = Command::new("bluetoothctl").args(["devices", "Connected"]).stderr(Stdio::null()).output() {
+        for line in String::from_utf8_lossy(&out.stdout).lines() {
+            let parts: Vec<&str> = line.splitn(3, ' ').collect();
+            if parts.len() == 3 && parts[0] == "Device" {
+                let mac = parts[1].trim().to_string();
+                let bname: String = parts[2].split_whitespace().collect::<Vec<_>>().join(" ");
+                if !mac.is_empty() && !bname.is_empty() {
+                    list.push(ExtDevItem::Bt { name: bname, mac });
+                }
+            }
+        }
+    }
+    list
+}
+
 fn scan_external_devices() -> Option<(String, String, bool)> {
     let mut devs: Vec<String> = Vec::new();
     let mut has_usb_drive = false;
@@ -821,8 +928,9 @@ fn make_svg_icon(svg_body: &str, color: &str, size: i32) -> GtkImage {
     fallback
 }
 
-const CPU_SVG: &str = r#"<rect x="4" y="4" width="8" height="8" rx="1.5"/><rect x="6.5" y="6.5" width="3" height="3"/><line x1="6" y1="1.5" x2="6" y2="4"/><line x1="10" y1="1.5" x2="10" y2="4"/><line x1="6" y1="12" x2="6" y2="14.5"/><line x1="10" y1="12" x2="10" y2="14.5"/><line x1="1.5" y1="6" x2="4" y2="6"/><line x1="1.5" y1="10" x2="4" y2="10"/><line x1="12" y1="6" x2="14.5" y2="6"/><line x1="12" y1="10" x2="14.5" y2="10"/>"#;
-const RAM_SVG: &str = r#"<rect x="1.5" y="4.5" width="13" height="6" rx="1.2"/><line x1="4.5" y1="6.5" x2="4.5" y2="8.5"/><line x1="8" y1="6.5" x2="8" y2="8.5"/><line x1="11.5" y1="6.5" x2="11.5" y2="8.5"/><line x1="3.5" y1="10.5" x2="3.5" y2="12.5"/><line x1="6.5" y1="10.5" x2="6.5" y2="12.5"/><line x1="9.5" y1="10.5" x2="9.5" y2="12.5"/><line x1="12.5" y1="10.5" x2="12.5" y2="12.5"/>"#;
+const ONEUI_APPS_SVG: &str = r#"<rect x="2.2" y="2.2" width="4.6" height="4.6" rx="1.8"/><rect x="9.2" y="2.2" width="4.6" height="4.6" rx="1.8"/><rect x="2.2" y="9.2" width="4.6" height="4.6" rx="1.8"/><rect x="9.2" y="9.2" width="4.6" height="4.6" rx="1.8"/>"#;
+const CPU_SVG: &str = r#"<rect x="3.5" y="3.5" width="9" height="9" rx="3"/><circle cx="8" cy="8" r="1.6"/><line x1="6" y1="1.5" x2="6" y2="3.5"/><line x1="10" y1="1.5" x2="10" y2="3.5"/><line x1="6" y1="12.5" x2="6" y2="14.5"/><line x1="10" y1="12.5" x2="10" y2="14.5"/><line x1="1.5" y1="6" x2="3.5" y2="6"/><line x1="1.5" y1="10" x2="3.5" y2="10"/><line x1="12.5" y1="6" x2="14.5" y2="6"/><line x1="12.5" y1="10" x2="14.5" y2="10"/>"#;
+const RAM_SVG: &str = r#"<rect x="2" y="4" width="12" height="7" rx="2.5"/><line x1="5.2" y1="6.3" x2="5.2" y2="8.7"/><line x1="8" y1="6.3" x2="8" y2="8.7"/><line x1="10.8" y1="6.3" x2="10.8" y2="8.7"/><line x1="4.5" y1="11" x2="4.5" y2="13"/><line x1="8" y1="11" x2="8" y2="13"/><line x1="11.5" y1="11" x2="11.5" y2="13"/>"#;
 
 fn start_spectrum_listener() -> (std::sync::Arc<[std::sync::atomic::AtomicU32; 8]>, std::sync::Arc<std::sync::atomic::AtomicBool>) {
     use std::io::Read;
@@ -992,11 +1100,14 @@ fn main() {
         right_box.set_halign(Align::End);
         right_box.set_hexpand(false);
 
-        let nav_pill = GtkBox::new(Orientation::Horizontal, 2);
-        nav_pill.add_css_class("nb-group-pill");
-        nav_pill.set_valign(Align::Center);
-        nav_pill.set_halign(Align::Start);
-        nav_pill.set_hexpand(false);
+        let launcher_pill = GtkBox::new(Orientation::Horizontal, 0);
+        launcher_pill.add_css_class("nb-pill");
+        launcher_pill.add_css_class("nb-circle-pill");
+        launcher_pill.set_valign(Align::Center);
+
+        let ws_pill = GtkBox::new(Orientation::Horizontal, 0);
+        ws_pill.add_css_class("nb-group-pill");
+        ws_pill.set_valign(Align::Center);
 
         let make_bar_icon_btn = |icons: &[&str], tip: &str, px: i32| -> Button {
             let b = Button::new();
@@ -1015,12 +1126,23 @@ fn main() {
             b
         };
 
-        let btn_launcher = make_bar_icon_btn(&["view-app-grid-symbolic", "applications-other-symbolic"], "Applications (Super)", 15);
+        let btn_launcher = Button::new();
+        btn_launcher.add_css_class("nb-icon-btn");
+        btn_launcher.set_can_focus(false);
+        btn_launcher.set_valign(Align::Center);
+        btn_launcher.set_halign(Align::Center);
+        btn_launcher.set_tooltip_text(Some("Applications (Super)"));
+        let launcher_c = GtkBox::new(Orientation::Horizontal, 0);
+        launcher_c.set_hexpand(true); launcher_c.set_vexpand(true);
+        launcher_c.set_halign(Align::Center); launcher_c.set_valign(Align::Center);
+        let launcher_ico = make_svg_icon(ONEUI_APPS_SVG, &init_cfg.blue, 15);
+        launcher_c.append(&launcher_ico);
+        btn_launcher.set_child(Some(&launcher_c));
         btn_launcher.set_focus_on_click(false);
         btn_launcher.connect_clicked(|_| {
             spawn_bg("bash", &["-c", "if pgrep -x start-menu >/dev/null; then pkill -x start-menu; else start-menu & fi"]);
         });
-        nav_pill.append(&btn_launcher);
+        launcher_pill.append(&btn_launcher);
 
         let ws_box = GtkBox::new(Orientation::Horizontal, 0);
         ws_box.add_css_class("nb-ws-box");
@@ -1031,8 +1153,9 @@ fn main() {
             glib::Propagation::Stop
         });
         ws_box.add_controller(ws_scroll);
-        nav_pill.append(&ws_box);
-        left_box.append(&nav_pill);
+        ws_pill.append(&ws_box);
+        left_box.append(&launcher_pill);
+        left_box.append(&ws_pill);
 
         let task_pill = GtkBox::new(Orientation::Horizontal, 2);
         task_pill.add_css_class("nb-group-pill");
@@ -1126,21 +1249,25 @@ fn main() {
         right_box.append(&mem_pill);
         right_box.append(&music_pill);
 
-        let clock_cc = GtkBox::new(Orientation::Horizontal, 2);
-        clock_cc.add_css_class("nb-group-pill");
-        clock_cc.set_valign(Align::Center);
-        clock_cc.set_halign(Align::End);
-        clock_cc.set_hexpand(false);
+        let clock_pill = GtkBox::new(Orientation::Horizontal, 0);
+        clock_pill.add_css_class("nb-pill");
+        clock_pill.add_css_class("nb-clock-pill");
+        clock_pill.set_valign(Align::Center);
 
         let clock_lbl = Label::new(Some(&format_clock()));
         clock_lbl.add_css_class("nb-clock");
         clock_lbl.set_valign(Align::Center);
-        clock_cc.append(&clock_lbl);
+        clock_pill.append(&clock_lbl);
+
+        let cc_pill = GtkBox::new(Orientation::Horizontal, 0);
+        cc_pill.add_css_class("nb-pill");
+        cc_pill.add_css_class("nb-circle-pill");
+        cc_pill.set_valign(Align::Center);
 
         let btn_cc = make_bar_icon_btn(&["preferences-system-notifications-symbolic", "bell-symbolic", "user-available-symbolic"], "Control Center", 15);
         btn_cc.set_focus_on_click(false);
         btn_cc.connect_clicked(|_| spawn_bg("control-center", &[]));
-        clock_cc.append(&btn_cc);
+        cc_pill.append(&btn_cc);
         let dev_pill = GtkBox::new(Orientation::Horizontal, 5);
         dev_pill.add_css_class("nb-pill");
         dev_pill.set_valign(Align::Center);
@@ -1165,14 +1292,614 @@ fn main() {
 
         let tray_pill = tray::build_tray_pill();
         right_box.append(&tray_pill);
-        right_box.append(&clock_cc);
+        right_box.append(&clock_pill);
+        right_box.append(&cc_pill);
+
+        let center_box = GtkBox::new(Orientation::Horizontal, 4);
+        center_box.set_valign(Align::Center);
+        center_box.set_halign(Align::Center);
+        center_box.set_hexpand(false);
+        center_box.set_size_request(110, 30);
+        left_box.set_size_request(44, 30);
+        right_box.set_size_request(44, 30);
 
         left_box.add_css_class("nb-island-box");
-        center_pill.add_css_class("nb-island-box");
+        center_box.add_css_class("nb-island-box");
         right_box.add_css_class("nb-island-box");
 
+        left_box.remove(&launcher_pill);
+        left_box.remove(&ws_pill);
+        left_box.remove(&task_pill);
+        right_box.remove(&net_pill);
+        right_box.remove(&vol_pill);
+        right_box.remove(&cpu_pill);
+        right_box.remove(&mem_pill);
+        right_box.remove(&music_pill);
+        right_box.remove(&dev_pill);
+        right_box.remove(&tray_pill);
+        right_box.remove(&clock_pill);
+        right_box.remove(&cc_pill);
+
+        let all_mod_meta: [(&str, &str); 13] = [
+            ("menu", "App Menu Button"),
+            ("ws", "Workspaces"),
+            ("task", "Open Apps Taskbar"),
+            ("app", "Active App Title"),
+            ("net", "Network Speed"),
+            ("vol", "Volume"),
+            ("cpu", "CPU Usage"),
+            ("mem", "RAM Usage"),
+            ("music", "Audio Visualizer"),
+            ("dev", "Devices / USB"),
+            ("tray", "System Tray"),
+            ("clock", "Date & Time"),
+            ("cc", "Control Center"),
+        ];
+
+        let mod_widgets: std::collections::HashMap<String, gtk4::Widget> = [
+            ("menu".to_string(), launcher_pill.clone().upcast::<gtk4::Widget>()),
+            ("ws".to_string(), ws_pill.clone().upcast::<gtk4::Widget>()),
+            ("task".to_string(), task_pill.clone().upcast::<gtk4::Widget>()),
+            ("app".to_string(), center_pill.clone().upcast::<gtk4::Widget>()),
+            ("net".to_string(), net_pill.clone().upcast::<gtk4::Widget>()),
+            ("vol".to_string(), vol_pill.clone().upcast::<gtk4::Widget>()),
+            ("cpu".to_string(), cpu_pill.clone().upcast::<gtk4::Widget>()),
+            ("mem".to_string(), mem_pill.clone().upcast::<gtk4::Widget>()),
+            ("music".to_string(), music_pill.clone().upcast::<gtk4::Widget>()),
+            ("dev".to_string(), dev_pill.clone().upcast::<gtk4::Widget>()),
+            ("tray".to_string(), tray_pill.clone().upcast::<gtk4::Widget>()),
+            ("clock".to_string(), clock_pill.clone().upcast::<gtk4::Widget>()),
+            ("cc".to_string(), cc_pill.clone().upcast::<gtk4::Widget>()),
+        ].into_iter().collect();
+
+        let order_path = format!("{}/.cache/niri-bar-order.conf", std::env::var("HOME").unwrap_or_default());
+        let load_zones = |p: &str| -> ([Vec<String>; 3], std::collections::HashSet<String>) {
+            let mut zones = [
+                vec!["menu".into(), "ws".into(), "task".into()],
+                vec!["app".into()],
+                vec!["net".into(), "vol".into(), "cpu".into(), "mem".into(), "music".into(), "dev".into(), "tray".into(), "clock".into(), "cc".into()],
+            ];
+            let mut hidden = std::collections::HashSet::new();
+            if let Ok(raw) = std::fs::read_to_string(p) {
+                let mut seen = std::collections::HashSet::new();
+                let mut parsed = [Vec::new(), Vec::new(), Vec::new()];
+                let mut has_any_line = false;
+                for line in raw.lines() {
+                    if let Some((k, v)) = line.split_once('=') {
+                        has_any_line = true;
+                        match k.trim() {
+                            "left" | "center" | "right" => {
+                                let zi = match k.trim() { "left" => 0, "center" => 1, _ => 2 };
+                                for item in v.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()) {
+                                    if seen.insert(item.to_string()) {
+                                        parsed[zi].push(item.to_string());
+                                    }
+                                }
+                            }
+                            "hidden" => {
+                                for item in v.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()) {
+                                    hidden.insert(item.to_string());
+                                    seen.insert(item.to_string());
+                                }
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+                if has_any_line {
+                    for def_item in ["menu", "ws", "task", "app", "net", "vol", "cpu", "mem", "music", "dev", "tray", "clock", "cc"] {
+                        if !seen.contains(def_item) {
+                            parsed[2].push(def_item.to_string());
+                        }
+                    }
+                    zones = parsed;
+                }
+            }
+            (zones, hidden)
+        };
+
+        let (init_z, init_h) = load_zones(&order_path);
+        let zones_state = Rc::new(RefCell::new(init_z));
+        let hidden_state = Rc::new(RefCell::new(init_h));
+
+        let rebuild_bar_zones = {
+            let lb = left_box.clone();
+            let cb = center_box.clone();
+            let rb = right_box.clone();
+            let zs = zones_state.clone();
+            let hs = hidden_state.clone();
+            let mw = mod_widgets.clone();
+            let op = order_path.clone();
+            Rc::new(move |save: bool| {
+                for box_w in [&lb, &cb, &rb] {
+                    while let Some(ch) = box_w.first_child() {
+                        box_w.remove(&ch);
+                    }
+                }
+                let z = zs.borrow();
+                let h = hs.borrow();
+                for (zi, box_w) in [&lb, &cb, &rb].iter().enumerate() {
+                    for id in &z[zi] {
+                        if !h.contains(id) {
+                            if let Some(w) = mw.get(id) {
+                                box_w.append(w);
+                            }
+                        }
+                    }
+                }
+                if save {
+                    let mut h_vec: Vec<String> = h.iter().cloned().collect();
+                    h_vec.sort();
+                    let dump = format!(
+                        "left={}
+center={}
+right={}
+hidden={}
+",
+                        z[0].join(","),
+                        z[1].join(","),
+                        z[2].join(","),
+                        h_vec.join(",")
+                    );
+                    let _ = std::fs::write(&op, dump);
+                }
+            })
+        };
+        rebuild_bar_zones(false);
+        let dropped_inside = Rc::new(Cell::new(false));
+        for (id, w) in &mod_widgets {
+            let src = DragSource::new();
+            src.set_actions(gtk4::gdk::DragAction::MOVE);
+            let id_drag = id.clone();
+            let w_drag = w.clone();
+            src.connect_prepare(move |s, _x, _y| {
+                let paint = gtk4::WidgetPaintable::new(Some(&w_drag));
+                s.set_icon(Some(&paint), 12, 12);
+                Some(gtk4::gdk::ContentProvider::for_value(&id_drag.to_value()))
+            });
+            let w_begin = w.clone();
+            let di_begin = dropped_inside.clone();
+            src.connect_drag_begin(move |_, _| {
+                di_begin.set(false);
+                w_begin.add_css_class("nb-dragging");
+            });
+            let w_end = w.clone();
+            let id_end = id.clone();
+            let di_end = dropped_inside.clone();
+            let zs_end = zones_state.clone();
+            let hs_end = hidden_state.clone();
+            let rb_end = rebuild_bar_zones.clone();
+            src.connect_drag_end(move |_, _, _| {
+                w_end.remove_css_class("nb-dragging");
+                if !di_end.get() {
+                    let mut z = zs_end.borrow_mut();
+                    for zi in 0..3 { z[zi].retain(|item| item != &id_end); }
+                    std::mem::drop(z);
+                    hs_end.borrow_mut().insert(id_end.clone());
+                    rb_end(true);
+                }
+            });
+            w.add_controller(src);
+
+            let drop = DropTarget::new(glib::Type::STRING, gtk4::gdk::DragAction::MOVE);
+            let w_enter = w.clone();
+            drop.connect_enter(move |_, _, _| {
+                w_enter.add_css_class("nb-drop-hover");
+                gtk4::gdk::DragAction::MOVE
+            });
+            let w_leave = w.clone();
+            drop.connect_leave(move |_| { w_leave.remove_css_class("nb-drop-hover"); });
+            let target_id = id.clone();
+            let di_drop = dropped_inside.clone();
+            let zs_drop = zones_state.clone();
+            let hs_drop = hidden_state.clone();
+            let rb_drop = rebuild_bar_zones.clone();
+            let w_drop = w.clone();
+            drop.connect_drop(move |_, val, x, _| {
+                w_drop.remove_css_class("nb-drop-hover");
+                if let Ok(src_id) = val.get::<String>() {
+                    di_drop.set(true);
+                    if src_id != target_id {
+                        let after = x > (w_drop.width() as f64 / 2.0);
+                        hs_drop.borrow_mut().remove(&src_id);
+                        let mut z = zs_drop.borrow_mut();
+                        for zi in 0..3 { z[zi].retain(|item| item != &src_id); }
+                        let mut inserted = false;
+                        for zi in 0..3 {
+                            if let Some(pos) = z[zi].iter().position(|item| item == &target_id) {
+                                let idx = if after { pos + 1 } else { pos };
+                                z[zi].insert(idx, src_id.clone());
+                                inserted = true;
+                                break;
+                            }
+                        }
+                        if !inserted { z[2].push(src_id); }
+                        std::mem::drop(z);
+                        rb_drop(true);
+                        return true;
+                    }
+                }
+                false
+            });
+            w.add_controller(drop);
+        }
+
+        for (zi, zone_box) in [(0usize, &left_box), (1usize, &center_box), (2usize, &right_box)] {
+            let z_drop = DropTarget::new(glib::Type::STRING, gtk4::gdk::DragAction::MOVE);
+            let zb_enter = zone_box.clone();
+            z_drop.connect_enter(move |_, _, _| {
+                zb_enter.add_css_class("nb-zone-hover");
+                gtk4::gdk::DragAction::MOVE
+            });
+            let zb_leave = zone_box.clone();
+            z_drop.connect_leave(move |_| { zb_leave.remove_css_class("nb-zone-hover"); });
+            let zb_drop = zone_box.clone();
+            let di_z = dropped_inside.clone();
+            let zs_z = zones_state.clone();
+            let hs_z = hidden_state.clone();
+            let rb_z = rebuild_bar_zones.clone();
+            z_drop.connect_drop(move |_, val, _, _| {
+                zb_drop.remove_css_class("nb-zone-hover");
+                if let Ok(src_id) = val.get::<String>() {
+                    di_z.set(true);
+                    hs_z.borrow_mut().remove(&src_id);
+                    let mut z = zs_z.borrow_mut();
+                    for i in 0..3 { z[i].retain(|item| item != &src_id); }
+                    z[zi].push(src_id);
+                    std::mem::drop(z);
+                    rb_z(true);
+                    return true;
+                }
+                false
+            });
+            zone_box.add_controller(z_drop);
+        }
+
+        for (id, w) in &mod_widgets {
+            let mod_rclick = GestureClick::new();
+            mod_rclick.set_button(3);
+            mod_rclick.set_propagation_phase(gtk4::PropagationPhase::Capture);
+            let mod_id = id.clone();
+            let mod_w = w.clone();
+            let zs_m = zones_state.clone();
+            let hs_m = hidden_state.clone();
+            let rb_m = rebuild_bar_zones.clone();
+
+            mod_rclick.connect_pressed(move |gest, _, x, y| {
+                if mod_id == "tray" {
+                    if let Some(picked) = mod_w.pick(x, y, gtk4::PickFlags::DEFAULT) {
+                        if picked != mod_w && picked.ancestor(gtk4::Button::static_type()).is_some() {
+                            return;
+                        }
+                    }
+                }
+                gest.set_state(gtk4::EventSequenceState::Claimed);
+
+                let pop = Popover::new();
+                pop.add_css_class("tray-pop");
+                pop.set_parent(&mod_w);
+                pop.set_has_arrow(false);
+                pop.set_offset(0, -10);
+
+                let root_box = GtkBox::new(Orientation::Vertical, 5);
+                root_box.add_css_class("tray-menu-box");
+
+                let title_txt = match mod_id.as_str() {
+                    "menu" => "App Menu",
+                    "ws" => "Workspaces",
+                    "task" => "Open Apps Taskbar",
+                    "app" => "Active Window",
+                    "net" => "Network Speed",
+                    "vol" => "Volume & Audio",
+                    "cpu" => "CPU Monitor",
+                    "mem" => "Memory Monitor",
+                    "music" => "Media & Visualizer",
+                    "dev" => "Connected Devices",
+                    "tray" => "System Tray",
+                    "clock" => "Date & Time",
+                    "cc" => "Control Center",
+                    _ => "Bar Module",
+                };
+                let hdr = Label::new(Some(title_txt));
+                hdr.add_css_class("tray-menu-hdr");
+                hdr.set_xalign(0.5);
+                root_box.append(&hdr);
+
+                let act_card = GtkBox::new(Orientation::Vertical, 1);
+                act_card.add_css_class("tray-group-card");
+
+                let add_action = |card: &GtkBox, label: &str, danger: bool, f: Box<dyn Fn()>| {
+                    let btn = Button::new();
+                    btn.add_css_class("tray-menu-btn");
+                    if danger { btn.add_css_class("tray-danger"); }
+                    btn.set_can_focus(false);
+                    let lbl = Label::new(Some(label));
+                    lbl.set_xalign(0.5);
+                    lbl.set_halign(Align::Center);
+                    btn.set_child(Some(&lbl));
+                    let p_c = pop.clone();
+                    btn.connect_clicked(move |_| {
+                        p_c.popdown();
+                        f();
+                    });
+                    card.append(&btn);
+                };
+
+                match mod_id.as_str() {
+                    "menu" => {
+                        add_action(&act_card, "Open App Menu", false, Box::new(|| spawn_bg("bash", &["-c", "if pgrep -x start-menu >/dev/null; then pkill -x start-menu; else start-menu & fi"])));
+                        add_action(&act_card, "Open Theme Studio", false, Box::new(|| spawn_bg("theme-studio", &[])));
+                    }
+                    "ws" => {
+                        add_action(&act_card, "Toggle Overview", false, Box::new(|| niri_action(&["toggle-overview"])));
+                        add_action(&act_card, "Workspace Up", false, Box::new(|| niri_action(&["focus-workspace-up"])));
+                        add_action(&act_card, "Workspace Down", false, Box::new(|| niri_action(&["focus-workspace-down"])));
+                    }
+                    "task" => {
+                        add_action(&act_card, "Next Window", false, Box::new(|| niri_action(&["focus-column-right"])));
+                        add_action(&act_card, "Previous Window", false, Box::new(|| niri_action(&["focus-column-left"])));
+                        add_action(&act_card, "Toggle Floating", false, Box::new(|| niri_action(&["toggle-window-floating"])));
+                        add_action(&act_card, "Close Focused Window", true, Box::new(|| niri_action(&["close-window"])));
+                    }
+                    "app" => {
+                        add_action(&act_card, "Maximize Column", false, Box::new(|| niri_action(&["maximize-column"])));
+                        add_action(&act_card, "Center Column", false, Box::new(|| niri_action(&["center-column"])));
+                        add_action(&act_card, "Toggle Floating", false, Box::new(|| niri_action(&["toggle-window-floating"])));
+                        add_action(&act_card, "Close Active App", true, Box::new(|| niri_action(&["close-window"])));
+                    }
+                    "net" => {
+                        add_action(&act_card, "Wi-Fi & Network Settings", false, Box::new(|| spawn_bg("control-center", &[])));
+                        add_action(&act_card, "Open Network Monitor", false, Box::new(|| spawn_bg("foot", &["-e", "btop"])));
+                    }
+                    "vol" => {
+                        add_action(&act_card, "Mute / Unmute", false, Box::new(|| spawn_bg("wpctl", &["set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])));
+                        add_action(&act_card, "Volume +10%", false, Box::new(|| spawn_bg("wpctl", &["set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", "10%+"])));
+                        add_action(&act_card, "Volume -10%", false, Box::new(|| spawn_bg("wpctl", &["set-volume", "@DEFAULT_AUDIO_SINK@", "10%-"])));
+                        add_action(&act_card, "Sound Output Settings", false, Box::new(|| spawn_bg("control-center", &[])));
+                    }
+                    "cpu" | "mem" => {
+                        add_action(&act_card, "Open System Monitor (btop)", false, Box::new(|| spawn_bg("foot", &["-e", "btop"])));
+                        add_action(&act_card, "Open Control Center", false, Box::new(|| spawn_bg("control-center", &[])));
+                    }
+                    "music" => {
+                        add_action(&act_card, "Play / Pause", false, Box::new(|| spawn_bg("playerctl", &["play-pause"])));
+                        add_action(&act_card, "Next Track", false, Box::new(|| spawn_bg("playerctl", &["next"])));
+                        add_action(&act_card, "Previous Track", false, Box::new(|| spawn_bg("playerctl", &["previous"])));
+                    }
+                    "dev" => {
+                        let devs = list_detailed_devices();
+                        for d in devs {
+                            match d {
+                                ExtDevItem::Usb { label, blk_dev, part_dev, mounted } => {
+                                    let sub_lbl = Label::new(Some(&format!("USB · {} ({})", label, if mounted { "Mounted" } else { "Unmounted" })));
+                                    sub_lbl.add_css_class("tray-menu-hdr");
+                                    sub_lbl.set_xalign(0.5);
+                                    root_box.append(&sub_lbl);
+
+                                    let u_card = GtkBox::new(Orientation::Vertical, 1);
+                                    u_card.add_css_class("tray-group-card");
+
+                                    let p_open = part_dev.clone();
+                                    add_action(&u_card, "Open in Files", false, Box::new(move || {
+                                        let cmd = format!("mp=$(udisksctl mount -b {p} 2>/dev/null | sed -n 's/.* at //p'); [ -z \"$mp\" ] && mp=$(findmnt -no TARGET {p} 2>/dev/null); thunar \"${{mp:-$HOME}}\" &", p = p_open);
+                                        spawn_bg("bash", &["-c", &cmd]);
+                                    }));
+
+                                    if !mounted {
+                                        let p_mnt = part_dev.clone();
+                                        let lbl_mnt = label.clone();
+                                        add_action(&u_card, "Mount Drive", false, Box::new(move || {
+                                            let cmd = format!("if udisksctl mount -b {p} >/dev/null 2>&1; then notify-send -a 'Devices' -i drive-removable-media-usb-symbolic 'Drive Mounted' '{n} is ready to use'; fi", p = p_mnt, n = lbl_mnt.replace('\'', ""));
+                                            spawn_bg("bash", &["-c", &cmd]);
+                                        }));
+                                    } else {
+                                        let p_umnt = part_dev.clone();
+                                        let lbl_umnt = label.clone();
+                                        add_action(&u_card, "Unmount Drive", false, Box::new(move || {
+                                            let cmd = format!("if udisksctl unmount -b {p} >/dev/null 2>&1; then notify-send -a 'Devices' -i drive-removable-media-usb-symbolic 'Drive Unmounted' '{n} was safely unmounted'; fi", p = p_umnt, n = lbl_umnt.replace('\'', ""));
+                                            spawn_bg("bash", &["-c", &cmd]);
+                                        }));
+                                    }
+
+                                    let p_ej = part_dev.clone();
+                                    let b_ej = blk_dev.clone();
+                                    let lbl_ej = label.clone();
+                                    add_action(&u_card, "Safely Eject", true, Box::new(move || {
+                                        let cmd = format!("udisksctl unmount -b {p} >/dev/null 2>&1; if udisksctl power-off -b {b} >/dev/null 2>&1; then notify-send -a 'Devices' -i drive-removable-media-usb-symbolic 'Safe to Remove' '{n} has been ejected'; fi", p = p_ej, b = b_ej, n = lbl_ej.replace('\'', ""));
+                                        spawn_bg("bash", &["-c", &cmd]);
+                                    }));
+
+                                    root_box.append(&u_card);
+                                }
+                                ExtDevItem::Bt { name, mac } => {
+                                    let sub_lbl = Label::new(Some(&format!("Bluetooth · {}", name)));
+                                    sub_lbl.add_css_class("tray-menu-hdr");
+                                    sub_lbl.set_xalign(0.5);
+                                    root_box.append(&sub_lbl);
+
+                                    let b_card = GtkBox::new(Orientation::Vertical, 1);
+                                    b_card.add_css_class("tray-group-card");
+
+                                    let mac_c = mac.clone();
+                                    let name_c = name.clone();
+                                    add_action(&b_card, "Disconnect Device", true, Box::new(move || {
+                                        let cmd = format!("if bluetoothctl disconnect {m} >/dev/null 2>&1; then notify-send -a 'Bluetooth' -i bluetooth-disabled-symbolic 'Disconnected' '{n} disconnected'; fi", m = mac_c, n = name_c.replace('\'', ""));
+                                        spawn_bg("bash", &["-c", &cmd]);
+                                    }));
+
+                                    root_box.append(&b_card);
+                                }
+                            }
+                        }
+                        add_action(&act_card, "Open File Manager", false, Box::new(|| spawn_bg("thunar", &[])));
+                        add_action(&act_card, "Bluetooth & Devices", false, Box::new(|| spawn_bg("control-center", &[])));
+                    }
+                    "tray" => {
+                        add_action(&act_card, "Open Control Center", false, Box::new(|| spawn_bg("control-center", &[])));
+                    }
+                    "clock" => {
+                        add_action(&act_card, "Open Control Center", false, Box::new(|| spawn_bg("control-center", &[])));
+                    }
+                    "cc" => {
+                        add_action(&act_card, "Toggle Control Center", false, Box::new(|| spawn_bg("control-center", &[])));
+                        add_action(&act_card, "Open Layout Studio", false, Box::new(|| spawn_bg("layout-tuner", &[])));
+                    }
+                    _ => {}
+                }
+                root_box.append(&act_card);
+                let pos_card = GtkBox::new(Orientation::Vertical, 1);
+                pos_card.add_css_class("tray-group-card");
+
+                for (zi, zname) in [(0usize, "Move to Left"), (1usize, "Move to Center"), (2usize, "Move to Right")] {
+                    let id_mv = mod_id.clone();
+                    let zs_mv = zs_m.clone();
+                    let rb_mv = rb_m.clone();
+                    add_action(&pos_card, zname, false, Box::new(move || {
+                        let mut z = zs_mv.borrow_mut();
+                        for i in 0..3 { z[i].retain(|item| item != &id_mv); }
+                        z[zi].push(id_mv.clone());
+                        std::mem::drop(z);
+                        rb_mv(true);
+                    }));
+                }
+
+                let id_hd = mod_id.clone();
+                let zs_hd = zs_m.clone();
+                let hs_hd = hs_m.clone();
+                let rb_hd = rb_m.clone();
+                add_action(&pos_card, "Remove from Bar", true, Box::new(move || {
+                    let mut z = zs_hd.borrow_mut();
+                    for i in 0..3 { z[i].retain(|item| item != &id_hd); }
+                    std::mem::drop(z);
+                    hs_hd.borrow_mut().insert(id_hd.clone());
+                    rb_hd(true);
+                }));
+
+                root_box.append(&pos_card);
+                pop.set_child(Some(&root_box));
+                pop.popup();
+            });
+            w.add_controller(mod_rclick);
+        }
+
+        let bar_rclick = GestureClick::new();
+        bar_rclick.set_button(3);
+        let bar_for_pop = bar_box.clone();
+        let zs_menu = zones_state.clone();
+        let hs_menu = hidden_state.clone();
+        let rb_menu = rebuild_bar_zones.clone();
+        bar_rclick.connect_pressed(move |_, _, x, y| {
+            let pop = Popover::new();
+            pop.add_css_class("tray-pop");
+            pop.set_parent(&bar_for_pop);
+            pop.set_has_arrow(false);
+            pop.set_offset(0, -10);
+            pop.set_pointing_to(Some(&gtk4::gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
+
+            let root_box = GtkBox::new(Orientation::Vertical, 4);
+            root_box.add_css_class("tray-menu-box");
+
+            let mod_card = GtkBox::new(Orientation::Vertical, 1);
+            mod_card.add_css_class("tray-group-card");
+            for (mid, mlabel) in all_mod_meta {
+                let is_shown = !hs_menu.borrow().contains(mid);
+                let row = GtkBox::new(Orientation::Horizontal, 8);
+                row.add_css_class("tray-toggle-row");
+                let lbl = Label::new(Some(mlabel));
+                lbl.add_css_class("tray-toggle-lbl");
+                lbl.set_xalign(0.0);
+                lbl.set_hexpand(true);
+                let sw = Switch::new();
+                sw.add_css_class("tray-sw");
+                sw.set_active(is_shown);
+                sw.set_valign(Align::Center);
+                sw.set_can_focus(false);
+                row.append(&lbl);
+                row.append(&sw);
+
+                let id_s = mid.to_string();
+                let zs_c = zs_menu.clone();
+                let hs_c = hs_menu.clone();
+                let rb_c = rb_menu.clone();
+                sw.connect_state_set(move |_, active| {
+                    let mut h = hs_c.borrow_mut();
+                    if active {
+                        h.remove(&id_s);
+                        let mut z = zs_c.borrow_mut();
+                        let present = (0..3).any(|i| z[i].contains(&id_s));
+                        if !present {
+                            let def_z = match id_s.as_str() { "menu" | "ws" | "task" => 0, "app" => 1, _ => 2 };
+                            z[def_z].push(id_s.clone());
+                        }
+                    } else {
+                        h.insert(id_s.clone());
+                    }
+                    std::mem::drop(h);
+                    rb_c(true);
+                    glib::Propagation::Proceed
+                });
+                mod_card.append(&row);
+            }
+            root_box.append(&mod_card);
+
+            let act_card = GtkBox::new(Orientation::Vertical, 1);
+            act_card.add_css_class("tray-group-card");
+
+            let btn_rst = Button::new();
+            btn_rst.add_css_class("tray-menu-btn");
+            btn_rst.set_can_focus(false);
+            let r_lbl = Label::new(Some("↺ Reset Bar Layout"));
+            r_lbl.set_xalign(0.5);
+            r_lbl.set_halign(Align::Center);
+            btn_rst.set_child(Some(&r_lbl));
+            let zs_r = zs_menu.clone();
+            let hs_r = hs_menu.clone();
+            let rb_r = rb_menu.clone();
+            let pop_r = pop.clone();
+            btn_rst.connect_clicked(move |_| {
+                pop_r.popdown();
+                hs_r.borrow_mut().clear();
+                *zs_r.borrow_mut() = [
+                    vec!["menu".into(), "ws".into(), "task".into()],
+                    vec!["app".into()],
+                    vec!["net".into(), "vol".into(), "cpu".into(), "mem".into(), "music".into(), "dev".into(), "tray".into(), "clock".into(), "cc".into()],
+                ];
+                rb_r(true);
+            });
+            act_card.append(&btn_rst);
+
+            let btn_lt = Button::new();
+            btn_lt.add_css_class("tray-menu-btn");
+            btn_lt.set_can_focus(false);
+            let l_lbl = Label::new(Some("⚙ Layout Studio"));
+            l_lbl.set_xalign(0.5);
+            l_lbl.set_halign(Align::Center);
+            btn_lt.set_child(Some(&l_lbl));
+            let pop_l = pop.clone();
+            btn_lt.connect_clicked(move |_| {
+                pop_l.popdown();
+                spawn_bg("layout-tuner", &[]);
+            });
+            act_card.append(&btn_lt);
+
+            root_box.append(&act_card);
+            pop.set_child(Some(&root_box));
+            pop.popup();
+        });
+        bar_box.add_controller(bar_rclick);
+
         bar_box.set_start_widget(Some(&left_box));
-        bar_box.set_center_widget(Some(&center_pill));
+        bar_box.set_center_widget(Some(&center_box));
+        let bar_bg_drop = DropTarget::new(glib::Type::STRING, gtk4::gdk::DragAction::MOVE);
+        let di_bg = dropped_inside.clone();
+        bar_bg_drop.connect_drop(move |_, val, _, _| {
+            if val.get::<String>().is_ok() {
+                di_bg.set(true);
+                return true;
+            }
+            false
+        });
+        bar_box.add_controller(bar_bg_drop);
         bar_box.set_end_widget(Some(&right_box));
 
         // ================= MODE 2: PURE ICON DOCK (AUTO-HIDE) =================
@@ -1745,6 +2472,7 @@ let _col_changed = prev_cfg.borrow().text != cfg.text;
 
 apply_theme_css(&dyn_prov, &cfg);
                 *viz_color.borrow_mut() = cfg.blue.clone();
+                if let Some(p) = make_svg_icon(ONEUI_APPS_SVG, &cfg.blue, cfg.task_icon_sz).paintable() { launcher_ico.set_paintable(Some(&p)); }
                 if let Some(p) = make_svg_icon(CPU_SVG, &cfg.text, cfg.sys_icon_sz).paintable() { cpu_ico.set_paintable(Some(&p)); }
                 if let Some(p) = make_svg_icon(RAM_SVG, &cfg.text, cfg.sys_icon_sz).paintable() { mem_ico.set_paintable(Some(&p)); }
                 net_ico.set_pixel_size(cfg.sys_icon_sz);

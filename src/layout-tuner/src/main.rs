@@ -162,7 +162,7 @@ impl Default for LayoutCfg {
             bar_bw_l: 2,
             bar_pad: 6,
             bar_margin_v: 5,
-            bar_margin_h: 5,
+            bar_margin_h: 24,
             show_center_app: true,
             show_visualizer: true,
             show_net: true,
