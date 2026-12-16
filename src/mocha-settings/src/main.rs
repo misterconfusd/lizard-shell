@@ -1,9 +1,11 @@
+mod theme_mod;
+mod system_mod;
 use gtk4::gdk::Display;
 use gtk4::gio::ApplicationFlags;
 use gtk4::prelude::*;
 use gtk4::{
     Align, Application, Box as GtkBox, Button, CssProvider, DropDown,
-    EventControllerKey, Image as GtkImage, Revealer, RevealerTransitionType, Label, Orientation, PolicyType, Scale, ScrolledWindow, Stack, StackSwitcher, Switch,
+    EventControllerKey, Image as GtkImage, Revealer, RevealerTransitionType, Label, Orientation, PolicyType, Scale, ScrolledWindow, ListBox, ListBoxRow, SearchEntry, Stack, Switch,
     StackTransitionType, Window,
 };
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
@@ -42,23 +44,122 @@ revealer > * {
 
 * { font-family: 'JetBrainsMono Nerd Font', 'DejaVu Sans Mono'; }
 window.lt-backdrop, window.lt-backdrop.background { background: transparent; border: none; box-shadow: none; }
-.lt-win { border-radius: 14px; padding: 14px; }
-.lt-title { font-weight: 800; font-size: 9; }
-.lt-sub { font-size: 9; opacity: 0.75; }
-.lt-card { background: rgba(128, 128, 128, 0.10); border: 1px solid rgba(128, 128, 128, 0.18); border-radius: 11px; padding: 10px 12px; }
-.lt-sec { font-weight: 800; font-size: 9; opacity: 0.85; margin-top: 4px; }
-.lt-lbl, dropdown label { font-size: 9; font-weight: 600; }
-.lt-val { font-size: 9; font-weight: 800; min-width: 44px; opacity: 0.9; }
-.lt-btn { background: rgba(128, 128, 128, 0.15); border-radius: 8px; padding: 6px 10px; border: 1px solid rgba(128, 128, 128, 0.14); font-weight: 700; font-size: 9; }
-.lt-btn:hover { background: rgba(128, 128, 128, 0.25); }
-.lt-close-btn { padding: 0; min-width: 28px; min-height: 28px; }
-switch { min-width: 38px; min-height: 20px; border-radius: 999px; background: rgba(128, 128, 128, 0.24); border: 1px solid rgba(128, 128, 128, 0.25); padding: 2px; transition: background-color 150ms ease; }
-switch slider { min-width: 14px; min-height: 14px; border-radius: 999px; background: #f4f6fb; box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
-.lt-toggle-row { padding: 3px 2px; }
+.lt-win { border-radius: 0px; padding: 8px; }
+.lt-title { font-weight: 600; font-size: 13.5pt; }
+.ms-sub, .lt-sub { font-size: 8.8pt; opacity: 0.70; }
+.ms-card, .lt-card {
+    background-color: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-shadow: none;
+}
+.ms-panel-box {
+    background-color: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 10px;
+    padding: 10px;
+}
+.ms-sec, .lt-sec { font-weight: 600; font-size: 10pt; opacity: 0.92; margin-top: 4px; margin-bottom: 2px; }
+.ms-lbl, .lt-lbl, dropdown label { font-size: 9.4pt; font-weight: 500; }
+.lt-val { font-size: 9pt; font-weight: 600; min-width: 44px; opacity: 0.9; }
+.ms-btn, .lt-btn {
+    background: rgba(255, 255, 255, 0.075);
+    border-radius: 8px;
+    padding: 7px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-weight: 500;
+    font-size: 9.2pt;
+}
+.ms-btn:hover, .lt-btn:hover { background: rgba(255, 255, 255, 0.14); }
+switch {
+    min-width: 40px; min-height: 20px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.15);
+    border: none;
+    padding: 2px;
+    transition: background-color 150ms ease;
+}
+switch slider {
+    min-width: 16px; min-height: 16px;
+    border-radius: 999px;
+    background: #f4f6fb;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.35);
+}
+.ms-row, .lt-toggle-row { padding: 5px 4px; min-height: 30px; }
+dropdown button {
+    background: rgba(255, 255, 255, 0.075);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    padding: 5px 10px;
+    min-height: 30px;
+    font-size: 9.2pt;
+}
+
+.ms-slider-row {
+    background-color: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.085);
+    border-radius: 10px;
+    padding: 9px 14px;
+    margin: 2px 0;
+}
+
+.ms-action-row {
+    padding: 8px 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.ms-action-row:last-child { border-bottom: none; }
+.ms-row-title { font-size: 9.5pt; font-weight: 500; }
+.ms-row-sub { font-size: 8.2pt; opacity: 0.65; }
+entry.ms-search {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 8px;
+    padding: 5px 10px;
+    min-height: 32px;
+    font-size: 9pt;
+}
+.ms-page-title { font-size: 14pt; font-weight: 600; margin-bottom: 2px; }
+list.ms-nav { background: transparent; border: none; }
+list.ms-nav row {
+    border-radius: 8px;
+    padding: 7px 10px;
+    margin: 2px 0;
+    border: none;
+    outline: none;
+    font-size: 9.4pt;
+    font-weight: 500;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+list.ms-nav row:hover { background: rgba(255, 255, 255, 0.07); }
+progressbar trough { min-height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
+progressbar progress { min-height: 8px; border-radius: 999px; }
+scrollbar, scrollbar trough, scrollbar slider { min-width: 0; min-height: 0; opacity: 0; background: transparent; border: none; }
+scrolledwindow undershoot.top, scrolledwindow undershoot.bottom,
+scrolledwindow undershoot.left, scrolledwindow undershoot.right,
+scrolledwindow overshoot.top, scrolledwindow overshoot.bottom,
+scrolledwindow overshoot.left, scrolledwindow overshoot.right { background: none; background-image: none; box-shadow: none; }
+.ts-drawer { border-radius: 14px; padding: 14px; }
+.ts-title { font-weight: 800; font-size: 9; }
+.ts-sub { font-size: 9; opacity: 0.78; }
 dropdown button { background: rgba(128,128,128,0.14); border: 1px solid rgba(128,128,128,0.22); border-radius: 8px; padding: 4px 8px; min-height: 28px; font-size: 9; }
-stackswitcher { background: rgba(128, 128, 128, 0.12); border-radius: 9px; padding: 3px; }
-stackswitcher button { border-radius: 7px; padding: 4px 8px; margin: 0; background: transparent; border: none; box-shadow: none; outline: none; font-size: 9; }
+.ts-card { background: rgba(128,128,128,0.10); border: 1px solid rgba(128,128,128,0.18); border-radius: 11px; padding: 10px 12px; }
+.ts-input { border-radius: 9px; padding: 4px 10px; min-height: 30px; border: 1px solid rgba(128,128,128,0.22); outline: none; }
+.ts-btn { background: rgba(128,128,128,0.15); border-radius: 8px; padding: 7px 10px; border: 1px solid rgba(128,128,128,0.14); font-weight: 600; font-size: 9; }
+.ts-btn:hover { background: rgba(128,128,128,0.25); }
+.ts-btn.accent { font-weight: 800; border: none; }
+.ts-wall-item { border-radius: 9px; padding: 4px; background: rgba(128,128,128,0.08); border: 2px solid transparent; }
+.ts-wall-item picture { border-radius: 6px; }
+.ts-swatch-dot { min-width: 13px; min-height: 13px; border-radius: 999px; border: 1px solid rgba(128,128,128,0.35); }
+.ts-role-btn { border-radius: 8px; padding: 5px 7px; background: rgba(128,128,128,0.12); border: 1.5px solid transparent; font-size: 9; font-weight: 700; }
+.ts-role-btn:checked { background: rgba(128,128,128,0.26); border-color: currentColor; }
+stackswitcher { background: rgba(128,128,128,0.12); border-radius: 9px; padding: 3px; }
+stackswitcher button { border-radius: 7px; padding: 4px 10px; background: transparent; border: none; }
 stackswitcher button:checked { font-weight: 800; }
+popover.background > contents { border-radius: 10px; padding: 6px; }
+scrollbar, scrollbar trough, scrollbar slider { min-width: 0; min-height: 0; opacity: 0; }
+
+stackswitcher button:checked { font-weight: 600; }
 scale trough { min-height: 8px; border-radius: 999px; background-color: rgba(128, 128, 128, 0.22); }
 scale highlight { min-height: 8px; border-radius: 999px; }
 scale slider { min-width: 14px; min-height: 14px; border-radius: 999px; margin: -3px 0; }
@@ -696,7 +797,7 @@ fi"#,
 }
 fn main() {
     let app = Application::builder()
-        .application_id("local.niri.layouttuner")
+        .application_id("local.niri.settings")
         .flags(ApplicationFlags::NON_UNIQUE)
         .build();
 
@@ -709,40 +810,44 @@ fn main() {
         let (bg, fg, acc, brd) = read_colors();
         let dyn_css = format!(
             "window.lt-backdrop, window.lt-backdrop.background, window.lt-backdrop.csd {{ background: transparent; background-image: none; border: none; box-shadow: none; }}
-             .lt-win {{ background-color: {bg}; background-clip: padding-box; color: {fg}; border: 2px solid {brd}; border-radius: 20px; }}
+             .lt-win {{ background-color: {bg}; color: {fg}; border: none; border-radius: 0px; }}
              tooltip, tooltip.background, tooltip.csd {{ background: transparent; border: none; box-shadow: none; padding: 0; }}
              tooltip > box {{ background-color: {bg}; background-clip: padding-box; color: {fg}; border: 1px solid {brd}; border-radius: 999px; padding: 3px 10px; box-shadow: none; }}
              tooltip label {{ color: {fg}; font-size: 7.8pt; font-weight: 500; padding: 0; }}
              .lt-btn {{ color: {fg}; }}
              switch:checked {{ background-color: {acc}; border-color: {acc}; }}
              switch:checked slider {{ background-color: {bg}; }}
-             stackswitcher button:checked {{ background-color: {acc}; color: {bg}; }}
-             stackswitcher button:checked label {{ color: {bg}; font-weight: 800; }}
-             scale highlight, scale slider {{ background-color: {acc}; }}
+             list.ms-nav row:selected {{ background-color: alpha({acc}, 0.18); color: {acc}; }}
+             list.ms-nav row:selected label, list.ms-nav row:selected image {{ color: {acc}; font-weight: 600; }}
+             .ms-ico-badge {{ background-color: alpha({acc}, 0.15); color: {acc}; border-radius: 8px; min-width: 34px; max-width: 34px; min-height: 34px; max-height: 34px; }}
+             .ms-hero-card {{ background-color: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 10px; padding: 11px 16px; }}
+             .ms-hero-pill {{ background-color: alpha({acc}, 0.20); color: {acc}; border-radius: 999px; padding: 4px 12px; font-size: 8.5pt; font-weight: 600; }}
+             progressbar progress {{ background-color: {acc}; }}
+             scale trough {{ min-height: 10px; border-radius: 5px; background-color: rgba(255, 255, 255, 0.14); border: none; }}
+             scale highlight {{ min-height: 10px; border-radius: 5px; background-color: {acc}; border: none; }}
+             scale slider {{ min-width: 0px; min-height: 0px; margin: 0; padding: 0; background: transparent; border: none; box-shadow: none; }}
              popover.background {{ background: transparent; border: none; box-shadow: none; }}
-             popover.background > contents {{ background-color: {bg}; color: {fg}; border: 2px solid {brd}; border-radius: 12px; }}",
+             popover.background > contents {{ background-color: {bg}; color: {fg}; border: 1.5px solid {brd}; border-radius: 10px; }}
+             .ts-btn.accent, .ms-btn.ms-accent {{ background-color: {acc}; color: {bg}; }}
+             .ms-btn.ms-danger:hover {{ background-color: rgba(243, 139, 168, 0.22); }}
+             .ts-input {{ background-color: rgba(128,128,128,0.14); color: {fg}; }}
+             .ts-wall-item.selected {{ border-color: {acc}; }}",
             bg = bg, fg = fg, acc = acc, brd = brd,
         );
         let p_dy = CssProvider::new(); p_dy.load_from_data(&dyn_css);
         gtk4::style_context_add_provider_for_display(&display, &p_dy, gtk4::STYLE_PROVIDER_PRIORITY_USER + 2);
 
-        let win = Window::builder().application(app).title("Layout Studio").default_width(380).default_height(540).resizable(false).decorated(false).build();
+        let win = Window::builder().application(app).title("Settings").default_width(1140).default_height(740).decorated(false).build();
         win.add_css_class("lt-backdrop");
-        win.init_layer_shell();
-        win.set_layer(Layer::Overlay);
-        win.set_namespace("layout-tuner");
-        win.set_keyboard_mode(KeyboardMode::Exclusive);
-        for e in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] { win.set_anchor(e, false); }
 
-        let drawer = GtkBox::new(Orientation::Vertical, 10);
+        let drawer = GtkBox::new(Orientation::Vertical, 8);
         drawer.add_css_class("lt-win");
-        drawer.set_size_request(380, -1);
-        drawer.set_hexpand(false);
+        drawer.set_hexpand(true);
         drawer.set_vexpand(true);
 
         let header = GtkBox::new(Orientation::Horizontal, 8);
         let title_col = GtkBox::new(Orientation::Vertical, 2); title_col.set_hexpand(true);
-        let title = Label::new(Some("Layout Studio")); title.add_css_class("lt-title"); title.set_xalign(0.0);
+        let title = Label::new(Some("Settings")); title.add_css_class("lt-title"); title.set_xalign(0.0);
         let sub = Label::new(Some(&detect_system_env())); sub.add_css_class("lt-sub"); sub.set_xalign(0.0);
         title_col.append(&title); title_col.append(&sub);
         let close_btn = Button::new();
@@ -755,28 +860,23 @@ c_ico.set_pixel_size(14);
 c_ico.set_halign(Align::Center);
 c_ico.set_valign(Align::Center);
 close_btn.set_child(Some(&c_ico));
-        header.append(&title_col); header.append(&close_btn);
-        drawer.append(&header);
+        header.append(&title_col);
 
         let preset_card = GtkBox::new(Orientation::Vertical, 6); preset_card.add_css_class("lt-card");
         let preset_lbl = Label::new(Some("Quick Layout Presets")); preset_lbl.add_css_class("lt-sec"); preset_lbl.set_xalign(0.0);
-        let preset_row = GtkBox::new(Orientation::Horizontal, 5);
-        preset_row.set_homogeneous(true);
-        let btn_p_def = Button::with_label("Cozy Pill"); btn_p_def.add_css_class("lt-btn"); btn_p_def.set_tooltip_text(Some("5-island centered Cozy Pill layout"));
-        let btn_p_usr = Button::with_label("My Preset"); btn_p_usr.add_css_class("lt-btn"); btn_p_usr.set_tooltip_text(Some("Load your saved custom preset"));
-        let btn_p_sav = Button::with_label("Save Preset"); btn_p_sav.add_css_class("lt-btn"); btn_p_sav.set_tooltip_text(Some("Save current settings to My Preset"));
+        let preset_row = GtkBox::new(Orientation::Vertical, 5);
+        let btn_p_def = Button::with_label("Cozy Pill (Default)"); btn_p_def.add_css_class("lt-btn");
+        let btn_p_usr = Button::with_label("Load My Preset"); btn_p_usr.add_css_class("lt-btn");
+        let btn_p_sav = Button::with_label("Save Current Preset"); btn_p_sav.add_css_class("lt-btn");
         for b in [&btn_p_def, &btn_p_usr, &btn_p_sav] { preset_row.append(b); }
         preset_card.append(&preset_lbl); preset_card.append(&preset_row);
-        drawer.append(&preset_card);
 
         let stack = Stack::builder()
             .transition_type(StackTransitionType::SlideLeftRight)
             .transition_duration(180)
             .vexpand(true)
             .build();
-        let switcher = StackSwitcher::builder().stack(&stack).build();
-        switcher.set_halign(Align::Fill);
-        drawer.append(&switcher);
+        
 
         let state = Rc::new(RefCell::new(load_saved_cfg()));
         let dirty = Rc::new(Cell::new(false));
@@ -788,19 +888,22 @@ close_btn.set_child(Some(&c_ico));
         });
 
         let make_row = |label_txt: &str, min: f64, max: f64, step: f64, unit: &str, init: i32| -> (GtkBox, Scale, Label) {
-            let row = GtkBox::new(Orientation::Horizontal, 8);
+            let row = GtkBox::new(Orientation::Horizontal, 14);
+            row.add_css_class("ms-slider-row");
+            row.set_hexpand(true);
             let lbl = Label::new(Some(label_txt)); lbl.add_css_class("lt-lbl");
-            lbl.set_xalign(0.0); lbl.set_size_request(134, -1);
+            lbl.set_xalign(0.0); lbl.set_valign(Align::Center); lbl.set_size_request(185, -1);
             let sc = Scale::with_range(Orientation::Horizontal, min, max, step);
-            sc.set_hexpand(true); sc.set_value(init as f64);
+            sc.set_hexpand(true); sc.set_valign(Align::Center); sc.set_value(init as f64);
             let val = Label::new(Some(&format!("{}{}", init, unit)));
-            val.add_css_class("lt-val"); val.set_xalign(1.0);
+            val.add_css_class("lt-val"); val.set_xalign(1.0); val.set_valign(Align::Center); val.set_size_request(48, -1);
             row.append(&lbl); row.append(&sc); row.append(&val);
             (row, sc, val)
         };
         let make_chip = |label_txt: &str| -> (GtkBox, Switch) {
             let row = GtkBox::new(Orientation::Horizontal, 8);
             row.add_css_class("lt-toggle-row");
+            row.add_css_class("ms-slider-row");
             let lbl = Label::new(Some(label_txt));
             lbl.add_css_class("lt-lbl");
             lbl.set_xalign(0.0);
@@ -841,6 +944,7 @@ close_btn.set_child(Some(&c_ico));
 let init = *state.borrow();
 // ================= TAB 1: WINDOWS & MOTION (NIRI) =================
 let t_win = GtkBox::new(Orientation::Vertical, 10);
+        t_win.set_margin_top(2); t_win.set_margin_bottom(4); t_win.set_margin_start(2); t_win.set_margin_end(2);
 t_win.add_css_class("lt-card");
 let (r_wr, s_wr, v_wr) = make_row("Window Corner Radius", 0.0, 24.0, 1.0, "px", init.win_r);
 let (r_wb, s_wb, v_wb) = make_row("Window Border Width", 0.0, 6.0, 1.0, "px", init.win_bw);
@@ -939,6 +1043,7 @@ let sc_bar = ScrolledWindow::builder().vexpand(true).hexpand(false).hscrollbar_p
         stack.add_titled(&sc_bar, Some("bar"), "Bar");
 // ================= TAB 3: DYNAMIC ISLAND & POPUPS =================
 let t_pop = GtkBox::new(Orientation::Vertical, 10);
+        t_pop.set_margin_top(2); t_pop.set_margin_bottom(4); t_pop.set_margin_start(2); t_pop.set_margin_end(2);
 
 let pop_c1 = GtkBox::new(Orientation::Vertical, 8);
 pop_c1.add_css_class("lt-card");
@@ -1033,6 +1138,7 @@ sc_pop.set_child(Some(&t_pop));
 stack.add_titled(&sc_pop, Some("pop"), "Popups");
 // ================= TAB 4: GTK & QT APPS =================
 let t_app = GtkBox::new(Orientation::Vertical, 10);
+        t_app.set_margin_top(2); t_app.set_margin_bottom(4); t_app.set_margin_start(2); t_app.set_margin_end(2);
 t_app.add_css_class("lt-card");
 let (r_awr, s_awr, v_awr) = make_row("App Window Radius", 0.0, 20.0, 1.0, "px", init.app_win_r);
 let (r_acr, s_acr, v_acr) = make_row("Card / Frame Radius", 0.0, 20.0, 1.0, "px", init.app_card_r);
@@ -1164,8 +1270,211 @@ fi"#,
 
         let sc_sty = ScrolledWindow::builder().vexpand(true).hexpand(false).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic).build();
         sc_sty.set_child(Some(&t_sty));
-        stack.add_titled(&sc_sty, Some("style"), "Style");
-        drawer.append(&stack);
+        stack.add_titled(&sc_sty, Some("style"), "Fonts & Icons");
+
+        let app_host = GtkBox::new(Orientation::Vertical, 0);
+        app_host.set_vexpand(true);
+        app_host.set_hexpand(true);
+        stack.add_titled(&app_host, Some("appearance"), "Personalization");
+
+        let pg_mods = system_mod::build_modules_page();
+        stack.add_titled(&pg_mods, Some("modules"), "Bar Modules");
+        let pg_disp = system_mod::build_display_power_page();
+        stack.add_titled(&pg_disp, Some("display"), "Display & Power");
+        let pg_def = system_mod::build_default_apps_page();
+        stack.add_titled(&pg_def, Some("defaults"), "Default Apps");
+        let pg_sto = system_mod::build_storage_page();
+        stack.add_titled(&pg_sto, Some("storage"), "Storage");
+        let pg_upd = system_mod::build_updates_page();
+        stack.add_titled(&pg_upd, Some("updates"), "Updates & Packages");
+        let pg_abt = system_mod::build_about_page();
+        stack.add_titled(&pg_abt, Some("about"), "About");
+
+        let nav_list = ListBox::new();
+        nav_list.add_css_class("ms-nav");
+        nav_list.set_selection_mode(gtk4::SelectionMode::Single);
+        let nav_sc = ScrolledWindow::builder()
+            .vexpand(true)
+            .hscrollbar_policy(PolicyType::Never)
+            .vscrollbar_policy(PolicyType::Automatic)
+            .build();
+        nav_sc.set_child(Some(&nav_list));
+
+        let nav_items: [(&str, &str, &str); 12] = [
+            ("modules", "Bar Modules", "view-grid-symbolic"),
+            ("appearance", "Personalization", "preferences-desktop-theme-symbolic"),
+            ("bar", "Bar Geometry", "panel-bottom-symbolic"),
+            ("win", "Windows & Niri", "preferences-system-windows-symbolic"),
+            ("pop", "Popups & Menus", "dialog-information-symbolic"),
+            ("app", "App Styling", "applications-other-symbolic"),
+            ("style", "Fonts & Icons", "preferences-desktop-font-symbolic"),
+            ("display", "Display & Power", "video-display-symbolic"),
+            ("defaults", "Default Apps", "starred-symbolic"),
+            ("storage", "Storage", "drive-harddisk-symbolic"),
+            ("updates", "Updates & Packages", "system-software-update-symbolic"),
+            ("about", "About", "help-about-symbolic"),
+        ];
+
+        let mut page_keys: Vec<String> = Vec::new();
+        for (key, label_txt, icon_name) in nav_items {
+            let row = ListBoxRow::new();
+            let hbox = GtkBox::new(Orientation::Horizontal, 10);
+            let ico = GtkImage::from_icon_name(icon_name);
+            ico.set_pixel_size(15);
+            let lbl = Label::new(Some(label_txt));
+            lbl.set_xalign(0.0);
+            hbox.append(&ico);
+            hbox.append(&lbl);
+            row.set_child(Some(&hbox));
+            nav_list.append(&row);
+            page_keys.push(key.to_string());
+        }
+
+        let st_nav = stack.clone();
+        let keys_c = page_keys.clone();
+        let app_host_c = app_host.clone();
+        let p_dy_c = p_dy.clone();
+        nav_list.connect_row_selected(move |_, row_opt| {
+            if let Some(r) = row_opt {
+                let idx = r.index() as usize;
+                if let Some(k) = keys_c.get(idx) {
+                    if k == "appearance" && app_host_c.first_child().is_none() {
+                        let pg = theme_mod::build_appearance_page(&p_dy_c);
+                        app_host_c.append(&pg);
+                    }
+                    st_nav.set_visible_child_name(k);
+                }
+            }
+        });
+
+        let open_appearance = std::env::args().any(|a| a == "--appearance" || a.ends_with("theme-studio"));
+        if let Some(first_row) = nav_list.row_at_index(0) {
+            nav_list.select_row(Some(&first_row));
+        }
+        if open_appearance {
+            let pg = theme_mod::build_appearance_page(&p_dy);
+            app_host.append(&pg);
+            stack.set_visible_child_name("appearance");
+        }
+
+        let nav_search = SearchEntry::new();
+        nav_search.add_css_class("ms-search");
+        nav_search.set_placeholder_text(Some("Find a setting..."));
+        let nl_filter = nav_list.clone();
+        nav_search.connect_search_changed(move |se| {
+            let q = se.text().trim().to_lowercase();
+            let mut idx = 0i32;
+            while let Some(row) = nl_filter.row_at_index(idx) {
+                let title_match = nav_items.get(idx as usize)
+                    .map(|(k, lbl, _)| q.is_empty() || lbl.to_lowercase().contains(&q) || k.contains(&q))
+                    .unwrap_or(true);
+                row.set_visible(title_match);
+                idx += 1;
+            }
+        });
+
+        let left_top_box = GtkBox::new(Orientation::Vertical, 8);
+        left_top_box.add_css_class("ms-panel-box");
+        left_top_box.append(&header);
+        left_top_box.append(&nav_search);
+
+        let left_mid_box = GtkBox::new(Orientation::Vertical, 0);
+        left_mid_box.add_css_class("ms-panel-box");
+        left_mid_box.set_vexpand(true);
+        left_mid_box.append(&nav_sc);
+
+        preset_card.remove_css_class("lt-card");
+        preset_card.add_css_class("ms-panel-box");
+
+        let left_nav = GtkBox::new(Orientation::Vertical, 8);
+        left_nav.set_size_request(245, -1);
+        left_nav.set_vexpand(true);
+        left_nav.set_hexpand(false);
+        left_nav.append(&left_top_box);
+        left_nav.append(&left_mid_box);
+        left_nav.append(&preset_card);
+
+        let hero = GtkBox::new(Orientation::Horizontal, 12);
+        hero.add_css_class("ms-hero-card");
+        hero.set_hexpand(true);
+        let hero_txt = GtkBox::new(Orientation::Vertical, 2);
+        hero_txt.set_hexpand(true);
+        hero_txt.set_valign(Align::Center);
+        let h_t = Label::new(Some("Niri Mocha Desktop"));
+        h_t.add_css_class("ms-row-title"); h_t.set_xalign(0.0);
+        let h_s = Label::new(Some(&detect_system_env()));
+        h_s.add_css_class("ms-row-sub"); h_s.set_xalign(0.0);
+        hero_txt.append(&h_t); hero_txt.append(&h_s);
+
+        let hero_badge = Label::new(Some("Wayland · Active"));
+        hero_badge.add_css_class("ms-hero-pill");
+        hero_badge.set_valign(Align::Center);
+
+        hero.append(&hero_txt);
+        hero.append(&hero_badge);
+
+        let main_stack_box = GtkBox::new(Orientation::Vertical, 0);
+        main_stack_box.add_css_class("ms-panel-box");
+        main_stack_box.set_hexpand(true);
+        main_stack_box.set_vexpand(true);
+        main_stack_box.append(&stack);
+
+        let side_info_box = GtkBox::new(Orientation::Vertical, 10);
+        side_info_box.add_css_class("ms-panel-box");
+        side_info_box.set_size_request(230, -1);
+        side_info_box.set_hexpand(false);
+        side_info_box.set_vexpand(true);
+
+        let si_hdr = Label::new(Some("Quick Actions"));
+        si_hdr.add_css_class("ms-sec"); si_hdr.set_xalign(0.0);
+        side_info_box.append(&si_hdr);
+
+        let si_sub = Label::new(Some("Instant desktop controls & dotfiles sync."));
+        si_sub.add_css_class("ms-sub"); si_sub.set_xalign(0.0);
+        si_sub.set_wrap(true);
+        side_info_box.append(&si_sub);
+
+        let b_qa_bar = Button::with_label("Restart Bar"); b_qa_bar.add_css_class("ms-btn");
+        b_qa_bar.connect_clicked(|_| spawn_sh("pkill -x niri-bar || true; sleep 0.15; nohup \"$HOME/.local/bin/niri-bar\" >/dev/null 2>&1 &"));
+        let b_qa_niri = Button::with_label("Reload Niri Config"); b_qa_niri.add_css_class("ms-btn");
+        b_qa_niri.connect_clicked(|_| spawn_sh("niri msg action load-config-file"));
+        let b_qa_cc = Button::with_label("Open Control Center"); b_qa_cc.add_css_class("ms-btn");
+        b_qa_cc.connect_clicked(|_| spawn_sh("control-center"));
+        let b_qa_sync = Button::with_label("Sync to GitHub"); b_qa_sync.add_css_class("ms-btn"); b_qa_sync.add_css_class("ms-accent");
+        b_qa_sync.connect_clicked(|_| spawn_sh("cd \"$HOME/niri-mocha-dotfiles\" && ./sync.sh && notify-send -a 'Settings' 'Sync Complete' 'Pushed to GitHub'"));
+
+        for b in [&b_qa_bar, &b_qa_niri, &b_qa_cc, &b_qa_sync] {
+            side_info_box.append(b);
+        }
+
+        let si_spacer = GtkBox::new(Orientation::Vertical, 0);
+        si_spacer.set_vexpand(true);
+        side_info_box.append(&si_spacer);
+
+        let si_tip = Label::new(Some("Tip: Drag pills directly on the bar to reorder or drop outside to hide."));
+        si_tip.add_css_class("ms-sub"); si_tip.set_xalign(0.0);
+        si_tip.set_wrap(true);
+        side_info_box.append(&si_tip);
+
+        let right_bottom_split = GtkBox::new(Orientation::Horizontal, 8);
+        right_bottom_split.set_vexpand(true);
+        right_bottom_split.set_hexpand(true);
+        right_bottom_split.append(&main_stack_box);
+        right_bottom_split.append(&side_info_box);
+
+        let right_stage = GtkBox::new(Orientation::Vertical, 8);
+        right_stage.set_vexpand(true);
+        right_stage.set_hexpand(true);
+        right_stage.append(&hero);
+        right_stage.append(&right_bottom_split);
+
+        let body_split = GtkBox::new(Orientation::Horizontal, 8);
+        body_split.set_vexpand(true);
+        body_split.set_hexpand(true);
+        body_split.append(&left_nav);
+        body_split.append(&right_stage);
+        drawer.append(&body_split);
+
 
         let apply_preset_fn = {
             let (st_r, dr_r, sp_r) = (state.clone(), dirty.clone(), suppress.clone());
@@ -1255,7 +1564,6 @@ fi"#,
         let close_drawer = {
             let (rv, w, ap) = (rev.clone(), win.clone(), app.clone());
             Rc::new(move || {
-                w.set_keyboard_mode(KeyboardMode::None);
                 rv.set_reveal_child(false);
                 let (w2, a2) = (w.clone(), ap.clone());
                 glib::timeout_add_local_once(Duration::from_millis(160), move || {

@@ -904,8 +904,7 @@ fn main() {
         *render_dock.borrow_mut() = Some(Box::new(move || {
             while let Some(c) = dr_c.first_child() { dr_c.remove(&c); }
             let presets = [
-                ("applications-graphics-symbolic", "Theme Studio", "~/.local/bin/theme-studio"),
-                ("preferences-system-symbolic", "Layout Tuner", "~/.local/bin/layout-tuner"),
+                ("preferences-system-symbolic", "Settings", "~/.local/bin/mocha-settings"),
                 ("preferences-desktop-wallpaper-symbolic", "Wallpaper Picker", "~/.local/bin/wallpaper-picker"),
                 ("preferences-color-symbolic", "Color Picker", "~/.local/bin/color-picker"),
             ];

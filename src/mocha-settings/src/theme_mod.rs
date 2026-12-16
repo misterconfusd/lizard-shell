@@ -218,54 +218,21 @@ fn list_wallpapers(wall_dir: &Path) -> Vec<PathBuf> {
     files
 }
 
-fn main() {
-    let app = Application::builder().application_id("local.niri.themestudio").flags(ApplicationFlags::NON_UNIQUE).build();
-    app.connect_activate(|app| {
+pub fn build_appearance_page(p_dy: &CssProvider) -> GtkBox {
         let home = std::env::var("HOME").unwrap_or_default();
         let wall_dir = PathBuf::from(format!("{}/Pictures/Wallpapers", home));
         let thumb_dir = PathBuf::from(format!("{}/.cache/theme-studio-thumbs", home));
         let _ = fs::create_dir_all(&wall_dir);
         let _ = fs::create_dir_all(&thumb_dir);
-
-        let display = Display::default().unwrap();
-        let p_st = CssProvider::new(); p_st.load_from_data(STATIC_CSS);
-        gtk4::style_context_add_provider_for_display(&display, &p_st, gtk4::STYLE_PROVIDER_PRIORITY_USER);
-
-        let p_dy = CssProvider::new();
+        let p_dy = p_dy.clone();
         let (pri, bg, surf, txt, brd) = read_waybar_colors();
-        apply_live_css(&p_dy, &pri, &bg, &surf, &txt, &brd);
-        gtk4::style_context_add_provider_for_display(&display, &p_dy, gtk4::STYLE_PROVIDER_PRIORITY_USER + 2);
-
-        let is_left = fs::read_to_string(format!("{}/.cache/cc.side", home)).unwrap_or_default().trim() == "left";
-        let _side_edge = if is_left { Edge::Left } else { Edge::Right };
-
-        // Matches Niri app window height exactly (Top + Bottom anchored with 5px gap)
-        let win = Window::builder().application(app).title("Theme Studio").default_width(380).build();
-        win.add_css_class("ts-win");
-        win.init_layer_shell();
-        win.set_layer(Layer::Top);
-        win.set_namespace("theme-studio");
-        win.set_keyboard_mode(KeyboardMode::OnDemand);
-        for e in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] {
-            win.set_anchor(e, true);
-        }
-
-        let kc = EventControllerKey::new();
-        let app_k = app.clone();
-        kc.connect_key_pressed(move |_, k, _, _| {
-            if k == gdk::Key::Escape { app_k.quit(); glib::Propagation::Stop } else { glib::Propagation::Proceed }
-        });
-        win.add_controller(kc);
-
         let drawer = GtkBox::new(Orientation::Vertical, 10);
-        drawer.add_css_class("ts-drawer");
-        drawer.set_size_request(380, -1);
-        drawer.set_hexpand(false);
+        drawer.set_hexpand(true);
         drawer.set_vexpand(true);
         let header = GtkBox::new(Orientation::Horizontal, 8);
         let title_col = GtkBox::new(Orientation::Vertical, 4);
         title_col.set_hexpand(true);
-        let title = Label::new(Some("Theme Studio")); title.add_css_class("ts-title"); title.set_xalign(0.0);
+        let title = Label::new(Some("Wallpapers & Color Grade")); title.add_css_class("ts-title"); title.set_xalign(0.0);
         let swatch_row = GtkBox::new(Orientation::Horizontal, 5);
         for cls in ["sw-pri", "sw-bg", "sw-surf", "sw-txt", "sw-brd"] {
             let d = GtkBox::new(Orientation::Horizontal, 0);
@@ -532,23 +499,6 @@ fn main() {
         c_sc.set_child(Some(&c_box)); stack.add_titled(&c_sc, Some("colors"), "Colors");
         if std::env::var("TS_TAB").unwrap_or_default() == "colors" { stack.set_visible_child_name("colors"); }
 
-        drawer.append(&stack); drawer.set_margin_top(5); drawer.set_margin_bottom(5); drawer.set_margin_start(5); drawer.set_margin_end(5);
-        let root_row = GtkBox::new(Orientation::Horizontal, 0);
-        let backdrop = GtkBox::new(Orientation::Horizontal, 0); backdrop.set_hexpand(true); backdrop.set_vexpand(true);
-        if is_left { root_row.append(&drawer); root_row.append(&backdrop); } else { root_row.append(&backdrop); root_row.append(&drawer); }
-        let bg_click = GestureClick::new();
-        bg_click.set_propagation_phase(gtk4::PropagationPhase::Capture);
-        let (app_bg, dr_c, rr_c) = (app.clone(), drawer.clone(), root_row.clone());
-        bg_click.connect_pressed(move |_, _, x, _y| {
-            let dw = dr_c.width().max(380) as f64 + 12.0;
-            let rw = rr_c.width() as f64;
-            let outside = if is_left { x > dw } else { x < (rw - dw) };
-            if outside {
-                app_bg.quit();
-            }
-        });
-        root_row.add_controller(bg_click);
-        win.set_child(Some(&root_row)); win.present();
-    });
-    app.run();
+        drawer.append(&stack);
+        drawer
 }
