@@ -214,10 +214,10 @@ fn read_bar_cfg() -> BarCfg {
         show_sys: true,
         show_tray: true,
         bar_h: 41,
-        bar_r_tl: 14,
-        bar_r_tr: 14,
-        bar_r_br: 14,
-        bar_r_bl: 14,
+        bar_r_tl: 20,
+        bar_r_tr: 20,
+        bar_r_br: 20,
+        bar_r_bl: 20,
         bar_bw_t: 2,
         bar_bw_r: 2,
         bar_bw_b: 2,
@@ -324,6 +324,37 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             border-radius: {bar_r_tl}px {bar_r_tr}px {bar_r_br}px {bar_r_bl}px;
             min-height: {bar_h}px;
             padding: 0 {bar_pad}px;
+        }}
+        .nb-bar.nb-three-box {{
+            background: transparent;
+            background-color: transparent;
+            box-shadow: none;
+            padding: 0;
+        }}
+        .nb-bar.nb-three-box .nb-island-box {{
+            background-color: {base};
+            background-clip: padding-box;
+            color: {text};
+            border: none;
+            box-shadow: inset 0 {bar_bw_t}px 0 0 {border},
+                        inset -{bar_bw_r}px 0 0 0 {border},
+                        inset 0 -{bar_bw_b}px 0 0 {border},
+                        inset {bar_bw_l}px 0 0 0 {border};
+            border-radius: {bar_r_tl}px {bar_r_tr}px {bar_r_br}px {bar_r_bl}px;
+            min-height: {bar_h}px;
+            padding: 0 4px;
+        }}
+        .nb-bar.nb-three-box .nb-island-box .nb-pill,
+        .nb-bar.nb-three-box .nb-island-box .nb-group-pill {{
+            min-height: 29px;
+            max-height: 29px;
+            margin: 6px 2px;
+        }}
+        .nb-bar.nb-three-box box.nb-pill.nb-island-box {{
+            min-height: {bar_h}px;
+            max-height: {bar_h}px;
+            margin: 0;
+            padding: 0 14px;
         }}
         .nb-pill, .nb-group-pill, box.nb-pill, box.nb-group-pill {{
             background-color: {surface};
@@ -1063,6 +1094,13 @@ fn main() {
         right_box.append(&tray_pill);
         right_box.append(&clock_cc);
 
+        left_box.add_css_class("nb-island-box");
+        center_pill.add_css_class("nb-island-box");
+        right_box.add_css_class("nb-island-box");
+        let is_cozy_init = init_cfg.bar_r_tl == 20 && init_cfg.bar_r_tr == 20 && init_cfg.bar_r_br == 20 && init_cfg.bar_r_bl == 20 && init_cfg.bar_h == 41 && init_cfg.margin_v == 5;
+        if is_cozy_init {
+            bar_box.add_css_class("nb-three-box");
+        }
         bar_box.set_start_widget(Some(&left_box));
         bar_box.set_center_widget(Some(&center_pill));
         bar_box.set_end_widget(Some(&right_box));
@@ -1553,6 +1591,12 @@ let _col_changed = prev_cfg.borrow().text != cfg.text;
 || prev_cfg.borrow().margin_h != cfg.margin_h
 || prev_cfg.borrow().bar_h != cfg.bar_h;
 *prev_cfg.borrow_mut() = cfg.clone();
+let is_cozy = cfg.bar_r_tl == 20 && cfg.bar_r_tr == 20 && cfg.bar_r_br == 20 && cfg.bar_r_bl == 20 && cfg.bar_h == 41 && cfg.margin_v == 5;
+if is_cozy {
+    bar_box.add_css_class("nb-three-box");
+} else {
+    bar_box.remove_css_class("nb-three-box");
+}
 apply_theme_css(&dyn_prov, &cfg);
                 *viz_color.borrow_mut() = cfg.blue.clone();
                 if let Some(p) = make_svg_icon(CPU_SVG, &cfg.text, cfg.sys_icon_sz).paintable() { cpu_ico.set_paintable(Some(&p)); }
