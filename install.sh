@@ -51,7 +51,7 @@ echo "==> 1. Installing Core Compositor, Bar, Launcher & Terminals..."
 sudo pacman -S --needed --noconfirm \
     pkgconf base-devel gtk4 gtk4-layer-shell gammastep xsettingsd \
     niri xwayland-satellite xorg-xhost \
-    rofi foot swaybg wl-clipboard
+    rofi foot udisks2 pacman-contrib xdg-utils swaybg wl-clipboard
 
 echo "==> 2. Installing File Manager, Screenshot & Audio/System Essentials..."
 sudo pacman -S --needed --noconfirm \
@@ -213,6 +213,23 @@ else
             echo "   -> Warning: $app not found in bin/ or src/"
         fi
     done
+    ln -sf "$HOME/.local/bin/mocha-settings" "$HOME/.local/bin/layout-tuner"
+    ln -sf "$HOME/.local/bin/mocha-settings" "$HOME/.local/bin/theme-studio"
+    mkdir -p "$HOME/.local/share/applications"
+    cat << EOF > "$HOME/.local/share/applications/mocha-settings.desktop"
+[Desktop Entry]
+Type=Application
+Name=Settings
+GenericName=System Settings
+Comment=Official Niri Mocha System & Rice Settings
+Exec=$HOME/.local/bin/mocha-settings
+Icon=preferences-system
+Terminal=false
+NoDisplay=false
+Categories=Settings;System;
+Keywords=Settings;Theme;Layout;Wallpaper;Display;Bar;Storage;Updates;About;
+EOF
+    update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
     rm -rf "$BUILD_DIR" "$REPO_DIR"/src/*/target
 fi
 
