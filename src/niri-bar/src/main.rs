@@ -174,8 +174,14 @@ struct BarCfg {
     show_sys: bool,
     show_tray: bool,
     bar_h: i32,
-    bar_r: i32,
-    bar_bw: i32,
+    bar_r_tl: i32,
+    bar_r_tr: i32,
+    bar_r_br: i32,
+    bar_r_bl: i32,
+    bar_bw_t: i32,
+    bar_bw_r: i32,
+    bar_bw_b: i32,
+    bar_bw_l: i32,
     bar_pad: i32,
     pill_r: i32,
     margin_v: i32,
@@ -208,8 +214,14 @@ fn read_bar_cfg() -> BarCfg {
         show_sys: true,
         show_tray: true,
         bar_h: 41,
-        bar_r: 14,
-        bar_bw: 2,
+        bar_r_tl: 14,
+        bar_r_tr: 14,
+        bar_r_br: 14,
+        bar_r_bl: 14,
+        bar_bw_t: 2,
+        bar_bw_r: 2,
+        bar_bw_b: 2,
+        bar_bw_l: 2,
         bar_pad: 6,
         pill_r: 14,
         margin_v: 5,
@@ -248,8 +260,16 @@ fn read_bar_cfg() -> BarCfg {
                     match k.trim() {
                         "bar_pos" => cfg.mode = n as u32,
                         "bar_h" => cfg.bar_h = n.clamp(32, 56),
-                        "bar_r" => cfg.bar_r = n,
-                        "bar_bw" => cfg.bar_bw = n,
+                        "bar_r" => { cfg.bar_r_tl = n; cfg.bar_r_tr = n; cfg.bar_r_br = n; cfg.bar_r_bl = n; }
+                        "bar_r_tl" => cfg.bar_r_tl = n,
+                        "bar_r_tr" => cfg.bar_r_tr = n,
+                        "bar_r_br" => cfg.bar_r_br = n,
+                        "bar_r_bl" => cfg.bar_r_bl = n,
+                        "bar_bw" => { cfg.bar_bw_t = n; cfg.bar_bw_r = n; cfg.bar_bw_b = n; cfg.bar_bw_l = n; }
+                        "bar_bw_t" => cfg.bar_bw_t = n,
+                        "bar_bw_r" => cfg.bar_bw_r = n,
+                        "bar_bw_b" => cfg.bar_bw_b = n,
+                        "bar_bw_l" => cfg.bar_bw_l = n,
                         "bar_pad" => cfg.bar_pad = n,
                         "bar_pill_r" => cfg.pill_r = n,
                         "bar_margin_v" => cfg.margin_v = n,
@@ -294,9 +314,14 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         * {{ font-family: 'JetBrainsMono Nerd Font', 'DejaVu Sans Mono'; }}
         .nb-bar {{
             background-color: {base};
+            background-clip: padding-box;
             color: {text};
-            border: {bar_bw}px solid {border};
-            border-radius: {bar_r}px;
+            border: none;
+            box-shadow: inset 0 {bar_bw_t}px 0 0 {border},
+                        inset -{bar_bw_r}px 0 0 0 {border},
+                        inset 0 -{bar_bw_b}px 0 0 {border},
+                        inset {bar_bw_l}px 0 0 0 {border};
+            border-radius: {bar_r_tl}px {bar_r_tr}px {bar_r_br}px {bar_r_bl}px;
             min-height: {bar_h}px;
             padding: 0 {bar_pad}px;
         }}
@@ -364,9 +389,15 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         dim = c.dim,
         blue = c.blue,
         red = c.red,
-        bar_r = c.bar_r,
+        bar_r_tl = c.bar_r_tl,
+        bar_r_tr = c.bar_r_tr,
+        bar_r_br = c.bar_r_br,
+        bar_r_bl = c.bar_r_bl,
         pill_r = c.pill_r,
-        bar_bw = c.bar_bw,
+        bar_bw_t = c.bar_bw_t,
+        bar_bw_r = c.bar_bw_r,
+        bar_bw_b = c.bar_bw_b,
+        bar_bw_l = c.bar_bw_l,
         bar_h = c.bar_h,
         bar_pad = c.bar_pad,
         font_family = c.font_family,
@@ -819,7 +850,7 @@ fn main() {
         let dyn_prov = CssProvider::new();
         let init_cfg = read_bar_cfg();
         apply_theme_css(&dyn_prov, &init_cfg);
-        gtk4::style_context_add_provider_for_display(&display, &dyn_prov, gtk4::STYLE_PROVIDER_PRIORITY_USER + 1);
+        gtk4::style_context_add_provider_for_display(&display, &dyn_prov, gtk4::STYLE_PROVIDER_PRIORITY_USER + 10);
 
         let win = Window::builder()
             .application(app)

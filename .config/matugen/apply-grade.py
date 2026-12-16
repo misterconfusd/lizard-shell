@@ -33,7 +33,7 @@ niri_c = os.path.expanduser("~/.config/niri/colors.kdl")
 with open(niri_c, "w") as f:
     f.write(f"""layout {{
     border {{
-        active-color "{c["primary"]}FF"
+        active-color "{c["border"]}FF"
         inactive-color "{c["border"]}FF"
         urgent-color "#f38ba8FF"
     }}

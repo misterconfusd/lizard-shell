@@ -3,7 +3,7 @@ use gtk4::gio::ApplicationFlags;
 use gtk4::prelude::*;
 use gtk4::{
     Align, Application, Box as GtkBox, Button, CssProvider, DropDown,
-    EventControllerKey, GestureClick, Image as GtkImage, Revealer, RevealerTransitionType, Label, Orientation, PolicyType, Scale, ScrolledWindow, Stack, StackSwitcher, Switch,
+    EventControllerKey, Image as GtkImage, Revealer, RevealerTransitionType, Label, Orientation, PolicyType, Scale, ScrolledWindow, Stack, StackSwitcher, Switch,
     StackTransitionType, Window,
 };
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
@@ -84,8 +84,16 @@ struct LayoutCfg {
     bar_pos: u32, // 0=Bottom Bar, 1=Top Bar, 2=Pure Icon Dock (Auto-Hide)
     bar_h: i32,
     bar_r: i32,
+    bar_r_tl: i32,
+    bar_r_tr: i32,
+    bar_r_br: i32,
+    bar_r_bl: i32,
     bar_pill_r: i32,
     bar_bw: i32,
+    bar_bw_t: i32,
+    bar_bw_r: i32,
+    bar_bw_b: i32,
+    bar_bw_l: i32,
     bar_pad: i32,
     bar_margin_v: i32,
     bar_margin_h: i32,
@@ -140,8 +148,16 @@ impl Default for LayoutCfg {
             bar_pos: 0,
             bar_h: 41,
             bar_r: 14,
+            bar_r_tl: 14,
+            bar_r_tr: 14,
+            bar_r_br: 14,
+            bar_r_bl: 14,
             bar_pill_r: 12,
             bar_bw: 2,
+            bar_bw_t: 2,
+            bar_bw_r: 2,
+            bar_bw_b: 2,
+            bar_bw_l: 2,
             bar_pad: 6,
             bar_margin_v: 5,
             bar_margin_h: 5,
@@ -226,7 +242,7 @@ fn list_cursor_themes() -> Vec<String> {
     let v = CACHE.get_or_init(|| {
         let mut out: Vec<String> = Vec::new();
         let home = std::env::var("HOME").unwrap_or_default();
-        for dir in ["/usr/share/icons", &format!("{}/.local/share/icons", home), &format!("{}/.icons", home)] {
+    for dir in ["/usr/share/icons", &format!("{}/.local/share/icons", home), &format!("{}/.icons", home)] {
             if let Ok(rd) = fs::read_dir(dir) {
                 for e in rd.flatten() {
                     let p = e.path();
@@ -365,9 +381,17 @@ fn load_saved_cfg() -> LayoutCfg {
                         "anim_slowdown" => c.anim_slowdown = n,
                         "bar_pos" => c.bar_pos = n as u32,
                         "bar_h" => c.bar_h = n,
-                        "bar_r" => c.bar_r = n,
+                        "bar_r" => { c.bar_r = n; c.bar_r_tl = n; c.bar_r_tr = n; c.bar_r_br = n; c.bar_r_bl = n; }
+                        "bar_r_tl" => c.bar_r_tl = n,
+                        "bar_r_tr" => c.bar_r_tr = n,
+                        "bar_r_br" => c.bar_r_br = n,
+                        "bar_r_bl" => c.bar_r_bl = n,
                         "bar_pill_r" => c.bar_pill_r = n,
-                        "bar_bw" => c.bar_bw = n,
+                        "bar_bw" => { c.bar_bw = n; c.bar_bw_t = n; c.bar_bw_r = n; c.bar_bw_b = n; c.bar_bw_l = n; }
+                        "bar_bw_t" => c.bar_bw_t = n,
+                        "bar_bw_r" => c.bar_bw_r = n,
+                        "bar_bw_b" => c.bar_bw_b = n,
+                        "bar_bw_l" => c.bar_bw_l = n,
                         "bar_pad" => c.bar_pad = n,
                         "bar_margin_v" => c.bar_margin_v = n,
                         "bar_margin_h" => c.bar_margin_h = n,
@@ -421,9 +445,9 @@ fn apply_all_geometry(c: LayoutCfg) {
     write_if_changed(
         format!("{}/.cache/layout-tuner.conf", home),
         &format!(
-            "win_r={}\nwin_bw={}\nwin_gaps={}\nwin_struts={}\nanim_on={}\nanim_slowdown={}\ntitlebars={}\nhot_corners={}\nfocus_follows_mouse={}\nalways_center={}\nbar_pos={}\nbar_h={}\nbar_r={}\nbar_pill_r={}\nbar_bw={}\nbar_pad={}\nbar_margin_v={}\nbar_margin_h={}\nshow_center_app={}\nshow_visualizer={}\nshow_net={}\nshow_vol={}\nshow_sys={}\nshow_tray={}\nmako_pos={}\ncc_side={}\nmako_timeout={}\npop_r={}\npop_bw={}\nterm_pad={}\napp_win_r={}\napp_card_r={}\napp_btn_r={}\napp_bw={}\napp_pad={}\napp_sb={}\napp_sb_r={}\nbar_font_pt={}\nclock_pt={}\ntray_icon_sz={}\ntask_icon_sz={}\nsys_icon_sz={}\nviz_w={}\napp_font_pt={}\nfont_weight={}\ncursor_sz={}\nfont_idx={}\nicon_idx={}\nfont_family={}\nicon_theme={}\n",
+            "win_r={}\nwin_bw={}\nwin_gaps={}\nwin_struts={}\nanim_on={}\nanim_slowdown={}\ntitlebars={}\nhot_corners={}\nfocus_follows_mouse={}\nalways_center={}\nbar_pos={}\nbar_h={}\nbar_r={}\nbar_r_tl={}\nbar_r_tr={}\nbar_r_br={}\nbar_r_bl={}\nbar_pill_r={}\nbar_bw={}\nbar_bw_t={}\nbar_bw_r={}\nbar_bw_b={}\nbar_bw_l={}\nbar_pad={}\nbar_margin_v={}\nbar_margin_h={}\nshow_center_app={}\nshow_visualizer={}\nshow_net={}\nshow_vol={}\nshow_sys={}\nshow_tray={}\nmako_pos={}\ncc_side={}\nmako_timeout={}\npop_r={}\npop_bw={}\nterm_pad={}\napp_win_r={}\napp_card_r={}\napp_btn_r={}\napp_bw={}\napp_pad={}\napp_sb={}\napp_sb_r={}\nbar_font_pt={}\nclock_pt={}\ntray_icon_sz={}\ntask_icon_sz={}\nsys_icon_sz={}\nviz_w={}\napp_font_pt={}\nfont_weight={}\ncursor_sz={}\nfont_idx={}\nicon_idx={}\nfont_family={}\nicon_theme={}\n",
             c.win_r, c.win_bw, c.win_gaps, c.win_struts, c.anim_on, c.anim_slowdown, c.titlebars, c.hot_corners, c.focus_follows_mouse, c.always_center,
-            c.bar_pos, c.bar_h, c.bar_r, c.bar_pill_r, c.bar_bw, c.bar_pad, c.bar_margin_v, c.bar_margin_h,
+            c.bar_pos, c.bar_h, c.bar_r_tl, c.bar_r_tl, c.bar_r_tr, c.bar_r_br, c.bar_r_bl, c.bar_pill_r, c.bar_bw_t, c.bar_bw_t, c.bar_bw_r, c.bar_bw_b, c.bar_bw_l, c.bar_pad, c.bar_margin_v, c.bar_margin_h,
             c.show_center_app, c.show_visualizer, c.show_net, c.show_vol, c.show_sys, c.show_tray,
             c.mako_pos, c.cc_side, c.mako_timeout, c.pop_r, c.pop_bw, c.term_pad,
             c.app_win_r, c.app_card_r, c.app_btn_r, c.app_bw, c.app_pad, c.app_sb, c.app_sb_r,
@@ -483,7 +507,10 @@ out.push("    focus-follows-mouse max-scroll-amount=\"10%\"".into());
 out.push(line.to_string());
 out.push(format!(
 "    struts {{\n        left {}\n        right {}\n        top {}\n        bottom {}\n    }}",
-c.win_struts, c.win_struts, c.win_struts, c.win_struts
+c.win_struts,
+c.win_struts,
+if c.win_gaps == 0 && c.bar_margin_v == 0 && c.bar_pos == 1 && c.bar_bw_b > 0 { -c.win_bw.min(c.bar_bw_b) } else { c.win_struts },
+if c.win_gaps == 0 && c.bar_margin_v == 0 && c.bar_pos == 0 && c.bar_bw_t > 0 { -c.win_bw.min(c.bar_bw_t) } else { c.win_struts }
 ));
 if c.always_center {
 out.push("    always-center-single-column".into());
@@ -668,15 +695,18 @@ fn main() {
         .build();
 
     app.connect_activate(|app| {
-        let home = std::env::var("HOME").unwrap_or_default();
-        let is_left = fs::read_to_string(format!("{}/.cache/cc.side", home)).unwrap_or_default().trim() == "left";
+        let _home = std::env::var("HOME").unwrap_or_default();
         let display = Display::default().unwrap();
         let p_st = CssProvider::new(); p_st.load_from_data(STATIC_CSS);
         gtk4::style_context_add_provider_for_display(&display, &p_st, gtk4::STYLE_PROVIDER_PRIORITY_USER);
 
         let (bg, fg, acc, brd) = read_colors();
         let dyn_css = format!(
-            ".lt-win {{ background-color: {bg}; color: {fg}; border: 2px solid {brd}; }}
+            "window.lt-backdrop, window.lt-backdrop.background, window.lt-backdrop.csd {{ background: transparent; background-image: none; border: none; box-shadow: none; }}
+             .lt-win {{ background-color: {bg}; background-clip: padding-box; color: {fg}; border: 2px solid {brd}; border-radius: 20px; }}
+             tooltip, tooltip.background, tooltip.csd {{ background: transparent; border: none; box-shadow: none; padding: 0; }}
+             tooltip > box {{ background-color: {bg}; background-clip: padding-box; color: {fg}; border: 1px solid {brd}; border-radius: 999px; padding: 3px 10px; box-shadow: none; }}
+             tooltip label {{ color: {fg}; font-size: 7.8pt; font-weight: 500; padding: 0; }}
              .lt-btn {{ color: {fg}; }}
              switch:checked {{ background-color: {acc}; border-color: {acc}; }}
              switch:checked slider {{ background-color: {bg}; }}
@@ -690,20 +720,13 @@ fn main() {
         let p_dy = CssProvider::new(); p_dy.load_from_data(&dyn_css);
         gtk4::style_context_add_provider_for_display(&display, &p_dy, gtk4::STYLE_PROVIDER_PRIORITY_USER + 2);
 
-        let win = Window::builder().application(app).title("Layout Studio").build();
+        let win = Window::builder().application(app).title("Layout Studio").default_width(380).default_height(540).resizable(false).decorated(false).build();
         win.add_css_class("lt-backdrop");
         win.init_layer_shell();
-        win.set_layer(Layer::Top);
+        win.set_layer(Layer::Overlay);
         win.set_namespace("layout-tuner");
-        win.set_keyboard_mode(KeyboardMode::OnDemand);
-        for e in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] { win.set_anchor(e, true); }
-
-        let kc = EventControllerKey::new();
-        let app_k = app.clone();
-        kc.connect_key_pressed(move |_, k, _, _| {
-            if k == gtk4::gdk::Key::Escape { app_k.quit(); glib::Propagation::Stop } else { glib::Propagation::Proceed }
-        });
-        win.add_controller(kc);
+        win.set_keyboard_mode(KeyboardMode::Exclusive);
+        for e in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] { win.set_anchor(e, false); }
 
         let drawer = GtkBox::new(Orientation::Vertical, 10);
         drawer.add_css_class("lt-win");
@@ -733,10 +756,10 @@ close_btn.set_child(Some(&c_ico));
         let preset_lbl = Label::new(Some("Quick Layout Presets")); preset_lbl.add_css_class("lt-sec"); preset_lbl.set_xalign(0.0);
         let preset_row = GtkBox::new(Orientation::Horizontal, 5);
         preset_row.set_homogeneous(true);
-        let btn_p_def = Button::with_label("Mocha"); btn_p_def.add_css_class("lt-btn");
-        let btn_p_flt = Button::with_label("Float"); btn_p_flt.add_css_class("lt-btn");
-        let btn_p_cmp = Button::with_label("Compact"); btn_p_cmp.add_css_class("lt-btn");
-        let btn_p_zer = Button::with_label("0px Edge"); btn_p_zer.add_css_class("lt-btn");
+        let btn_p_def = Button::with_label("Cozy Pill"); btn_p_def.add_css_class("lt-btn"); btn_p_def.set_tooltip_text(Some("Balanced Mocha defaults (10px gaps, 14px radius)"));
+        let btn_p_flt = Button::with_label("Zen Air"); btn_p_flt.add_css_class("lt-btn"); btn_p_flt.set_tooltip_text(Some("Spacious focus layout (18px gaps, 12px struts, 20px radius)"));
+        let btn_p_cmp = Button::with_label("Snappy"); btn_p_cmp.add_css_class("lt-btn"); btn_p_cmp.set_tooltip_text(Some("High-density coding layout (4px gaps, 8px radius, compact bar)"));
+        let btn_p_zer = Button::with_label("Pure Flat"); btn_p_zer.add_css_class("lt-btn"); btn_p_zer.set_tooltip_text(Some("Razor-sharp edge-to-edge tiling (0px gaps & 0px corners)"));
         for b in [&btn_p_def, &btn_p_flt, &btn_p_cmp, &btn_p_zer] { preset_row.append(b); }
         preset_card.append(&preset_lbl); preset_card.append(&preset_row);
         drawer.append(&preset_card);
@@ -858,13 +881,19 @@ b_pos_row.append(&b_pos_lbl);
 b_pos_row.append(&dd_bpos);
 t_bar.append(&b_pos_row);
 let (r_bh, s_bh, v_bh) = make_row("Bar Height", 32.0, 56.0, 1.0, "px", init.bar_h);
-let (r_br, s_br, v_br) = make_row("Bar Outer Radius", 0.0, 24.0, 1.0, "px", init.bar_r);
+let (r_br_tl, s_br_tl, v_br_tl) = make_row("Radius: Top-Left", 0.0, 24.0, 1.0, "px", init.bar_r_tl);
+let (r_br_tr, s_br_tr, v_br_tr) = make_row("Radius: Top-Right", 0.0, 24.0, 1.0, "px", init.bar_r_tr);
+let (r_br_br, s_br_br, v_br_br) = make_row("Radius: Bottom-Right", 0.0, 24.0, 1.0, "px", init.bar_r_br);
+let (r_br_bl, s_br_bl, v_br_bl) = make_row("Radius: Bottom-Left", 0.0, 24.0, 1.0, "px", init.bar_r_bl);
 let (r_bpr, s_bpr, v_bpr) = make_row("Inner Pill Radius", 0.0, 24.0, 1.0, "px", init.bar_pill_r);
-let (r_bb, s_bb, v_bb) = make_row("Bar Border Width", 0.0, 6.0, 1.0, "px", init.bar_bw);
+let (r_bb_t, s_bb_t, v_bb_t) = make_row("Border: Top", 0.0, 6.0, 1.0, "px", init.bar_bw_t);
+let (r_bb_r, s_bb_r, v_bb_r) = make_row("Border: Right", 0.0, 6.0, 1.0, "px", init.bar_bw_r);
+let (r_bb_b, s_bb_b, v_bb_b) = make_row("Border: Bottom", 0.0, 6.0, 1.0, "px", init.bar_bw_b);
+let (r_bb_l, s_bb_l, v_bb_l) = make_row("Border: Left", 0.0, 6.0, 1.0, "px", init.bar_bw_l);
 let (r_bp, s_bp, v_bp) = make_row("Bar Inner Padding", 2.0, 20.0, 1.0, "px", init.bar_pad);
 let (r_bmv, s_bmv, v_bmv) = make_row("Vertical Edge Gap", 0.0, 20.0, 1.0, "px", init.bar_margin_v);
 let (r_bmh, s_bmh, v_bmh) = make_row("Horizontal Edge Gap", 0.0, 24.0, 1.0, "px", init.bar_margin_h);
-for r in [&r_bh, &r_br, &r_bpr, &r_bb, &r_bp, &r_bmv, &r_bmh] {
+for r in [&r_bh, &r_br_tl, &r_br_tr, &r_br_br, &r_br_bl, &r_bpr, &r_bb_t, &r_bb_r, &r_bb_b, &r_bb_l, &r_bp, &r_bmv, &r_bmh] {
 t_bar.append(r);
 }
 let mod_lbl = Label::new(Some("Visible Bar Modules"));
@@ -882,9 +911,15 @@ for r in [&r_m_app, &r_m_viz, &r_m_net, &r_m_vol, &r_m_sys, &r_m_tray] { m_toggl
 t_bar.append(&m_toggles);
 bind_dd!(dd_bpos, bar_pos);
 bind_slider!(s_bh, v_bh, "px", bar_h);
-bind_slider!(s_br, v_br, "px", bar_r);
+bind_slider!(s_br_tl, v_br_tl, "px", bar_r_tl);
+bind_slider!(s_br_tr, v_br_tr, "px", bar_r_tr);
+bind_slider!(s_br_br, v_br_br, "px", bar_r_br);
+bind_slider!(s_br_bl, v_br_bl, "px", bar_r_bl);
 bind_slider!(s_bpr, v_bpr, "px", bar_pill_r);
-bind_slider!(s_bb, v_bb, "px", bar_bw);
+bind_slider!(s_bb_t, v_bb_t, "px", bar_bw_t);
+bind_slider!(s_bb_r, v_bb_r, "px", bar_bw_r);
+bind_slider!(s_bb_b, v_bb_b, "px", bar_bw_b);
+bind_slider!(s_bb_l, v_bb_l, "px", bar_bw_l);
 bind_slider!(s_bp, v_bp, "px", bar_pad);
 bind_slider!(s_bmv, v_bmv, "px", bar_margin_v);
 bind_slider!(s_bmh, v_bmh, "px", bar_margin_h);
@@ -1113,7 +1148,7 @@ fi"#,
             let (st_r, dr_r, sp_r) = (state.clone(), dirty.clone(), suppress.clone());
             let (s_wr, s_wb, s_wg, s_ws, s_as) = (s_wr.clone(), s_wb.clone(), s_wg.clone(), s_ws.clone(), s_as.clone());
             let (c_anim, c_tb, c_hc, c_ffm, c_ac) = (c_anim.clone(), c_tb.clone(), c_hc.clone(), c_ffm.clone(), c_ac.clone());
-            let (dd_bpos, s_bh, s_br, s_bpr, s_bb, s_bp, s_bmv, s_bmh) = (dd_bpos.clone(), s_bh.clone(), s_br.clone(), s_bpr.clone(), s_bb.clone(), s_bp.clone(), s_bmv.clone(), s_bmh.clone());
+            let (dd_bpos, s_bh, s_br_tl, s_br_tr, s_br_br, s_br_bl, s_bpr, s_bb_t, s_bb_r, s_bb_b, s_bb_l, s_bp, s_bmv, s_bmh) = (dd_bpos.clone(), s_bh.clone(), s_br_tl.clone(), s_br_tr.clone(), s_br_br.clone(), s_br_bl.clone(), s_bpr.clone(), s_bb_t.clone(), s_bb_r.clone(), s_bb_b.clone(), s_bb_l.clone(), s_bp.clone(), s_bmv.clone(), s_bmh.clone());
             let (c_m_app, c_m_viz, c_m_net, c_m_vol, c_m_sys, c_m_tray) = (c_m_app.clone(), c_m_viz.clone(), c_m_net.clone(), c_m_vol.clone(), c_m_sys.clone(), c_m_tray.clone());
             let (dd_mako, dd_cc, s_nt, s_pr, s_pb, s_tp) = (dd_mako.clone(), dd_cc.clone(), s_nt.clone(), s_pr.clone(), s_pb.clone(), s_tp.clone());
             let (s_awr, s_acr, s_abr, s_abw, s_apd, s_asb, s_asbr) = (s_awr.clone(), s_acr.clone(), s_abr.clone(), s_abw.clone(), s_apd.clone(), s_asb.clone(), s_asbr.clone());
@@ -1126,8 +1161,13 @@ fi"#,
                 c_anim.set_active(cfg.anim_on); c_tb.set_active(cfg.titlebars);
                 c_hc.set_active(cfg.hot_corners); c_ffm.set_active(cfg.focus_follows_mouse);
                 c_ac.set_active(cfg.always_center); dd_bpos.set_selected(cfg.bar_pos);
-                s_bh.set_value(cfg.bar_h as f64); s_br.set_value(cfg.bar_r as f64); s_bpr.set_value(cfg.bar_pill_r as f64);
-                s_bb.set_value(cfg.bar_bw as f64); s_bp.set_value(cfg.bar_pad as f64);
+                s_bh.set_value(cfg.bar_h as f64);
+                s_br_tl.set_value(cfg.bar_r_tl as f64); s_br_tr.set_value(cfg.bar_r_tr as f64);
+                s_br_br.set_value(cfg.bar_r_br as f64); s_br_bl.set_value(cfg.bar_r_bl as f64);
+                s_bpr.set_value(cfg.bar_pill_r as f64);
+                s_bb_t.set_value(cfg.bar_bw_t as f64); s_bb_r.set_value(cfg.bar_bw_r as f64);
+                s_bb_b.set_value(cfg.bar_bw_b as f64); s_bb_l.set_value(cfg.bar_bw_l as f64);
+                s_bp.set_value(cfg.bar_pad as f64);
                 s_bmv.set_value(cfg.bar_margin_v as f64); s_bmh.set_value(cfg.bar_margin_h as f64);
                 c_m_app.set_active(cfg.show_center_app); c_m_viz.set_active(cfg.show_visualizer);
                 c_m_net.set_active(cfg.show_net); c_m_vol.set_active(cfg.show_vol);
@@ -1153,41 +1193,47 @@ fi"#,
         let p1 = apply_preset_fn.clone(); btn_p_def.connect_clicked(move |_| p1(LayoutCfg::default()));
         let p2 = apply_preset_fn.clone(); btn_p_flt.connect_clicked(move |_| {
             let mut c = LayoutCfg::default();
-            c.win_r = 16; c.win_gaps = 12; c.win_struts = 4; c.bar_pos = 2; c.bar_r = 18; c.pop_r = 18; c.app_win_r = 14; c.app_card_r = 14;
+            c.win_r = 20; c.win_gaps = 18; c.win_struts = 12;
+            c.bar_r = 20; c.bar_r_tl = 20; c.bar_r_tr = 20; c.bar_r_br = 20; c.bar_r_bl = 20;
+            c.bar_pill_r = 20; c.pop_r = 20; c.app_win_r = 16; c.app_card_r = 16; c.term_pad = 18;
             p2(c);
         });
         let p3 = apply_preset_fn.clone(); btn_p_cmp.connect_clicked(move |_| {
             let mut c = LayoutCfg::default();
-            c.win_r = 6; c.win_gaps = 3; c.bar_pos = 1; c.bar_h = 34; c.bar_r = 10; c.bar_pad = 4; c.bar_margin_v = 3; c.bar_margin_h = 3; c.term_pad = 10;
+            c.win_r = 8; c.win_gaps = 5; c.win_struts = 0; c.bar_h = 35;
+            c.bar_r = 12; c.bar_r_tl = 12; c.bar_r_tr = 12; c.bar_r_br = 12; c.bar_r_bl = 12;
+            c.bar_pill_r = 10; c.bar_pad = 5; c.bar_margin_v = 4; c.bar_margin_h = 6; c.pop_r = 12; c.app_win_r = 10; c.app_card_r = 10; c.term_pad = 10;
             p3(c);
         });
         let p4 = apply_preset_fn.clone(); btn_p_zer.connect_clicked(move |_| {
             let mut c = LayoutCfg::default();
             c.win_r = 0; c.win_gaps = 0; c.win_struts = 0;
-            c.bar_r = 0; c.bar_pill_r = 0; c.bar_margin_v = 0; c.bar_margin_h = 0;
-            c.pop_r = 0; c.app_win_r = 0; c.app_card_r = 0; c.app_btn_r = 0; c.app_sb = 0;
+            c.bar_r = 0; c.bar_r_tl = 0; c.bar_r_tr = 0; c.bar_r_br = 0; c.bar_r_bl = 0;
+            c.bar_pill_r = 0;
+            c.bar_bw = c.win_bw; c.bar_bw_t = c.win_bw; c.bar_bw_r = c.win_bw; c.bar_bw_b = c.win_bw; c.bar_bw_l = c.win_bw;
+            c.bar_margin_v = 0; c.bar_margin_h = 0;
+            c.pop_r = 0; c.app_win_r = 0; c.app_card_r = 0; c.app_btn_r = 0; c.app_sb = 0; c.app_sb_r = 0;
             p4(c);
         });
 
-        drawer.set_margin_top(5);
-        drawer.set_margin_bottom(5);
-        drawer.set_margin_start(5);
-        drawer.set_margin_end(5);
-
         let rev = Revealer::builder()
-            .transition_type(if is_left { RevealerTransitionType::SlideRight } else { RevealerTransitionType::SlideLeft })
-            .transition_duration(180)
+            .transition_type(RevealerTransitionType::Crossfade)
+            .transition_duration(150)
             .reveal_child(false)
             .vexpand(true)
             .build();
         rev.set_child(Some(&drawer));
 
         let close_drawer = {
-            let (rv, ap) = (rev.clone(), app.clone());
+            let (rv, w, ap) = (rev.clone(), win.clone(), app.clone());
             Rc::new(move || {
+                w.set_keyboard_mode(KeyboardMode::None);
                 rv.set_reveal_child(false);
-                let a2 = ap.clone();
-                glib::timeout_add_local_once(Duration::from_millis(145), move || a2.quit());
+                let (w2, a2) = (w.clone(), ap.clone());
+                glib::timeout_add_local_once(Duration::from_millis(160), move || {
+                    w2.set_visible(false);
+                    a2.quit();
+                });
             })
         };
 
@@ -1201,20 +1247,11 @@ fi"#,
         let cl_btn = close_drawer.clone();
         close_btn.connect_clicked(move |_| cl_btn());
 
-        let root_row = GtkBox::new(Orientation::Horizontal, 0);
-        let backdrop = GtkBox::new(Orientation::Horizontal, 0);
-        backdrop.set_hexpand(true); backdrop.set_vexpand(true);
-        if is_left { root_row.append(&rev); root_row.append(&backdrop); } else { root_row.append(&backdrop); root_row.append(&rev); }
-
-        let bg_click = GestureClick::new();
-        let cl_bg = close_drawer.clone();
-        bg_click.connect_pressed(move |_, _, _, _| cl_bg());
-        backdrop.add_controller(bg_click);
-
-        win.set_child(Some(&root_row));
+        win.set_child(Some(&rev));
+        win.set_visible(true);
         win.present();
         let rv_open = rev.clone();
-        glib::idle_add_local_once(move || rv_open.set_reveal_child(true));
+        glib::timeout_add_local_once(Duration::from_millis(12), move || rv_open.set_reveal_child(true));
     });
     app.run();
 }
