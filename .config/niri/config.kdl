@@ -131,7 +131,6 @@ spawn-at-startup "niri-notify"
 spawn-at-startup "xhost" "+si:localuser:root"
 spawn-at-startup "niri-bar"
 spawn-at-startup "niri-super"
-spawn-at-startup "niri-titlebar"
 
 binds {
     Super_L { spawn "start-menu"; }
