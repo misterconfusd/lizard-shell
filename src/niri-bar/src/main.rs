@@ -167,6 +167,8 @@ fn spawn_bg(prog: &str, args: &[&str]) {
 struct BarCfg {
     mode: u32,
     dot_pos: u32,
+    win_gaps: i32,
+    win_struts: i32,
     titlebars: bool,
     show_center_app: bool,
     show_visualizer: bool,
@@ -208,6 +210,8 @@ fn read_bar_cfg() -> BarCfg {
     let mut cfg = BarCfg {
         mode: 0,
         dot_pos: 0,
+        win_gaps: 10,
+        win_struts: 0,
         titlebars: true,
         show_center_app: true,
         show_visualizer: true,
@@ -262,6 +266,8 @@ fn read_bar_cfg() -> BarCfg {
                     match k.trim() {
                         "bar_pos" => cfg.mode = n as u32,
                         "dot_pos" => cfg.dot_pos = n as u32,
+                        "win_gaps" => cfg.win_gaps = n,
+                        "win_struts" => cfg.win_struts = n,
                         "bar_h" => cfg.bar_h = n.clamp(32, 56),
                         "bar_r" => { cfg.bar_r_tl = n; cfg.bar_r_tr = n; cfg.bar_r_br = n; cfg.bar_r_bl = n; }
                         "bar_r_tl" => cfg.bar_r_tl = n,
@@ -1385,20 +1391,29 @@ win.set_child(Some(&bar_box));
                 let is_left = c.dot_pos == 1 || c.dot_pos == 3;
                 let is_bottom = c.dot_pos == 2 || c.dot_pos == 3;
                 let bar_offset = if c.mode != 2 { c.bar_h + c.margin_v } else { 0 };
+                let win_inset_x = c.win_gaps + c.win_struts;
+                let win_inset_y = c.win_gaps + c.win_struts;
+                let dot_pad = 8; // exact 8px from window border on BOTH axes!
+                let target_x = win_inset_x + dot_pad;
+                let target_y = win_inset_y + dot_pad;
+                // Center 14px dot inside the 46px column (16px inner offset) or align with 6px margin
+                let win_margin_x = (target_x - 6).max(0);
+                let dot_inner_x = (target_x - win_margin_x).max(0);
+
                 w.set_anchor(Edge::Top, !is_bottom);
                 w.set_anchor(Edge::Bottom, is_bottom);
                 w.set_anchor(Edge::Right, !is_left);
                 w.set_anchor(Edge::Left, is_left);
-                w.set_margin(Edge::Top, if !is_bottom { 12 + if c.mode == 1 { bar_offset } else { 0 } } else { 0 });
-                w.set_margin(Edge::Bottom, if is_bottom { 12 + if c.mode == 0 { bar_offset } else { 0 } } else { 0 });
-                w.set_margin(Edge::Right, if !is_left { 4 } else { 0 });
-                w.set_margin(Edge::Left, if is_left { 4 } else { 0 });
+                w.set_margin(Edge::Top, if !is_bottom { target_y + if c.mode == 1 { bar_offset } else { 0 } } else { 0 });
+                w.set_margin(Edge::Bottom, if is_bottom { target_y + if c.mode == 0 { bar_offset } else { 0 } } else { 0 });
+                w.set_margin(Edge::Right, if !is_left { win_margin_x } else { 0 });
+                w.set_margin(Edge::Left, if is_left { win_margin_x } else { 0 });
 
                 rt.set_valign(if is_bottom { Align::End } else { Align::Start });
                 dt.set_valign(if is_bottom { Align::End } else { Align::Start });
                 dt.set_halign(if is_left { Align::Start } else { Align::End });
-                dt.set_margin_start(if is_left { 10 } else { 0 });
-                dt.set_margin_end(if !is_left { 10 } else { 0 });
+                dt.set_margin_start(if is_left { dot_inner_x } else { 0 });
+                dt.set_margin_end(if !is_left { dot_inner_x } else { 0 });
 
                 rv.set_halign(if is_left { Align::End } else { Align::Start });
                 rv.set_transition_type(if is_bottom { RevealerTransitionType::SlideUp } else { RevealerTransitionType::SlideDown });
@@ -1690,7 +1705,9 @@ let _col_changed = prev_cfg.borrow().text != cfg.text;
 || prev_cfg.borrow().bar_h != cfg.bar_h
 || prev_cfg.borrow().bar_r_tl != cfg.bar_r_tl
 || prev_cfg.borrow().bar_bw_t != cfg.bar_bw_t
-|| prev_cfg.borrow().dot_pos != cfg.dot_pos;
+|| prev_cfg.borrow().dot_pos != cfg.dot_pos
+|| prev_cfg.borrow().win_gaps != cfg.win_gaps
+|| prev_cfg.borrow().win_struts != cfg.win_struts;
 *prev_cfg.borrow_mut() = cfg.clone();
 let is_cozy = cfg.bar_r_tl == 20 && cfg.bar_r_tr == 20 && cfg.bar_r_br == 20 && cfg.bar_r_bl == 20 && cfg.bar_h == 41 && cfg.margin_v == 5;
 if is_cozy {

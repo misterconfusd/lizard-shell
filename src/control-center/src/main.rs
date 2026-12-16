@@ -422,10 +422,43 @@ fn main() {
         win.set_layer(Layer::Top);
         win.set_namespace("control-center");
         win.set_keyboard_mode(KeyboardMode::Exclusive);
-        win.set_anchor(Edge::Top, false);
-        win.set_anchor(Edge::Left, false);
-        win.set_anchor(Edge::Right, false);
-        win.set_anchor(Edge::Bottom, false);
+        let home = std::env::var("HOME").unwrap_or_default();
+        let (mut cc_pos, mut bar_pos, mut bar_h, mut bar_mv) = (0u32, 0u32, 41i32, 5i32);
+        if let Ok(txt) = fs::read_to_string(format!("{}/.cache/layout-tuner.conf", home)) {
+            for line in txt.lines() {
+                if let Some((k, v)) = line.split_once('=') {
+                    if let Ok(n) = v.trim().parse::<i32>() {
+                        match k.trim() {
+                            "cc_side" => cc_pos = n as u32,
+                            "bar_pos" => bar_pos = n as u32,
+                            "bar_h" => bar_h = n,
+                            "bar_margin_v" => bar_mv = n,
+                            _ => {}
+                        }
+                    }
+                }
+            }
+        }
+        let bar_clearance = if bar_pos != 2 { bar_h + bar_mv + 5 } else { 14 };
+        let (anc_t, anc_b, anc_r, anc_l) = match cc_pos {
+            1 => (true, false, false, false),  // Top-Center
+            2 => (false, true, false, false),  // Bottom-Center
+            3 => (false, false, true, false),  // Right-Center
+            4 => (false, false, false, true),  // Left-Center
+            5 => (true, false, true, false),   // Top-Right
+            6 => (true, false, false, true),   // Top-Left
+            7 => (false, true, true, false),   // Bottom-Right
+            8 => (false, true, false, true),   // Bottom-Left
+            _ => (false, false, false, false), // Center
+        };
+        win.set_anchor(Edge::Top, anc_t);
+        win.set_anchor(Edge::Bottom, anc_b);
+        win.set_anchor(Edge::Right, anc_r);
+        win.set_anchor(Edge::Left, anc_l);
+        if anc_t { win.set_margin(Edge::Top, 14); }
+        if anc_b { win.set_margin(Edge::Bottom, 14); }
+        if anc_r { win.set_margin(Edge::Right, 14); }
+        if anc_l { win.set_margin(Edge::Left, 14); }
 
         let last_hide = Rc::new(RefCell::new(Instant::now() - Duration::from_secs(5)));
         let is_closing = Rc::new(RefCell::new(false));

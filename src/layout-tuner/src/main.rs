@@ -575,7 +575,7 @@ out.push(format!("cursor {{\n    xcursor-theme \"Vimix-cursors\"\n    xcursor-si
 // 2. Control Center Side & Foot Terminal Padding
 write_if_changed(
 format!("{}/.cache/cc.side", home),
-if c.cc_side == 1 { "left" } else { "right" },
+&c.cc_side.to_string(),
 );
 for fp in [
 format!("{}/.config/foot/foot.ini", home),
@@ -955,7 +955,7 @@ pop_c1.append(&pos_row1);
 let pos_row2 = GtkBox::new(Orientation::Horizontal, 8);
 let lbl_cc = Label::new(Some("Control Center"));
 lbl_cc.add_css_class("lt-lbl"); lbl_cc.set_xalign(0.0); lbl_cc.set_size_request(126, -1);
-let dd_cc = DropDown::from_strings(&["Right Edge", "Left Edge"]);
+let dd_cc = DropDown::from_strings(&["Center", "Top-Center", "Bottom-Center", "Right-Center", "Left-Center", "Top-Right", "Top-Left", "Bottom-Right", "Bottom-Left"]);
 dd_cc.set_selected(init.cc_side); dd_cc.set_hexpand(true);
 pos_row2.append(&lbl_cc); pos_row2.append(&dd_cc);
 pop_c1.append(&pos_row2);
