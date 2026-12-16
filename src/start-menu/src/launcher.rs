@@ -364,10 +364,12 @@ fn ensure_file_index() {
                 }
             }
         }
+        idx.shrink_to_fit();
         let store = FILE_INDEX.get_or_init(|| std::sync::Mutex::new(Vec::new()));
         if let Ok(mut guard) = store.lock() {
             *guard = idx;
         }
+        unsafe { libc::malloc_trim(0); }
     });
 }
 
@@ -1067,6 +1069,7 @@ win.set_child(Some(&slide_rev));
 let all_apps = Rc::new(RefCell::new(load_apps()));
 let shown_items: Rc<RefCell<Vec<ResultItem>>> = Rc::new(RefCell::new(Vec::new()));
 let last_hide = Rc::new(RefCell::new(Instant::now() - Duration::from_secs(5)));
+let popover_open = Rc::new(Cell::new(false));
 let panel_gen = Rc::new(Cell::new(0u64));
 // Animate ASCII wave + clock only when window is visible (0% CPU when hidden)
 {
@@ -1119,8 +1122,9 @@ let hide_panel: Rc<dyn Fn()> = {
 };
 
     let hide = hide_panel.clone();
+    let pop_flag = popover_open.clone();
     win.connect_is_active_notify(move |w| {
-        if w.is_visible() && !w.is_active() {
+        if w.is_visible() && !w.is_active() && !pop_flag.get() {
             hide();
         }
     });
@@ -1180,8 +1184,16 @@ btn_theme.connect_clicked(move |_btn| { hide(); spawn_bg("theme-studio", &[]); }
 {
 let hide = hide_panel.clone();
 let p_btn = btn_power.clone();
+let pop_flag = popover_open.clone();
 btn_power.connect_clicked(move |_btn| {
+pop_flag.set(true);
 let pop = Popover::new();
+{
+    let pf = pop_flag.clone();
+    pop.connect_closed(move |_| {
+        pf.set(false);
+    });
+}
 pop.set_parent(&p_btn);
 pop.set_has_arrow(false);
 let box_p = GtkBox::new(Orientation::Vertical, 2);
