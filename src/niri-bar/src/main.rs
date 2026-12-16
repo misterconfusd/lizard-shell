@@ -343,10 +343,27 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             padding: 0 8px;
             overflow: hidden;
         }}
-        button.nb-task-btn {{ min-width: {btn_box}px; min-height: 20px; max-height: 22px; border-radius: {pill_r}px; }}
-        button.nb-icon-btn, button.nb-task-btn {{ border-radius: {pill_r}px; }}
-        button.nb-icon-btn, button.nb-task-btn {{ color: {text}; }}
-        button.nb-icon-btn:hover, button.nb-task-btn:hover {{ background-color: {surface_hi}; }}
+        button.nb-icon-btn,
+        button.nb-icon-btn:hover,
+        button.nb-icon-btn:active,
+        button.nb-icon-btn:focus,
+        button.nb-icon-btn:focus-visible,
+        button.nb-task-btn,
+        button.nb-task-btn:hover,
+        button.nb-task-btn:active,
+        button.nb-task-btn:focus,
+        button.nb-task-btn:focus-visible {{
+            min-width: 22px; max-width: 22px;
+            min-height: 22px; max-height: 22px;
+            background: transparent;
+            background-color: transparent;
+            background-image: none;
+            border: none;
+            box-shadow: none;
+            outline: none;
+            padding: 0; margin: 0 1px;
+            color: {text};
+        }}
         .nb-task-dot.active, .dock-app-dot.active {{ background-color: {blue}; }}
         .dock-app-dot.open {{ background-color: {text}; }}
         button.nb-ws-dot {{ background-color: {dim}; }}
@@ -491,7 +508,6 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         bar_font_pt = c.bar_font_pt,
         clock_pt = c.clock_pt,
         task_icon_sz = c.task_icon_sz,
-        btn_box = c.task_icon_sz + 8,
     );
     provider.load_from_data(&css);
 }
