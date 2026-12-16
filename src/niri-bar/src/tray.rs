@@ -5,7 +5,7 @@ use gtk4::glib::Bytes;
 use gtk4::prelude::*;
 use gtk4::{
     Align, Box as GtkBox, Button, GestureClick, Image as GtkImage, Label, Orientation, Popover,
-    Revealer, RevealerTransitionType, Separator,
+    Revealer, RevealerTransitionType,
 };
 use std::{
     cell::RefCell,
@@ -262,74 +262,103 @@ fn collect_dbusmenu_items(node: &glib::Variant, container: &GtkBox, pop: &Popove
     if !visible { return; }
     let has_sub = depth > 0 && has_visible_children(&children_var);
 
-    if depth > 0 {
-        if item_type == "separator" {
-            let sep = Separator::new(Orientation::Horizontal);
-            sep.set_margin_top(2);
-            sep.set_margin_bottom(2);
-            container.append(&sep);
-            return;
-        } else if !label.is_empty() {
-            let prefix = match (toggle_type.as_str(), toggle_state) {
-                ("checkmark", 1) => "✓ ",
-                ("radio", 1) => "● ",
-                ("checkmark", 0) | ("radio", 0) => "   ",
-                _ => "",
-            };
-            let btn = Button::new();
-            btn.add_css_class("tray-menu-btn");
-            btn.set_can_focus(false);
-            btn.set_sensitive(enabled);
-
-            let row = GtkBox::new(Orientation::Horizontal, 6);
-            let lbl = Label::new(Some(&format!("{}{}", prefix, label)));
-            lbl.set_xalign(0.0);
-            lbl.set_hexpand(true);
-            lbl.set_max_width_chars(24);
-            lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-            row.append(&lbl);
-
-            if has_sub {
-                let chev = Label::new(Some("▸"));
-                chev.set_opacity(0.75);
-                row.append(&chev);
-                btn.set_child(Some(&row));
-                container.append(&btn);
-
-                let rev = Revealer::builder()
-                    .transition_type(RevealerTransitionType::SlideDown)
-                    .transition_duration(130)
-                    .reveal_child(false)
-                    .build();
-                let sub_box = GtkBox::new(Orientation::Vertical, 1);
-                sub_box.add_css_class("tray-sub-box");
-                sub_box.set_margin_start(10);
-                for i in 0..children_var.n_children() {
-                    let cw = children_var.child_value(i);
-                    let cn = if cw.is_type(glib::VariantTy::VARIANT) { cw.child_value(0) } else { cw };
-                    collect_dbusmenu_items(&cn, &sub_box, pop, bus, menu_path, depth + 1);
+    if depth == 0 {
+        container.set_spacing(4);
+        let mut cur_card = GtkBox::new(Orientation::Vertical, 1);
+        cur_card.add_css_class("tray-group-card");
+        for i in 0..children_var.n_children() {
+            let cw = children_var.child_value(i);
+            let cn = if cw.is_type(glib::VariantTy::VARIANT) { cw.child_value(0) } else { cw };
+            let mut is_sep = false;
+            if cn.n_children() >= 2 {
+                if let Some(d) = cn.child_value(1).get::<glib::VariantDict>() {
+                    let vis = d.lookup_value("visible", Some(glib::VariantTy::BOOLEAN)).and_then(|v| v.get::<bool>()).unwrap_or(true);
+                    let tp = d.lookup_value("type", Some(glib::VariantTy::STRING)).and_then(|v| v.get::<String>()).unwrap_or_default();
+                    if vis && tp == "separator" {
+                        is_sep = true;
+                    }
                 }
-                rev.set_child(Some(&sub_box));
-                container.append(&rev);
-
-                let (rev_c, chev_c) = (rev.clone(), chev.clone());
-                btn.connect_clicked(move |_| {
-                    let next = !rev_c.reveals_child();
-                    rev_c.set_reveal_child(next);
-                    chev_c.set_text(if next { "▾" } else { "▸" });
-                });
-                return;
-            } else {
-                btn.set_child(Some(&row));
-                let b_c = bus.to_string();
-                let m_c = menu_path.to_string();
-                let p_c = pop.clone();
-                btn.connect_clicked(move |_| {
-                    p_c.popdown();
-                    send_dbusmenu_click(&b_c, &m_c, id);
-                });
-                container.append(&btn);
             }
+            if is_sep {
+                if cur_card.first_child().is_some() {
+                    container.append(&cur_card);
+                    cur_card = GtkBox::new(Orientation::Vertical, 1);
+                    cur_card.add_css_class("tray-group-card");
+                }
+            } else {
+                collect_dbusmenu_items(&cn, &cur_card, pop, bus, menu_path, 1);
+            }
+        }
+        if cur_card.first_child().is_some() {
+            container.append(&cur_card);
+        }
+        return;
+    }
+
+    if item_type == "separator" {
+        return;
+    } else if !label.is_empty() {
+        let prefix = match (toggle_type.as_str(), toggle_state) {
+            ("checkmark", 1) => "✓ ",
+            ("radio", 1) => "● ",
+            ("checkmark", 0) | ("radio", 0) => "   ",
+            _ => "",
+        };
+        let btn = Button::new();
+        btn.add_css_class("tray-menu-btn");
+        if toggle_state == 1 {
+            btn.add_css_class("tray-checked");
+        }
+        btn.set_can_focus(false);
+        btn.set_sensitive(enabled);
+
+        let row = GtkBox::new(Orientation::Horizontal, 4);
+        let lbl = Label::new(Some(&format!("{}{}", prefix, label)));
+        lbl.set_xalign(0.0);
+        lbl.set_hexpand(true);
+        lbl.set_max_width_chars(22);
+        lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+        row.append(&lbl);
+
+        if has_sub {
+            let chev = Label::new(Some("▸"));
+            chev.set_opacity(0.75);
+            row.append(&chev);
+            btn.set_child(Some(&row));
+            container.append(&btn);
+
+            let rev = Revealer::builder()
+                .transition_type(RevealerTransitionType::SlideDown)
+                .transition_duration(120)
+                .reveal_child(false)
+                .build();
+            let sub_box = GtkBox::new(Orientation::Vertical, 1);
+            sub_box.add_css_class("tray-sub-box");
+            for i in 0..children_var.n_children() {
+                let cw = children_var.child_value(i);
+                let cn = if cw.is_type(glib::VariantTy::VARIANT) { cw.child_value(0) } else { cw };
+                collect_dbusmenu_items(&cn, &sub_box, pop, bus, menu_path, depth + 1);
+            }
+            rev.set_child(Some(&sub_box));
+            container.append(&rev);
+
+            let (rev_c, chev_c) = (rev.clone(), chev.clone());
+            btn.connect_clicked(move |_| {
+                let next = !rev_c.reveals_child();
+                rev_c.set_reveal_child(next);
+                chev_c.set_text(if next { "▾" } else { "▸" });
+            });
+            return;
+        } else {
+            btn.set_child(Some(&row));
+            let b_c = bus.to_string();
+            let m_c = menu_path.to_string();
+            let p_c = pop.clone();
+            btn.connect_clicked(move |_| {
+                p_c.popdown();
+                send_dbusmenu_click(&b_c, &m_c, id);
+            });
+            container.append(&btn);
         }
     }
 
@@ -376,6 +405,7 @@ let pop = Popover::new();
 pop.add_css_class("tray-pop");
 pop.set_parent(anchor_btn);
 pop.set_has_arrow(false);
+    pop.set_offset(0, -10);
 let menu_box = GtkBox::new(Orientation::Vertical, 1);
 menu_box.add_css_class("tray-menu-box");
 collect_dbusmenu_items(&root_node, &menu_box, &pop, bus, menu_path, 0);

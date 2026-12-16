@@ -106,7 +106,8 @@ struct LayoutCfg {
     // Tab 3: Dynamic Island & Popups (niri-notify, start-menu, control-center, foot)
     mako_pos: u32, // Dynamic Island position: 0=Top-Center, 1=Top-Right, 2=Bottom-Right, 3=Bottom-Center
     cc_side: u32,
-    dot_pos: u32,  // Control Center side: 0=Right, 1=Left
+    dot_pos: u32,
+    menu_pos: u32,  // Control Center side: 0=Right, 1=Left
     mako_timeout: i32,
     pop_r: i32,
     pop_bw: i32,
@@ -169,8 +170,9 @@ impl Default for LayoutCfg {
             show_sys: true,
             show_tray: true,
             mako_pos: 0,
-            cc_side: 0,
+            cc_side: 7,
             dot_pos: 0,
+            menu_pos: 8,
             mako_timeout: 3200,
             pop_r: 14,
             pop_bw: 2,
@@ -400,6 +402,7 @@ fn load_saved_cfg() -> LayoutCfg {
                         "mako_pos" => c.mako_pos = n as u32,
                         "cc_side" => c.cc_side = n as u32,
                         "dot_pos" => c.dot_pos = n as u32,
+                        "menu_pos" => c.menu_pos = n as u32,
                         "mako_timeout" => c.mako_timeout = n,
                         "pop_r" => c.pop_r = n,
                         "pop_bw" => c.pop_bw = n,
@@ -448,11 +451,11 @@ fn apply_all_geometry(c: LayoutCfg) {
     write_if_changed(
         format!("{}/.cache/layout-tuner.conf", home),
         &format!(
-            "win_r={}\nwin_bw={}\nwin_gaps={}\nwin_struts={}\nanim_on={}\nanim_slowdown={}\ntitlebars={}\nhot_corners={}\nfocus_follows_mouse={}\nalways_center={}\nbar_pos={}\nbar_h={}\nbar_r={}\nbar_r_tl={}\nbar_r_tr={}\nbar_r_br={}\nbar_r_bl={}\nbar_pill_r={}\nbar_bw={}\nbar_bw_t={}\nbar_bw_r={}\nbar_bw_b={}\nbar_bw_l={}\nbar_pad={}\nbar_margin_v={}\nbar_margin_h={}\nshow_center_app={}\nshow_visualizer={}\nshow_net={}\nshow_vol={}\nshow_sys={}\nshow_tray={}\nmako_pos={}\ncc_side={}\ndot_pos={}\nmako_timeout={}\npop_r={}\npop_bw={}\nterm_pad={}\napp_win_r={}\napp_card_r={}\napp_btn_r={}\napp_bw={}\napp_pad={}\napp_sb={}\napp_sb_r={}\nbar_font_pt={}\nclock_pt={}\ntray_icon_sz={}\ntask_icon_sz={}\nsys_icon_sz={}\nviz_w={}\napp_font_pt={}\nfont_weight={}\ncursor_sz={}\nfont_idx={}\nicon_idx={}\nfont_family={}\nicon_theme={}\n",
+            "win_r={}\nwin_bw={}\nwin_gaps={}\nwin_struts={}\nanim_on={}\nanim_slowdown={}\ntitlebars={}\nhot_corners={}\nfocus_follows_mouse={}\nalways_center={}\nbar_pos={}\nbar_h={}\nbar_r={}\nbar_r_tl={}\nbar_r_tr={}\nbar_r_br={}\nbar_r_bl={}\nbar_pill_r={}\nbar_bw={}\nbar_bw_t={}\nbar_bw_r={}\nbar_bw_b={}\nbar_bw_l={}\nbar_pad={}\nbar_margin_v={}\nbar_margin_h={}\nshow_center_app={}\nshow_visualizer={}\nshow_net={}\nshow_vol={}\nshow_sys={}\nshow_tray={}\nmako_pos={}\ncc_side={}\ndot_pos={}\nmenu_pos={}\nmako_timeout={}\npop_r={}\npop_bw={}\nterm_pad={}\napp_win_r={}\napp_card_r={}\napp_btn_r={}\napp_bw={}\napp_pad={}\napp_sb={}\napp_sb_r={}\nbar_font_pt={}\nclock_pt={}\ntray_icon_sz={}\ntask_icon_sz={}\nsys_icon_sz={}\nviz_w={}\napp_font_pt={}\nfont_weight={}\ncursor_sz={}\nfont_idx={}\nicon_idx={}\nfont_family={}\nicon_theme={}\n",
             c.win_r, c.win_bw, c.win_gaps, c.win_struts, c.anim_on, c.anim_slowdown, c.titlebars, c.hot_corners, c.focus_follows_mouse, c.always_center,
             c.bar_pos, c.bar_h, c.bar_r_tl, c.bar_r_tl, c.bar_r_tr, c.bar_r_br, c.bar_r_bl, c.bar_pill_r, c.bar_bw_t, c.bar_bw_t, c.bar_bw_r, c.bar_bw_b, c.bar_bw_l, c.bar_pad, c.bar_margin_v, c.bar_margin_h,
             c.show_center_app, c.show_visualizer, c.show_net, c.show_vol, c.show_sys, c.show_tray,
-            c.mako_pos, c.cc_side, c.dot_pos, c.mako_timeout, c.pop_r, c.pop_bw, c.term_pad,
+            c.mako_pos, c.cc_side, c.dot_pos, c.menu_pos, c.mako_timeout, c.pop_r, c.pop_bw, c.term_pad,
             c.app_win_r, c.app_card_r, c.app_btn_r, c.app_bw, c.app_pad, c.app_sb, c.app_sb_r,
             c.bar_font_pt, c.clock_pt, c.tray_icon_sz, c.task_icon_sz, c.sys_icon_sz, c.viz_w, c.app_font_pt, c.font_weight, c.cursor_sz, c.font_idx, c.icon_idx,
             scan_system_fonts().get(c.font_idx as usize).cloned().unwrap_or_else(|| "JetBrains Mono".into()),
@@ -759,11 +762,10 @@ close_btn.set_child(Some(&c_ico));
         let preset_lbl = Label::new(Some("Quick Layout Presets")); preset_lbl.add_css_class("lt-sec"); preset_lbl.set_xalign(0.0);
         let preset_row = GtkBox::new(Orientation::Horizontal, 5);
         preset_row.set_homogeneous(true);
-        let btn_p_def = Button::with_label("Cozy Pill"); btn_p_def.add_css_class("lt-btn"); btn_p_def.set_tooltip_text(Some("Balanced Mocha defaults (10px gaps, 14px radius)"));
-        let btn_p_flt = Button::with_label("Zen Air"); btn_p_flt.add_css_class("lt-btn"); btn_p_flt.set_tooltip_text(Some("Spacious focus layout (18px gaps, 12px struts, 20px radius)"));
-        let btn_p_cmp = Button::with_label("Snappy"); btn_p_cmp.add_css_class("lt-btn"); btn_p_cmp.set_tooltip_text(Some("High-density coding layout (4px gaps, 8px radius, compact bar)"));
-        let btn_p_zer = Button::with_label("Pure Flat"); btn_p_zer.add_css_class("lt-btn"); btn_p_zer.set_tooltip_text(Some("Razor-sharp edge-to-edge tiling (0px gaps & 0px corners)"));
-        for b in [&btn_p_def, &btn_p_flt, &btn_p_cmp, &btn_p_zer] { preset_row.append(b); }
+        let btn_p_def = Button::with_label("Cozy Pill"); btn_p_def.add_css_class("lt-btn"); btn_p_def.set_tooltip_text(Some("5-island centered Cozy Pill layout"));
+        let btn_p_usr = Button::with_label("My Preset"); btn_p_usr.add_css_class("lt-btn"); btn_p_usr.set_tooltip_text(Some("Load your saved custom preset"));
+        let btn_p_sav = Button::with_label("Save Preset"); btn_p_sav.add_css_class("lt-btn"); btn_p_sav.set_tooltip_text(Some("Save current settings to My Preset"));
+        for b in [&btn_p_def, &btn_p_usr, &btn_p_sav] { preset_row.append(b); }
         preset_card.append(&preset_lbl); preset_card.append(&preset_row);
         drawer.append(&preset_card);
 
@@ -968,6 +970,14 @@ dd_dot.set_selected(init.dot_pos); dd_dot.set_hexpand(true);
 pos_row3.append(&lbl_dot); pos_row3.append(&dd_dot);
 pop_c1.append(&pos_row3);
 
+let pos_row4 = GtkBox::new(Orientation::Horizontal, 8);
+let lbl_menu = Label::new(Some("App Menu"));
+lbl_menu.add_css_class("lt-lbl"); lbl_menu.set_xalign(0.0); lbl_menu.set_size_request(126, -1);
+let dd_menu = DropDown::from_strings(&["Center", "Top-Center", "Bottom-Center", "Right-Center", "Left-Center", "Top-Right", "Top-Left", "Bottom-Right", "Bottom-Left"]);
+dd_menu.set_selected(init.menu_pos); dd_menu.set_hexpand(true);
+pos_row4.append(&lbl_menu); pos_row4.append(&dd_menu);
+pop_c1.append(&pos_row4);
+
 let (r_nt, s_nt, v_nt) = make_row("Island Timeout", 1200.0, 8000.0, 200.0, "ms", init.mako_timeout);
 pop_c1.append(&r_nt);
 t_pop.append(&pop_c1);
@@ -1012,6 +1022,7 @@ t_pop.append(&pop_c3);
 bind_dd!(dd_mako, mako_pos);
 bind_dd!(dd_cc, cc_side);
 bind_dd!(dd_dot, dot_pos);
+bind_dd!(dd_menu, menu_pos);
 bind_slider!(s_nt, v_nt, "ms", mako_timeout);
 bind_slider!(s_pr, v_pr, "px", pop_r);
 bind_slider!(s_pb, v_pb, "px", pop_bw);
@@ -1162,7 +1173,7 @@ fi"#,
             let (c_anim, c_tb, c_hc, c_ffm, c_ac) = (c_anim.clone(), c_tb.clone(), c_hc.clone(), c_ffm.clone(), c_ac.clone());
             let (dd_bpos, s_bh, s_br_tl, s_br_tr, s_br_br, s_br_bl, s_bpr, s_bb_t, s_bb_r, s_bb_b, s_bb_l, s_bp, s_bmv, s_bmh) = (dd_bpos.clone(), s_bh.clone(), s_br_tl.clone(), s_br_tr.clone(), s_br_br.clone(), s_br_bl.clone(), s_bpr.clone(), s_bb_t.clone(), s_bb_r.clone(), s_bb_b.clone(), s_bb_l.clone(), s_bp.clone(), s_bmv.clone(), s_bmh.clone());
             let (c_m_app, c_m_viz, c_m_net, c_m_vol, c_m_sys, c_m_tray) = (c_m_app.clone(), c_m_viz.clone(), c_m_net.clone(), c_m_vol.clone(), c_m_sys.clone(), c_m_tray.clone());
-            let (dd_mako, dd_cc, dd_dot, s_nt, s_pr, s_pb, s_tp) = (dd_mako.clone(), dd_cc.clone(), dd_dot.clone(), s_nt.clone(), s_pr.clone(), s_pb.clone(), s_tp.clone());
+            let (dd_mako, dd_cc, dd_dot, dd_menu, s_nt, s_pr, s_pb, s_tp) = (dd_mako.clone(), dd_cc.clone(), dd_dot.clone(), dd_menu.clone(), s_nt.clone(), s_pr.clone(), s_pb.clone(), s_tp.clone());
             let (s_awr, s_acr, s_abr, s_abw, s_apd, s_asb, s_asbr) = (s_awr.clone(), s_acr.clone(), s_abr.clone(), s_abw.clone(), s_apd.clone(), s_asb.clone(), s_asbr.clone());
             let (dd_font, dd_icon, dd_cur, cur_list, s_bfp, s_clk, s_tis, s_tks, s_sys, s_viz, s_afp, s_fw, s_csz) = (dd_font.clone(), dd_icon.clone(), dd_cur.clone(), cur_list.clone(), s_bfp.clone(), s_clk.clone(), s_tis.clone(), s_tks.clone(), s_sys.clone(), s_viz.clone(), s_afp.clone(), s_fw.clone(), s_csz.clone());
             Rc::new(move |cfg: LayoutCfg| {
@@ -1184,7 +1195,7 @@ fi"#,
                 c_m_app.set_active(cfg.show_center_app); c_m_viz.set_active(cfg.show_visualizer);
                 c_m_net.set_active(cfg.show_net); c_m_vol.set_active(cfg.show_vol);
                 c_m_sys.set_active(cfg.show_sys); c_m_tray.set_active(cfg.show_tray);
-                dd_mako.set_selected(cfg.mako_pos); dd_cc.set_selected(cfg.cc_side); dd_dot.set_selected(cfg.dot_pos);
+                dd_mako.set_selected(cfg.mako_pos); dd_cc.set_selected(cfg.cc_side); dd_dot.set_selected(cfg.dot_pos); dd_menu.set_selected(cfg.menu_pos);
                 s_nt.set_value(cfg.mako_timeout as f64); s_pr.set_value(cfg.pop_r as f64);
                 s_pb.set_value(cfg.pop_bw as f64); s_tp.set_value(cfg.term_pad as f64);
                 s_awr.set_value(cfg.app_win_r as f64); s_acr.set_value(cfg.app_card_r as f64);
@@ -1203,29 +1214,34 @@ fi"#,
         };
 
         let p1 = apply_preset_fn.clone(); btn_p_def.connect_clicked(move |_| p1(LayoutCfg::default()));
-        let p2 = apply_preset_fn.clone(); btn_p_flt.connect_clicked(move |_| {
-            let mut c = LayoutCfg::default();
-            c.win_r = 20; c.win_gaps = 18; c.win_struts = 12;
-            c.bar_r = 20; c.bar_r_tl = 20; c.bar_r_tr = 20; c.bar_r_br = 20; c.bar_r_bl = 20;
-            c.bar_pill_r = 20; c.pop_r = 20; c.app_win_r = 16; c.app_card_r = 16; c.term_pad = 18;
-            p2(c);
+        let p_usr = apply_preset_fn.clone();
+        btn_p_usr.connect_clicked(move |_| {
+            let home = std::env::var("HOME").unwrap_or_default();
+            let custom_p = format!("{}/.cache/layout-tuner-custom.conf", home);
+            let active_p = format!("{}/.cache/layout-tuner.conf", home);
+            if let Ok(raw) = fs::read_to_string(&custom_p) {
+                let _ = fs::write(&active_p, raw);
+                p_usr(load_saved_cfg());
+            } else {
+                p_usr(LayoutCfg::default());
+            }
         });
-        let p3 = apply_preset_fn.clone(); btn_p_cmp.connect_clicked(move |_| {
-            let mut c = LayoutCfg::default();
-            c.win_r = 8; c.win_gaps = 5; c.win_struts = 0; c.bar_h = 35;
-            c.bar_r = 12; c.bar_r_tl = 12; c.bar_r_tr = 12; c.bar_r_br = 12; c.bar_r_bl = 12;
-            c.bar_pill_r = 10; c.bar_pad = 5; c.bar_margin_v = 4; c.bar_margin_h = 6; c.pop_r = 12; c.app_win_r = 10; c.app_card_r = 10; c.term_pad = 10;
-            p3(c);
-        });
-        let p4 = apply_preset_fn.clone(); btn_p_zer.connect_clicked(move |_| {
-            let mut c = LayoutCfg::default();
-            c.win_r = 0; c.win_gaps = 0; c.win_struts = 0;
-            c.bar_r = 0; c.bar_r_tl = 0; c.bar_r_tr = 0; c.bar_r_br = 0; c.bar_r_bl = 0;
-            c.bar_pill_r = 0;
-            c.bar_bw = c.win_bw; c.bar_bw_t = c.win_bw; c.bar_bw_r = c.win_bw; c.bar_bw_b = c.win_bw; c.bar_bw_l = c.win_bw;
-            c.bar_margin_v = 0; c.bar_margin_h = 0;
-            c.pop_r = 0; c.app_win_r = 0; c.app_card_r = 0; c.app_btn_r = 0; c.app_sb = 0; c.app_sb_r = 0;
-            p4(c);
+        let st_sav = state.clone();
+        let b_sav_c = btn_p_sav.clone();
+        btn_p_sav.connect_clicked(move |_| {
+            let cur = st_sav.borrow().clone();
+            apply_all_geometry(cur);
+            let home = std::env::var("HOME").unwrap_or_default();
+            let active_p = format!("{}/.cache/layout-tuner.conf", home);
+            let custom_p = format!("{}/.cache/layout-tuner-custom.conf", home);
+            if let Ok(raw) = fs::read_to_string(&active_p) {
+                let _ = fs::write(&custom_p, raw);
+            }
+            b_sav_c.set_label("Saved ✓");
+            let b_reset = b_sav_c.clone();
+            glib::timeout_add_local_once(Duration::from_millis(1200), move || {
+                b_reset.set_label("Save Preset");
+            });
         });
 
         let rev = Revealer::builder()

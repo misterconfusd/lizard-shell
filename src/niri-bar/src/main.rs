@@ -332,42 +332,12 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
                         inset {bar_bw_l}px 0 0 0 {border};
             border-radius: {bar_r_tl}px {bar_r_tr}px {bar_r_br}px {bar_r_bl}px;
             min-height: {bar_h}px;
-            padding: 0 {bar_pad}px;
-        }}
-        .nb-bar.nb-three-box {{
-            background: transparent;
-            background-color: transparent;
-            box-shadow: none;
-            padding: 0;
-        }}
-        .nb-bar.nb-three-box .nb-island-box {{
-            background-color: {base};
-            background-clip: padding-box;
-            color: {text};
-            border: none;
-            box-shadow: inset 0 {bar_bw_t}px 0 0 {border},
-                        inset -{bar_bw_r}px 0 0 0 {border},
-                        inset 0 -{bar_bw_b}px 0 0 {border},
-                        inset {bar_bw_l}px 0 0 0 {border};
-            border-radius: {bar_r_tl}px {bar_r_tr}px {bar_r_br}px {bar_r_bl}px;
-            min-height: {bar_h}px;
-            padding: 0 4px;
-        }}
-        .nb-bar.nb-three-box .nb-island-box .nb-pill,
-        .nb-bar.nb-three-box .nb-island-box .nb-group-pill {{
-            min-height: 29px;
-            max-height: 29px;
-            margin: 6px 2px;
-        }}
-        .nb-bar.nb-three-box box.nb-pill.nb-island-box {{
-            min-height: {bar_h}px;
-            max-height: {bar_h}px;
-            margin: 0;
-            padding: 0 14px;
+            padding: 0 3px;
         }}
         .nb-pill, .nb-group-pill, box.nb-pill, box.nb-group-pill {{
             background-color: {surface};
             color: {text};
+            border: 1px solid {border};
             border-radius: {pill_r}px;
             min-height: 28px; max-height: 28px;
             padding: 0 8px;
@@ -408,13 +378,60 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             background-color: {surface_hi};
         }}
 
-                popover.tray-pop {{ background: transparent; border: none; box-shadow: none; }}
-        popover.tray-pop > contents {{ background-color: {base}; color: {text}; border: 2px solid {blue}; border-radius: 12px; padding: 6px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.58); }}
-        popover.tray-pop separator {{ background-color: {border}; min-height: 1px; margin: 3px 4px; }}
-        .tray-menu-box {{ padding: 2px; min-width: 165px; }}
-        button.tray-menu-btn {{ background: transparent; background-image: none; border: none; border-radius: 6px; padding: 4px 9px; min-height: 22px; font-size: 8.5pt; font-weight: 600; color: {text}; box-shadow: none; }}
-        button.tray-menu-btn:hover {{ background-color: {surface_hi}; color: {blue}; }}
-        .tray-sub-box {{ border-left: 1.5px solid {border}; padding-left: 4px; margin: 2px 0; }}
+                popover.tray-pop {{ background: transparent; border: none; box-shadow: none; margin-bottom: 10px; }}
+        popover.tray-pop > contents {{
+            background-color: {base};
+            color: {text};
+            border: 1.5px solid {border};
+            border-radius: 14px;
+            padding: 6px;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.52);
+        }}
+        .tray-menu-box {{ padding: 0; min-width: 158px; }}
+        .tray-group-card {{
+            background-color: {surface};
+            border: 1px solid {border};
+            border-radius: 10px;
+            padding: 2px;
+        }}
+        button.tray-menu-btn,
+        button.tray-menu-btn:focus,
+        button.tray-menu-btn:focus-visible {{
+            background: transparent;
+            background-color: transparent;
+            background-image: none;
+            border: none;
+            border-radius: 7px;
+            padding: 2px 7px;
+            margin: 0;
+            min-height: 20px;
+            font-size: 8pt;
+            font-weight: 600;
+            color: {text};
+            box-shadow: none;
+            outline: none;
+            transition: all 120ms cubic-bezier(0.22, 1, 0.36, 1);
+        }}
+        button.tray-menu-btn:hover {{
+            background-color: {surface_hi};
+            color: {blue};
+        }}
+        button.tray-menu-btn.tray-checked {{
+            color: {blue};
+        }}
+        button.tray-menu-btn:disabled {{
+            background: transparent;
+            color: {dim};
+            opacity: 0.8;
+            font-size: 7.5pt;
+            min-height: 17px;
+            padding: 1px 7px;
+        }}
+        .tray-sub-box {{
+            border-left: 1.5px solid {border};
+            padding-left: 4px;
+            margin: 2px 0 2px 6px;
+        }}
         button.island-dot,
         button.island-dot:focus,
         button.island-dot:focus-visible,
@@ -470,7 +487,6 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         bar_bw_b = c.bar_bw_b,
         bar_bw_l = c.bar_bw_l,
         bar_h = c.bar_h,
-        bar_pad = c.bar_pad,
         font_family = c.font_family,
         bar_font_pt = c.bar_font_pt,
         clock_pt = c.clock_pt,
@@ -951,7 +967,8 @@ fn main() {
         let center_title = Label::new(Some("Desktop"));
         center_title.add_css_class("nb-win-title");
         center_title.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-        center_title.set_max_width_chars(32);
+        center_title.set_max_width_chars(24);
+        center_title.set_hexpand(false);
         center_pill.append(&center_title);
 
         let right_box = GtkBox::new(Orientation::Horizontal, 2);
@@ -1137,10 +1154,7 @@ fn main() {
         left_box.add_css_class("nb-island-box");
         center_pill.add_css_class("nb-island-box");
         right_box.add_css_class("nb-island-box");
-        let is_cozy_init = init_cfg.bar_r_tl == 20 && init_cfg.bar_r_tr == 20 && init_cfg.bar_r_br == 20 && init_cfg.bar_r_bl == 20 && init_cfg.bar_h == 41 && init_cfg.margin_v == 5;
-        if is_cozy_init {
-            bar_box.add_css_class("nb-three-box");
-        }
+
         bar_box.set_start_widget(Some(&left_box));
         bar_box.set_center_widget(Some(&center_pill));
         bar_box.set_end_widget(Some(&right_box));
@@ -1280,6 +1294,7 @@ win.set_margin(Edge::Right, c.margin_h);
 if c.bar_r_tl == 0 && c.bar_r_tr == 0 && c.bar_r_br == 0 && c.bar_r_bl == 0 && c.margin_v == 0 && c.margin_h == 0 && c.bar_bw_t > 0 {
     win.set_exclusive_zone((c.bar_h - c.bar_bw_t).max(1));
 } else {
+    win.set_exclusive_zone(0);
     win.auto_exclusive_zone_enable();
 }
 win.set_child(Some(&bar_box));
@@ -1706,15 +1721,12 @@ let _col_changed = prev_cfg.borrow().text != cfg.text;
 || prev_cfg.borrow().bar_r_tl != cfg.bar_r_tl
 || prev_cfg.borrow().bar_bw_t != cfg.bar_bw_t
 || prev_cfg.borrow().dot_pos != cfg.dot_pos
+|| prev_cfg.borrow().show_net != cfg.show_net
+|| prev_cfg.borrow().show_sys != cfg.show_sys
 || prev_cfg.borrow().win_gaps != cfg.win_gaps
 || prev_cfg.borrow().win_struts != cfg.win_struts;
 *prev_cfg.borrow_mut() = cfg.clone();
-let is_cozy = cfg.bar_r_tl == 20 && cfg.bar_r_tr == 20 && cfg.bar_r_br == 20 && cfg.bar_r_bl == 20 && cfg.bar_h == 41 && cfg.margin_v == 5;
-if is_cozy {
-    bar_box.add_css_class("nb-three-box");
-} else {
-    bar_box.remove_css_class("nb-three-box");
-}
+
 apply_theme_css(&dyn_prov, &cfg);
                 *viz_color.borrow_mut() = cfg.blue.clone();
                 if let Some(p) = make_svg_icon(CPU_SVG, &cfg.text, cfg.sys_icon_sz).paintable() { cpu_ico.set_paintable(Some(&p)); }
