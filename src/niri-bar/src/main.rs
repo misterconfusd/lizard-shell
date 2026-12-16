@@ -422,12 +422,26 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         button.island-dot:hover, button.island-dot.open {{
             background-color: {blue};
         }}
-        .island-pill {{ background-color: {base}; color: {text}; border: 2px solid {blue}; border-radius: 999px; padding: 8px 5px; margin: 0 6px 0 0; }}
+        .island-pill {{ background: transparent; background-color: transparent; border: none; box-shadow: none; padding: 0; margin: 0; }}
         .island-title {{ color: {text}; }}
-        .island-sep {{ background-color: {border}; min-width: 18px; min-height: 1px; margin: 3px 0; }}
-        button.island-btn {{ background-color: {surface}; color: {text}; border-radius: 999px; min-width: 28px; max-width: 28px; min-height: 28px; max-height: 28px; padding: 0; margin: 2px 0; border: none; box-shadow: none; background-image: none; }}
-        button.island-btn:hover {{ background-color: {blue}; color: {base}; }}
-        button.island-btn.island-close:hover {{ background-color: {red}; color: {base}; }}
+        .island-sep {{ background: transparent; min-width: 0; min-height: 0; margin: 0; }}
+        .island-app-badge {{ background-color: {surface}; border: 1px solid {border}; border-radius: 999px; min-width: 34px; max-width: 34px; min-height: 34px; max-height: 34px; padding: 0; margin: 2px 0; }}
+        button.island-btn,
+        button.island-btn:focus,
+        button.island-btn:focus-visible,
+        button.island-btn:active {{
+            background-color: {surface};
+            color: {text};
+            border: 1px solid {border};
+            border-radius: 999px;
+            min-width: 34px; max-width: 34px;
+            min-height: 34px; max-height: 34px;
+            padding: 0; margin: 2px 0;
+            box-shadow: none; background-image: none; outline: none;
+            transition: all 150ms cubic-bezier(0.22, 1, 0.36, 1);
+        }}
+        button.island-btn:hover {{ background-color: {surface_hi}; border-color: {blue}; color: {blue}; }}
+        button.island-btn.island-close:hover {{ background-color: {red}; border-color: {red}; color: {base}; }}
         ",
         base = c.base,
         surface = c.surface,
@@ -1273,20 +1287,21 @@ win.set_child(Some(&bar_box));
             .build();
         isl_win.add_css_class("nb-win");
         isl_win.init_layer_shell();
-        isl_win.set_layer(Layer::Top);
+        isl_win.set_layer(Layer::Overlay);
         isl_win.set_namespace("niri-window-island");
         isl_win.set_keyboard_mode(KeyboardMode::None);
-        isl_win.set_default_width(14);
+        isl_win.set_default_width(46);
         isl_win.set_default_height(14);
         isl_win.set_anchor(Edge::Right, true);
         isl_win.set_anchor(Edge::Top, true);
-        isl_win.set_margin(Edge::Top, 10);
-        isl_win.set_margin(Edge::Right, 10);
+        isl_win.set_margin(Edge::Top, 12);
+        isl_win.set_margin(Edge::Right, 4);
         isl_win.set_exclusive_zone(-1);
 
-        let isl_root = GtkBox::new(Orientation::Horizontal, 0);
+        let isl_root = GtkBox::new(Orientation::Vertical, 6);
         isl_root.set_valign(Align::Start);
-        isl_root.set_halign(Align::End);
+        isl_root.set_size_request(46, -1);
+        isl_root.set_halign(Align::Center);
 
         let isl_dot = Button::new();
         isl_dot.add_css_class("island-dot");
@@ -1294,10 +1309,12 @@ win.set_child(Some(&bar_box));
         isl_dot.set_focus_on_click(false);
         isl_dot.set_valign(Align::Start);
         isl_dot.set_halign(Align::End);
+        isl_dot.set_margin_end(10);
         isl_dot.set_tooltip_text(Some("Window Controls"));
 
         let isl_rev = Revealer::builder()
-            .transition_type(RevealerTransitionType::SlideLeft)
+            .halign(Align::Start)
+            .transition_type(RevealerTransitionType::SlideDown)
             .transition_duration(170)
             .reveal_child(false)
             .visible(false)
@@ -1309,11 +1326,13 @@ win.set_child(Some(&bar_box));
         isl_pill.set_valign(Align::Center);
 
         let isl_icon_holder = GtkBox::new(Orientation::Horizontal, 0);
+        isl_icon_holder.add_css_class("island-app-badge");
         isl_icon_holder.set_halign(Align::Center);
         isl_icon_holder.set_valign(Align::Center);
-        isl_icon_holder.set_margin_top(2);
-        isl_icon_holder.set_margin_bottom(2);
-        isl_icon_holder.append(&make_app_icon("user-desktop-symbolic", 16));
+        let init_ico = make_app_icon("user-desktop-symbolic", 16);
+        init_ico.set_hexpand(true); init_ico.set_vexpand(true);
+        init_ico.set_halign(Align::Center); init_ico.set_valign(Align::Center);
+        isl_icon_holder.append(&init_ico);
         isl_pill.append(&isl_icon_holder);
 
         let isl_title = Label::new(Some("Desktop"));
@@ -1332,9 +1351,10 @@ win.set_child(Some(&bar_box));
             b.set_can_focus(false);
             b.set_tooltip_text(Some(tip));
             let c = GtkBox::new(Orientation::Horizontal, 0);
+            c.set_hexpand(true); c.set_vexpand(true);
             c.set_halign(Align::Center); c.set_valign(Align::Center);
             let img = GtkImage::from_icon_name(&pick_icon(icons));
-            img.set_pixel_size(13);
+            img.set_pixel_size(14);
             c.append(&img);
             b.set_child(Some(&c));
             b
@@ -1358,8 +1378,8 @@ win.set_child(Some(&bar_box));
         isl_pill.append(&ib_cls);
 
         isl_rev.set_child(Some(&isl_pill));
-        isl_root.append(&isl_rev);
         isl_root.append(&isl_dot);
+        isl_root.append(&isl_rev);
         isl_win.set_child(Some(&isl_root));
 
         let isl_scroll = EventControllerScroll::new(EventControllerScrollFlags::VERTICAL);
@@ -1430,7 +1450,6 @@ let (ws_list, win_list) = query_niri_state();
  win_list.iter().any(|w| w.focused && (w.fullscreen || (w.win_w >= 1919.0 && w.win_h >= 1079.0)));
 let fs_hidden = win_list.iter().any(|w| w.focused && (w.fullscreen || (w.win_w >= 1919.0 && w.win_h >= 1079.0)));
 win.set_visible(!fs_hidden);
-isl_win.set_visible(!fs_hidden);
 let pins = load_pinned_apps();
 if *prev_ws.borrow() != ws_list {
 *prev_ws.borrow_mut() = ws_list.clone();
@@ -1459,12 +1478,18 @@ center_title_c.set_text(&clean_app_name(&focused.app_id, &focused.title));
                     let raw_t = if focused.title.is_empty() { &focused.app_id } else { &focused.title };
                     isl_title_c.set_text(raw_t);
                     while let Some(c) = isl_icon_c.first_child() { isl_icon_c.remove(&c); }
-                    isl_icon_c.append(&make_app_icon(&focused.app_id, 16));
+                    let ico = make_app_icon(&focused.app_id, 16);
+                    ico.set_hexpand(true); ico.set_vexpand(true);
+                    ico.set_halign(Align::Center); ico.set_valign(Align::Center);
+                    isl_icon_c.append(&ico);
 } else {
 center_pill_c.set_visible(false);
                     isl_title_c.set_text("Empty Workspace");
                     while let Some(c) = isl_icon_c.first_child() { isl_icon_c.remove(&c); }
-                    isl_icon_c.append(&make_app_icon("user-desktop-symbolic", 16));
+                    let ico = make_app_icon("user-desktop-symbolic", 16);
+                    ico.set_hexpand(true); ico.set_vexpand(true);
+                    ico.set_halign(Align::Center); ico.set_valign(Align::Center);
+                    isl_icon_c.append(&ico);
 }
 // Update Full Bar running windows pill
 task_bar_c.set_visible(!win_list.is_empty());
