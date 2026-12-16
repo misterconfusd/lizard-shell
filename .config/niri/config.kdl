@@ -34,9 +34,9 @@ layout {
         left 0
         right 0
         top 0
-        bottom -2
+        bottom 0
     }
-    gaps 0
+    gaps 5
     center-focused-column "never"
     default-column-width { proportion 1.0; }
     preset-column-widths {
@@ -84,7 +84,7 @@ overview {
 
 // Global styling: rounded corners + subtle transparency for general apps (active & inactive)
 window-rule {
-    geometry-corner-radius 0
+    geometry-corner-radius 10
     clip-to-geometry true
     opacity 1.0
 }
