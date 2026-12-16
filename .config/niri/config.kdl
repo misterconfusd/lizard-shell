@@ -20,6 +20,7 @@ gestures {
 environment {
     GTK_ICON_THEME "Papirus-Dark"
     GDK_BACKEND "wayland"
+    GSK_RENDERER "gl"
     XDG_SESSION_TYPE "wayland"
     GTK_CSD "0"
     XCURSOR_SIZE "24"
@@ -240,7 +241,7 @@ animations {
         spring damping-ratio=0.94 stiffness=1000 epsilon=0.0001
     }
 }
-spawn-at-startup "sh" "-c" "sleep 0.8 && xfdesktop"
+spawn-at-startup "sh" "-c" "swaybg -i $(eval echo $(grep '^wallpaper ' ~/.config/waypaper/config.ini | cut -d'=' -f2-)) -m fill"
 spawn-at-startup "sh" "-c" "sleep 1.0 && CC_DAEMON=1 control-center"
 
 layer-rule {
