@@ -387,6 +387,9 @@ fn animate_drop(win: &Window, rev: &Revealer, opening: bool, is_closing: Rc<RefC
         glib::timeout_add_local_once(Duration::from_millis(160), move || {
             w.set_visible(false);
             *ic.borrow_mut() = false;
+            if std::env::var("CC_DAEMON").is_err() {
+                std::process::exit(0);
+            }
         });
     }
 }
