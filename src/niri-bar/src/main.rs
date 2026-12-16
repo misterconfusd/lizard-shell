@@ -406,11 +406,28 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         button.tray-menu-btn {{ background: transparent; background-image: none; border: none; border-radius: 6px; padding: 4px 9px; min-height: 22px; font-size: 8.5pt; font-weight: 600; color: {text}; box-shadow: none; }}
         button.tray-menu-btn:hover {{ background-color: {surface_hi}; color: {blue}; }}
         .tray-sub-box {{ border-left: 1.5px solid {border}; padding-left: 4px; margin: 2px 0; }}
-        .island-pill {{ background-color: {base}; color: {text}; border: 2px solid {blue}; }}
+        button.island-dot,
+        button.island-dot:focus,
+        button.island-dot:focus-visible,
+        button.island-dot:active {{
+            min-width: 14px; max-width: 14px;
+            min-height: 14px; max-height: 14px;
+            border-radius: 999px;
+            padding: 0; margin: 0;
+            background-color: {base};
+            border: 2px solid {blue};
+            box-shadow: none; background-image: none; outline: none;
+            transition: all 150ms cubic-bezier(0.22, 1, 0.36, 1);
+        }}
+        button.island-dot:hover, button.island-dot.open {{
+            background-color: {blue};
+        }}
+        .island-pill {{ background-color: {base}; color: {text}; border: 2px solid {blue}; border-radius: 999px; padding: 8px 5px; margin: 0 6px 0 0; }}
         .island-title {{ color: {text}; }}
-        .island-sep {{ background-color: {border}; }}
-        button.island-btn {{ background-color: {surface}; color: {text}; }}
+        .island-sep {{ background-color: {border}; min-width: 18px; min-height: 1px; margin: 3px 0; }}
+        button.island-btn {{ background-color: {surface}; color: {text}; border-radius: 999px; min-width: 28px; max-width: 28px; min-height: 28px; max-height: 28px; padding: 0; margin: 2px 0; border: none; box-shadow: none; background-image: none; }}
         button.island-btn:hover {{ background-color: {blue}; color: {base}; }}
+        button.island-btn.island-close:hover {{ background-color: {red}; color: {base}; }}
         ",
         base = c.base,
         surface = c.surface,
@@ -1237,7 +1254,11 @@ win.set_margin(Edge::Top, if is_top { c.margin_v } else { 0 });
 win.set_margin(Edge::Bottom, if is_top { 0 } else { c.margin_v });
 win.set_margin(Edge::Left, c.margin_h);
 win.set_margin(Edge::Right, c.margin_h);
-win.auto_exclusive_zone_enable();
+if c.bar_r_tl == 0 && c.bar_r_tr == 0 && c.bar_r_br == 0 && c.bar_r_bl == 0 && c.margin_v == 0 && c.margin_h == 0 && c.bar_bw_t > 0 {
+    win.set_exclusive_zone((c.bar_h - c.bar_bw_t).max(1));
+} else {
+    win.auto_exclusive_zone_enable();
+}
 win.set_child(Some(&bar_box));
 }
 }
@@ -1255,43 +1276,53 @@ win.set_child(Some(&bar_box));
         isl_win.set_layer(Layer::Top);
         isl_win.set_namespace("niri-window-island");
         isl_win.set_keyboard_mode(KeyboardMode::None);
+        isl_win.set_default_width(14);
+        isl_win.set_default_height(14);
+        isl_win.set_anchor(Edge::Right, true);
         isl_win.set_anchor(Edge::Top, true);
+        isl_win.set_margin(Edge::Top, 10);
+        isl_win.set_margin(Edge::Right, 10);
         isl_win.set_exclusive_zone(-1);
 
-        let isl_root = GtkBox::new(Orientation::Vertical, 0);
-        isl_root.set_halign(Align::Center);
+        let isl_root = GtkBox::new(Orientation::Horizontal, 0);
+        isl_root.set_valign(Align::Start);
+        isl_root.set_halign(Align::End);
 
-        let isl_sensor = GtkBox::new(Orientation::Horizontal, 0);
-        isl_sensor.add_css_class("island-sensor");
-        isl_sensor.set_size_request(360, 4);
-        isl_sensor.set_halign(Align::Center);
-        isl_root.append(&isl_sensor);
+        let isl_dot = Button::new();
+        isl_dot.add_css_class("island-dot");
+        isl_dot.set_can_focus(false);
+        isl_dot.set_focus_on_click(false);
+        isl_dot.set_valign(Align::Start);
+        isl_dot.set_halign(Align::End);
+        isl_dot.set_tooltip_text(Some("Window Controls"));
 
         let isl_rev = Revealer::builder()
-            .transition_type(RevealerTransitionType::SlideDown)
-            .transition_duration(180)
+            .transition_type(RevealerTransitionType::SlideLeft)
+            .transition_duration(170)
             .reveal_child(false)
+            .visible(false)
             .build();
 
-        let isl_pill = GtkBox::new(Orientation::Horizontal, 0);
+        let isl_pill = GtkBox::new(Orientation::Vertical, 2);
         isl_pill.add_css_class("island-pill");
         isl_pill.set_halign(Align::Center);
         isl_pill.set_valign(Align::Center);
 
         let isl_icon_holder = GtkBox::new(Orientation::Horizontal, 0);
+        isl_icon_holder.set_halign(Align::Center);
         isl_icon_holder.set_valign(Align::Center);
+        isl_icon_holder.set_margin_top(2);
+        isl_icon_holder.set_margin_bottom(2);
         isl_icon_holder.append(&make_app_icon("user-desktop-symbolic", 16));
         isl_pill.append(&isl_icon_holder);
 
         let isl_title = Label::new(Some("Desktop"));
         isl_title.add_css_class("island-title");
-        isl_title.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-        isl_title.set_max_width_chars(32);
-        isl_pill.append(&isl_title);
+        isl_title.set_visible(false);
 
-        let isl_sep = GtkBox::new(Orientation::Vertical, 0);
+        let isl_sep = GtkBox::new(Orientation::Horizontal, 0);
         isl_sep.add_css_class("island-sep");
-        isl_sep.set_valign(Align::Center);
+        isl_sep.set_halign(Align::Center);
         isl_pill.append(&isl_sep);
 
         let mk_isl_btn = |icons: &[&str], tip: &str, cls: Option<&str>| -> Button {
@@ -1328,6 +1359,7 @@ win.set_child(Some(&bar_box));
 
         isl_rev.set_child(Some(&isl_pill));
         isl_root.append(&isl_rev);
+        isl_root.append(&isl_dot);
         isl_win.set_child(Some(&isl_root));
 
         let isl_scroll = EventControllerScroll::new(EventControllerScrollFlags::VERTICAL);
@@ -1338,29 +1370,35 @@ win.set_child(Some(&bar_box));
         });
         isl_pill.add_controller(isl_scroll);
 
-        let isl_hov = Rc::new(Cell::new(false));
-        let isl_gen = Rc::new(Cell::new(0u64));
-        let isl_mot = EventControllerMotion::new();
+        let isl_open = Rc::new(Cell::new(false));
         {
-            let h = isl_hov.clone(); let g = isl_gen.clone(); let r = isl_rev.clone();
-            isl_mot.connect_enter(move |_m, _x, _y| {
-                h.set(true); g.set(g.get().wrapping_add(1)); r.set_reveal_child(true);
+            let st = isl_open.clone();
+            let r = isl_rev.clone();
+            let d = isl_dot.clone();
+            let w = isl_win.clone();
+            isl_dot.connect_clicked(move |_| {
+                let next = !st.get();
+                st.set(next);
+                if next {
+                    d.add_css_class("open");
+                    r.set_visible(true);
+                    r.set_reveal_child(true);
+                } else {
+                    d.remove_css_class("open");
+                    r.set_reveal_child(false);
+                    let r2 = r.clone();
+                    let w2 = w.clone();
+                    let st2 = st.clone();
+                    glib::timeout_add_local_once(Duration::from_millis(175), move || {
+                        if !st2.get() {
+                            r2.set_visible(false);
+                            w2.set_default_width(14);
+                            w2.set_default_height(14);
+                        }
+                    });
+                }
             });
         }
-        {
-            let h = isl_hov.clone(); let g = isl_gen.clone(); let r = isl_rev.clone();
-            isl_mot.connect_leave(move |_m| {
-                h.set(false);
-                let cur_g = g.get().wrapping_add(1);
-                g.set(cur_g);
-                let hc = h.clone(); let gc = g.clone(); let rc = r.clone();
-                glib::timeout_add_local(Duration::from_millis(240), move || {
-                    if !hc.get() && gc.get() == cur_g { rc.set_reveal_child(false); }
-                    glib::ControlFlow::Break
-                });
-            });
-        }
-        isl_root.add_controller(isl_mot);
 
         isl_win.set_visible(init_cfg.titlebars);
         if init_cfg.titlebars {
@@ -1589,7 +1627,9 @@ let _col_changed = prev_cfg.borrow().text != cfg.text;
                 let mode_changed = prev_cfg.borrow().mode != cfg.mode
 || prev_cfg.borrow().margin_v != cfg.margin_v
 || prev_cfg.borrow().margin_h != cfg.margin_h
-|| prev_cfg.borrow().bar_h != cfg.bar_h;
+|| prev_cfg.borrow().bar_h != cfg.bar_h
+|| prev_cfg.borrow().bar_r_tl != cfg.bar_r_tl
+|| prev_cfg.borrow().bar_bw_t != cfg.bar_bw_t;
 *prev_cfg.borrow_mut() = cfg.clone();
 let is_cozy = cfg.bar_r_tl == 20 && cfg.bar_r_tr == 20 && cfg.bar_r_br == 20 && cfg.bar_r_bl == 20 && cfg.bar_h == 41 && cfg.margin_v == 5;
 if is_cozy {
