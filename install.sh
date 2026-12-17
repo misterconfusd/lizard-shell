@@ -193,6 +193,13 @@ else
         RUST_APPS+=("niri-ime")
     fi
 
+    INSTALL_WIDGETS=0
+    read -rp "Install optional desktop widgets suite (niri-widgets: Mond clock, audio visualizer, telemetry rings, scratchpad)? [y/N]: " wdg_choice
+    if [[ "${wdg_choice:-N}" =~ ^[Yy]$ ]]; then
+        INSTALL_WIDGETS=1
+        RUST_APPS+=("niri-widgets")
+    fi
+
     need_build=0
     for app in "${RUST_APPS[@]}"; do
         if [ "${FORCE_BUILD:-0}" = "1" ] || [ ! -x "$REPO_DIR/bin/$app" ]; then
@@ -248,6 +255,12 @@ if [ "${INSTALL_IME:-0}" = "1" ]; then
     grep -q 'Ctrl+Space { spawn "niri-ime" "toggle"; }' ~/.config/niri/config.kdl 2>/dev/null ||         sed -i '/^binds {/a \    Ctrl+Space { spawn "niri-ime" "toggle"; }' ~/.config/niri/config.kdl 2>/dev/null || true
 else
     sed -i '/spawn-at-startup "niri-ime"/d; /niri-ime/d' ~/.config/niri/config.kdl 2>/dev/null || true
+fi
+
+if [ "${INSTALL_WIDGETS:-0}" = "1" ]; then
+    grep -q 'spawn-at-startup "niri-widgets"' ~/.config/niri/config.kdl 2>/dev/null ||         sed -i '/spawn-at-startup "niri-bar"/a spawn-at-startup "niri-widgets"' ~/.config/niri/config.kdl 2>/dev/null || true
+else
+    sed -i '/spawn-at-startup "niri-widgets"/d' ~/.config/niri/config.kdl 2>/dev/null || true
 fi
 
 echo "==> 7. Adapting configs for $INIT_SYS..."

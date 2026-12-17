@@ -25,6 +25,7 @@ No bloated Electron apps here—just ten snappy native utilities:
 * **start-menu** — Fast app launcher with quick places, pinned items, and built-in math evaluation.
 * **control-center** — Pop-out drawer for Wi-Fi, Bluetooth, audio sliders, brightness, and alert history.
 * **mocha-settings** — Official full-featured System & Rice Settings app merging **Personalization** (wallpapers & Matugen color wheel), **Layout & Geometry** (gaps, radii, bar & popups), **Bar Modules**, **Display & Power**, **Default Apps**, **Storage**, **Updates & Packages**, and **About**.
+* **Optional Desktop Widgets (`niri-widgets`)** — Draggable, 20px grid-snapping GTK4 Layer-Shell widgets featuring a Rainmeter **Mond**-inspired clock & weather header, built-in 24-band PipeWire audio spectrum visualizer, circular CPU/RAM/Disk/Battery gauges, network monitor, mini calendar, and auto-saving scratchpad.
 * **Optional Multilingual IME (`niri-ime`)** — Ultra-lightweight (`< 1 MB` idle RAM) native Wayland `zwp_input_method_v2` engine powered by `libm17n` (`dlopen`/`dlclose` on demand) with custom `.mim` layout management in **Settings -> Input & IME**.
 * **Plus 4 Lightweight Helpers** — `niri-shot` (captures), `niri-memboost` (RAM cleanup), `niri-super` (tap/hold Super key), and `niri-installer` (GTK4 setup wizard).
 
