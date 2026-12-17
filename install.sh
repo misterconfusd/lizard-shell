@@ -184,6 +184,15 @@ else
         "niri-installer"
     )
 
+    INSTALL_IME=0
+    read -rp "Install optional lightweight Wayland Input Method (niri-ime + m17n-lib/m17n-db for multilingual .mim layouts)? [y/N]: " ime_choice
+    if [[ "${ime_choice:-N}" =~ ^[Yy]$ ]]; then
+        INSTALL_IME=1
+        echo "   -> Installing m17n dependencies (m17n-lib, m17n-db)..."
+        sudo pacman -S --needed --noconfirm m17n-lib m17n-db
+        RUST_APPS+=("niri-ime")
+    fi
+
     need_build=0
     for app in "${RUST_APPS[@]}"; do
         if [ "${FORCE_BUILD:-0}" = "1" ] || [ ! -x "$REPO_DIR/bin/$app" ]; then
@@ -234,6 +243,13 @@ EOF
 fi
 
 # 6. Path & Init System Adaptation
+if [ "${INSTALL_IME:-0}" = "1" ]; then
+    grep -q 'spawn-at-startup "niri-ime"' ~/.config/niri/config.kdl 2>/dev/null ||         sed -i '/spawn-at-startup "niri-bar"/a spawn-at-startup "niri-ime"' ~/.config/niri/config.kdl 2>/dev/null || true
+    grep -q 'Ctrl+Space { spawn "niri-ime" "toggle"; }' ~/.config/niri/config.kdl 2>/dev/null ||         sed -i '/^binds {/a \    Ctrl+Space { spawn "niri-ime" "toggle"; }' ~/.config/niri/config.kdl 2>/dev/null || true
+else
+    sed -i '/spawn-at-startup "niri-ime"/d; /niri-ime/d' ~/.config/niri/config.kdl 2>/dev/null || true
+fi
+
 echo "==> 7. Adapting configs for $INIT_SYS..."
 find ~/.config ~/.local/bin -type f -exec grep -Iq . {} \; \
     -exec sed -i "s|\$HOME|$HOME|g; s|/home/confusd|$HOME|g" {} + 2>/dev/null || true

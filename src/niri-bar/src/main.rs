@@ -318,17 +318,116 @@ fn read_bar_cfg() -> BarCfg {
     cfg
 }
 
+#[derive(Clone, Debug, PartialEq)]
+struct ModProps {
+    clock_24h: bool, clock_date: bool, clock_secs: bool,
+    vol_pct: bool, app_max_chars: i32,
+    bt_label: bool, mic_label: bool, loc_label: bool, night_label: bool,
+}
+impl Default for ModProps {
+    fn default() -> Self {
+        Self { clock_24h: true, clock_date: true, clock_secs: false, vol_pct: true, app_max_chars: 24, bt_label: true, mic_label: true, loc_label: false, night_label: false }
+    }
+}
+fn read_mod_props() -> ModProps {
+    let mut p = ModProps::default();
+    let home = std::env::var("HOME").unwrap_or_default();
+    if let Ok(raw) = fs::read_to_string(format!("{}/.cache/niri-bar-props.conf", home)) {
+        for line in raw.lines() {
+            if let Some((k, v)) = line.split_once('=') {
+                let val = v.trim();
+                match k.trim() {
+                    "clock_24h" => p.clock_24h = val == "true",
+                    "clock_date" => p.clock_date = val == "true",
+                    "clock_secs" => p.clock_secs = val == "true",
+                    "vol_pct" => p.vol_pct = val == "true",
+                    "app_max_chars" => if let Ok(n) = val.parse::<i32>() { p.app_max_chars = n.clamp(10, 48); },
+                    "bt_label" => p.bt_label = val == "true",
+                    "mic_label" => p.mic_label = val == "true",
+                    "loc_label" => p.loc_label = val == "true",
+                    "night_label" => p.night_label = val == "true",
+                    _ => {}
+                }
+            }
+        }
+    }
+    p
+}
+fn format_clock_custom(p: &ModProps) -> String {
+    let fmt = match (p.clock_date, p.clock_24h, p.clock_secs) {
+        (true, true, true) => "%d %b · %H:%M:%S", (true, true, false) => "%d %b · %H:%M",
+        (true, false, true) => "%d %b · %I:%M:%S %p", (true, false, false) => "%d %b · %I:%M %p",
+        (false, true, true) => "%H:%M:%S", (false, true, false) => "%H:%M",
+        (false, false, true) => "%I:%M:%S %p", (false, false, false) => "%I:%M %p",
+    };
+    Command::new("date").arg(format!("+{}", fmt)).output().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_else(|_| "00:00".into())
+}
+fn read_mic_status() -> (i32, bool) {
+    if let Ok(out) = Command::new("wpctl").args(["get-volume", "@DEFAULT_AUDIO_SOURCE@"]).output() {
+        let s = String::from_utf8_lossy(&out.stdout);
+        let pct = s.split_whitespace().nth(1).and_then(|v| v.parse::<f32>().ok()).map(|f| (f * 100.0).round() as i32).unwrap_or(0);
+        return (pct, s.contains("[MUTED]"));
+    }
+    (0, true)
+}
+fn read_bt_status() -> (bool, String) {
+    if let Ok(out) = Command::new("bluetoothctl").arg("show").output() {
+        if !String::from_utf8_lossy(&out.stdout).contains("Powered: yes") { return (false, "Off".into()); }
+        if let Ok(dev) = Command::new("bluetoothctl").args(["devices", "Connected"]).output() {
+            if let Some(line) = String::from_utf8_lossy(&dev.stdout).lines().next() {
+                return (true, line.splitn(3, ' ').nth(2).unwrap_or("On").to_string());
+            }
+        }
+        return (true, "On".into());
+    }
+    (false, "Off".into())
+}
+fn read_bat_status() -> (i32, bool, bool) {
+    if let Ok(entries) = fs::read_dir("/sys/class/power_supply") {
+        for e in entries.flatten() {
+            let p = e.path();
+            if fs::read_to_string(p.join("type")).map(|t| t.trim() == "Battery").unwrap_or(false) {
+                let cap = fs::read_to_string(p.join("capacity")).ok().and_then(|s| s.trim().parse::<i32>().ok()).unwrap_or(100);
+                let chg = fs::read_to_string(p.join("status")).map(|s| s.trim() == "Charging").unwrap_or(false);
+                return (cap, chg, true);
+            }
+        }
+    }
+    (100, true, false)
+}
+fn is_proc_running(name: &str) -> bool {
+    Command::new("pgrep").args(["-x", name]).output().map(|o| o.status.success()).unwrap_or(false)
+}
+
 fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
+    let pill_h = (c.bar_h - (c.bar_pad * 2).max(10)).clamp(22, 44);
+    let pill_pad_x = ((pill_h as f32 * 0.38).round() as i32).clamp(7, 16);
+    let scale_ratio = (c.bar_h as f32 / 41.0).clamp(0.80, 1.35);
+    let dyn_font_pt = ((c.bar_font_pt as f32 * scale_ratio).round() as i32).clamp(9, 16);
+    let dyn_clock_pt = ((c.clock_pt as f32 * scale_ratio).round() as i32).clamp(10, 18);
+    let ws_dot_sz = ((8.0 * scale_ratio).round() as i32).clamp(6, 13);
+    let ws_dot_act_w = ((20.0 * scale_ratio).round() as i32).clamp(15, 32);
+    let ws_dot_mv = ((pill_h - ws_dot_sz).max(4) / 2).max(2);
     let css = format!(
         "
         * {{ font-family: 'JetBrainsMono Nerd Font', 'DejaVu Sans Mono'; }}
+        window.nb-win, window.nb-win.background {{
+            background: transparent;
+            background-color: transparent;
+            background-image: none;
+            border: none;
+            border-radius: 0px;
+            box-shadow: none;
+        }}
         .nb-bar {{
             background-color: alpha({base}, 0.95);
             background-image: none;
             background-clip: padding-box;
             color: {text};
-            border: none;
-            box-shadow: inset 0 0 0 1.5px {border};
+            border-style: solid;
+            border-color: {border};
+            border-width: {bar_bw_t}px {bar_bw_r}px {bar_bw_b}px {bar_bw_l}px;
+            box-shadow: none;
             border-radius: {bar_r_tl}px {bar_r_tr}px {bar_r_br}px {bar_r_bl}px;
             min-height: {bar_h}px;
             padding: 0 4px;
@@ -339,18 +438,31 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             color: {text};
             border: 1px solid alpha({border}, 0.65);
             box-shadow: none;
-            border-radius: 999px;
-            min-height: 28px; max-height: 28px;
-            padding: 0 11px;
+            border-radius: {pill_r}px;
+            min-height: {pill_h}px; max-height: {pill_h}px;
+            padding: 0 {pill_pad_x}px;
             margin: 0 2px;
             overflow: hidden;
+        }}
+        .nb-win-title, .nb-stat {{ font-size: {dyn_font_pt}px; }}
+        .nb-clock {{ font-size: {dyn_clock_pt}px; }}
+        button.nb-ws-dot,
+        button.nb-ws-dot:focus,
+        button.nb-ws-dot:focus-visible,
+        button.nb-ws-dot:active {{
+            min-width: {ws_dot_sz}px; max-width: {ws_dot_sz}px;
+            min-height: {ws_dot_sz}px; max-height: {ws_dot_sz}px;
+            margin: {ws_dot_mv}px 3px;
+        }}
+        button.nb-ws-dot.active {{
+            min-width: {ws_dot_act_w}px; max-width: {ws_dot_act_w}px;
         }}
         .nb-clock-pill {{
             background-color: alpha({blue}, 0.16);
         }}
         .nb-circle-pill {{
-            min-width: 28px; max-width: 28px;
-            min-height: 28px; max-height: 28px;
+            min-width: {pill_h}px; max-width: {pill_h}px;
+            min-height: {pill_h}px; max-height: {pill_h}px;
             padding: 0;
         }}
         .nb-dragging {{
@@ -417,27 +529,29 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
 
         popover.tray-pop {{ background: transparent; border: none; box-shadow: none; margin-bottom: 10px; }}
         popover.tray-pop > contents {{
-            background-color: alpha({base}, 0.97);
+            background-color: alpha({base}, 0.98);
             background-image: none;
             color: {text};
             border: 1.5px solid {border};
-            border-radius: 16px;
-            padding: 8px;
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+            border-radius: 14px;
+            padding: 7px;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
         }}
-        .tray-menu-box {{ padding: 0; min-width: 196px; }}
+        .tray-menu-box {{ padding: 0; min-width: 184px; }}
         .tray-menu-hdr {{
             color: {blue};
-            font-size: 7.8pt;
-            font-weight: 600;
-            padding: 1px 8px 4px 8px;
+            font-size: 8pt;
+            font-weight: 700;
+            padding: 1px 8px 3px 8px;
+            opacity: 0.92;
         }}
         .tray-group-card {{
-            background-color: {surface};
-            border: 1px solid alpha({border}, 0.65);
-            border-radius: 12px;
-            padding: 4px;
+            background-color: alpha({surface}, 0.85);
+            border: 1px solid alpha({border}, 0.45);
+            border-radius: 10px;
+            padding: 3px;
         }}
+        .tray-ind {{ color: {blue}; font-size: 9pt; font-weight: 700; }}
         .tray-toggle-row {{
             padding: 3px 8px;
             min-height: 24px;
@@ -466,17 +580,26 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         switch.tray-sw:checked slider {{
             background-color: {base};
         }}
-        button.tray-menu-btn,
-        button.tray-menu-btn:focus,
-        button.tray-menu-btn:focus-visible {{
+        tooltip, tooltip.background {{
+            background-color: alpha({base}, 0.96);
+            color: {text};
+            border: 1px solid {border};
+            border-radius: 8px;
+            padding: 4px 9px;
+            font-size: 8.2pt;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+        }}
+        popover.tray-pop button.tray-menu-btn,
+        popover.tray-pop button.tray-menu-btn:focus,
+        popover.tray-pop button.tray-menu-btn:focus-visible {{
             background: transparent;
             background-color: transparent;
             background-image: none;
             border: none;
-            border-radius: 9px;
-            padding: 4px 9px;
+            border-radius: 6px;
+            padding: 2px 8px;
             margin: 0;
-            min-height: 23px;
+            min-height: 20px;
             font-size: 8.3pt;
             font-weight: 500;
             color: {text};
@@ -559,6 +682,18 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         bar_r_tr = c.bar_r_tr,
         bar_r_br = c.bar_r_br,
         bar_r_bl = c.bar_r_bl,
+        bar_bw_t = c.bar_bw_t,
+        bar_bw_r = c.bar_bw_r,
+        bar_bw_b = c.bar_bw_b,
+        bar_bw_l = c.bar_bw_l,
+        pill_r = c.pill_r,
+        pill_h = pill_h,
+        pill_pad_x = pill_pad_x,
+        dyn_font_pt = dyn_font_pt,
+        dyn_clock_pt = dyn_clock_pt,
+        ws_dot_sz = ws_dot_sz,
+        ws_dot_act_w = ws_dot_act_w,
+        ws_dot_mv = ws_dot_mv,
         bar_h = c.bar_h,
         font_family = c.font_family,
         bar_font_pt = c.bar_font_pt,
@@ -1259,6 +1394,37 @@ fn main() {
         clock_lbl.set_valign(Align::Center);
         clock_pill.append(&clock_lbl);
 
+        let ime_pill = GtkBox::new(Orientation::Horizontal, 4);
+        ime_pill.add_css_class("nb-pill");
+        ime_pill.set_valign(Align::Center);
+        let ime_lbl = Label::new(Some("EN"));
+        ime_lbl.add_css_class("nb-stat");
+        ime_pill.append(&ime_lbl);
+        {
+            let p_c = ime_pill.clone();
+            let l_c = ime_lbl.clone();
+            let gc = GestureClick::new();
+            gc.connect_pressed(move |_, _, _, _| {
+                let f = format!("{}/.cache/niri-ime.conf", std::env::var("HOME").unwrap_or_default());
+                let raw = fs::read_to_string(&f).unwrap_or_default();
+                let mut act = false;
+                let mut lay = "si-helakuru-phonetic".to_string();
+                for line in raw.lines() {
+                    if let Some((k, v)) = line.split_once('=') {
+                        if k.trim() == "active" { act = v.trim() == "true"; }
+                        else if k.trim() == "layout" && !v.trim().is_empty() { lay = v.trim().to_string(); }
+                    }
+                }
+                act = !act;
+                let _ = fs::write(&f, format!("active={}\nlayout={}\n", act, lay));
+                spawn_bg("pkill", &["-USR1", "-x", "niri-ime"]);
+                let code = lay.split('-').next().unwrap_or("IM").to_uppercase();
+                if act { p_c.add_css_class("nb-clock-pill"); l_c.set_text(&code); }
+                else { p_c.remove_css_class("nb-clock-pill"); l_c.set_text("EN"); }
+            });
+            ime_pill.add_controller(gc);
+        }
+
         let cc_pill = GtkBox::new(Orientation::Horizontal, 0);
         cc_pill.add_css_class("nb-pill");
         cc_pill.add_css_class("nb-circle-pill");
@@ -1295,6 +1461,59 @@ fn main() {
         right_box.append(&clock_pill);
         right_box.append(&cc_pill);
 
+        let bt_pill = GtkBox::new(Orientation::Horizontal, 5); bt_pill.add_css_class("nb-pill"); bt_pill.set_valign(Align::Center);
+        let bt_ico = GtkImage::from_icon_name("bluetooth-active-symbolic"); bt_ico.set_pixel_size(14);
+        let bt_lbl = Label::new(Some("On")); bt_lbl.add_css_class("nb-stat"); bt_lbl.set_max_width_chars(12); bt_lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+        bt_pill.append(&bt_ico); bt_pill.append(&bt_lbl);
+        { let gc = GestureClick::new(); gc.connect_pressed(|_, _, _, _| spawn_bg("sh", &["-c", "if bluetoothctl show | grep -q 'Powered: yes'; then bluetoothctl power off; else bluetoothctl power on; fi"])); bt_pill.add_controller(gc); }
+
+        let mic_pill = GtkBox::new(Orientation::Horizontal, 5); mic_pill.add_css_class("nb-pill"); mic_pill.set_valign(Align::Center);
+        let mic_ico = GtkImage::from_icon_name("audio-input-microphone-symbolic"); mic_ico.set_pixel_size(14);
+        let mic_lbl = Label::new(Some("100%")); mic_lbl.add_css_class("nb-stat");
+        mic_pill.append(&mic_ico); mic_pill.append(&mic_lbl);
+        { let gc = GestureClick::new(); gc.connect_pressed(|_, _, _, _| spawn_bg("wpctl", &["set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])); mic_pill.add_controller(gc); }
+
+        let loc_pill = GtkBox::new(Orientation::Horizontal, 5); loc_pill.add_css_class("nb-pill"); loc_pill.set_valign(Align::Center);
+        let loc_ico = GtkImage::from_icon_name("find-location-symbolic"); loc_ico.set_pixel_size(14);
+        let loc_lbl = Label::new(Some("Off")); loc_lbl.add_css_class("nb-stat");
+        loc_pill.append(&loc_ico); loc_pill.append(&loc_lbl);
+        { let gc = GestureClick::new(); gc.connect_pressed(|_, _, _, _| spawn_bg("control-center", &[])); loc_pill.add_controller(gc); }
+
+        let bat_pill = GtkBox::new(Orientation::Horizontal, 5); bat_pill.add_css_class("nb-pill"); bat_pill.set_valign(Align::Center);
+        let bat_ico = GtkImage::from_icon_name("battery-full-symbolic"); bat_ico.set_pixel_size(14);
+        let bat_lbl = Label::new(Some("100%")); bat_lbl.add_css_class("nb-stat");
+        bat_pill.append(&bat_ico); bat_pill.append(&bat_lbl);
+
+        let night_pill = GtkBox::new(Orientation::Horizontal, 5); night_pill.add_css_class("nb-pill"); night_pill.set_valign(Align::Center);
+        let night_ico = GtkImage::from_icon_name("night-light-symbolic"); night_ico.set_pixel_size(14);
+        let night_lbl = Label::new(Some("Off")); night_lbl.add_css_class("nb-stat");
+        night_pill.append(&night_ico); night_pill.append(&night_lbl);
+        { let gc = GestureClick::new(); gc.connect_pressed(|_, _, _, _| spawn_bg("sh", &["-c", "if pgrep -x wlsunset >/dev/null; then pkill -x wlsunset; else nohup wlsunset -t 4200 -T 6500 >/dev/null 2>&1 & fi"])); night_pill.add_controller(gc); }
+
+        let dnd_pill = GtkBox::new(Orientation::Horizontal, 0);
+        dnd_pill.add_css_class("nb-pill");
+        dnd_pill.add_css_class("nb-circle-pill");
+        dnd_pill.set_valign(Align::Center);
+        let dnd_ico = GtkImage::from_icon_name(&pick_icon(&["notifications-disabled-symbolic", "bell-slash-symbolic", "notifications-symbolic"]));
+        dnd_ico.set_pixel_size(14);
+        dnd_ico.set_halign(Align::Center);
+        dnd_ico.set_valign(Align::Center);
+        dnd_ico.set_hexpand(true);
+        dnd_ico.set_vexpand(true);
+        dnd_pill.append(&dnd_ico);
+        {
+            let p_c = dnd_pill.clone();
+            let i_c = dnd_ico.clone();
+            let gc = GestureClick::new();
+            gc.connect_pressed(move |_, _, _, _| {
+                let f = format!("{}/.cache/niri-dnd", std::env::var("HOME").unwrap_or_default());
+                let now_on = if Path::new(&f).exists() { let _ = fs::remove_file(&f); false } else { let _ = fs::write(&f, "1"); true };
+                if now_on { p_c.add_css_class("nb-clock-pill"); i_c.set_opacity(1.0); }
+                else { p_c.remove_css_class("nb-clock-pill"); i_c.set_opacity(0.55); }
+            });
+            dnd_pill.add_controller(gc);
+        }
+
         let center_box = GtkBox::new(Orientation::Horizontal, 4);
         center_box.set_valign(Align::Center);
         center_box.set_halign(Align::Center);
@@ -1320,7 +1539,8 @@ fn main() {
         right_box.remove(&clock_pill);
         right_box.remove(&cc_pill);
 
-        let all_mod_meta: [(&str, &str); 13] = [
+        let all_mod_meta: [(&str, &str); 20] = [
+            ("mic", "Microphone"), ("bt", "Bluetooth"), ("loc", "Location"), ("bat", "Battery / Power"), ("night", "Night Light"), ("dnd", "Do Not Disturb"),
             ("menu", "App Menu Button"),
             ("ws", "Workspaces"),
             ("task", "Open Apps Taskbar"),
@@ -1333,6 +1553,7 @@ fn main() {
             ("dev", "Devices / USB"),
             ("tray", "System Tray"),
             ("clock", "Date & Time"),
+            ("ime", "Input Method Switcher (IME)"),
             ("cc", "Control Center"),
         ];
 
@@ -1348,7 +1569,8 @@ fn main() {
             ("music".to_string(), music_pill.clone().upcast::<gtk4::Widget>()),
             ("dev".to_string(), dev_pill.clone().upcast::<gtk4::Widget>()),
             ("tray".to_string(), tray_pill.clone().upcast::<gtk4::Widget>()),
-            ("clock".to_string(), clock_pill.clone().upcast::<gtk4::Widget>()),
+            ("mic".to_string(), mic_pill.clone().upcast::<gtk4::Widget>()), ("bt".to_string(), bt_pill.clone().upcast::<gtk4::Widget>()), ("loc".to_string(), loc_pill.clone().upcast::<gtk4::Widget>()), ("bat".to_string(), bat_pill.clone().upcast::<gtk4::Widget>()), ("night".to_string(), night_pill.clone().upcast::<gtk4::Widget>()), ("dnd".to_string(), dnd_pill.clone().upcast::<gtk4::Widget>()), ("clock".to_string(), clock_pill.clone().upcast::<gtk4::Widget>()),
+            ("ime".to_string(), ime_pill.clone().upcast::<gtk4::Widget>()),
             ("cc".to_string(), cc_pill.clone().upcast::<gtk4::Widget>()),
         ].into_iter().collect();
 
@@ -1359,7 +1581,7 @@ fn main() {
                 vec!["app".into()],
                 vec!["net".into(), "vol".into(), "cpu".into(), "mem".into(), "music".into(), "dev".into(), "tray".into(), "clock".into(), "cc".into()],
             ];
-            let mut hidden = std::collections::HashSet::new();
+            let mut hidden: std::collections::HashSet<String> = ["bt", "mic", "loc", "bat", "night", "dnd"].iter().map(|s| s.to_string()).collect();
             if let Ok(raw) = std::fs::read_to_string(p) {
                 let mut seen = std::collections::HashSet::new();
                 let mut parsed = [Vec::new(), Vec::new(), Vec::new()];
@@ -1373,6 +1595,7 @@ fn main() {
                                 for item in v.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()) {
                                     if seen.insert(item.to_string()) {
                                         parsed[zi].push(item.to_string());
+                                        hidden.remove(item);
                                     }
                                 }
                             }
@@ -1392,6 +1615,7 @@ fn main() {
                             parsed[2].push(def_item.to_string());
                         }
                     }
+                    for opt in ["bt", "mic", "loc", "bat", "night", "dnd"] { if !seen.contains(opt) { hidden.insert(opt.to_string()); } }
                     zones = parsed;
                 }
             }
@@ -1591,21 +1815,28 @@ hidden={}
                     "app" => "Active Window",
                     "net" => "Network Speed",
                     "vol" => "Volume & Audio",
+                    "mic" => "Microphone",
+                    "bt" => "Bluetooth",
+                    "loc" => "Location Services",
+                    "bat" => "Battery & Power",
+                    "night" => "Night Light",
+                    "dnd" => "Do Not Disturb",
                     "cpu" => "CPU Monitor",
                     "mem" => "Memory Monitor",
                     "music" => "Media & Visualizer",
                     "dev" => "Connected Devices",
                     "tray" => "System Tray",
                     "clock" => "Date & Time",
+                    "ime" => "Input Method (m17n)",
                     "cc" => "Control Center",
                     _ => "Bar Module",
                 };
                 let hdr = Label::new(Some(title_txt));
                 hdr.add_css_class("tray-menu-hdr");
-                hdr.set_xalign(0.5);
+                hdr.set_xalign(0.0);
                 root_box.append(&hdr);
 
-                let act_card = GtkBox::new(Orientation::Vertical, 1);
+                let act_card = GtkBox::new(Orientation::Vertical, 2);
                 act_card.add_css_class("tray-group-card");
 
                 let add_action = |card: &GtkBox, label: &str, danger: bool, f: Box<dyn Fn()>| {
@@ -1614,8 +1845,8 @@ hidden={}
                     if danger { btn.add_css_class("tray-danger"); }
                     btn.set_can_focus(false);
                     let lbl = Label::new(Some(label));
-                    lbl.set_xalign(0.5);
-                    lbl.set_halign(Align::Center);
+                    lbl.set_xalign(0.0);
+                    lbl.set_halign(Align::Start);
                     btn.set_child(Some(&lbl));
                     let p_c = pop.clone();
                     btn.connect_clicked(move |_| {
@@ -1650,6 +1881,32 @@ hidden={}
                     "net" => {
                         add_action(&act_card, "Wi-Fi & Network Settings", false, Box::new(|| spawn_bg("control-center", &[])));
                         add_action(&act_card, "Open Network Monitor", false, Box::new(|| spawn_bg("foot", &["-e", "btop"])));
+                    }
+                    "ime" => {
+                        add_action(&act_card, "English (EN)", false, Box::new(|| spawn_bg("niri-ime", &["off"])));
+                        let mut layouts = vec![
+                            "si-helakuru-phonetic".to_string(),
+                        ];
+                        let home = std::env::var("HOME").unwrap_or_default();
+                        if let Ok(raw) = std::fs::read_to_string(format!("{}/.cache/niri-ime-list.conf", home)) {
+                            for l in raw.lines().map(|s| s.trim()).filter(|s| !s.is_empty()) {
+                                if !layouts.iter().any(|x| x == l) { layouts.push(l.to_string()); }
+                            }
+                        }
+                        if let Ok(rd) = std::fs::read_dir(format!("{}/.m17n.d", home)) {
+                            for e in rd.flatten() {
+                                if e.path().extension().and_then(|s| s.to_str()) == Some("mim") {
+                                    if let Some(st) = e.path().file_stem().and_then(|s| s.to_str()) {
+                                        if !layouts.iter().any(|x| x == st) { layouts.push(st.to_string()); }
+                                    }
+                                }
+                            }
+                        }
+                        for lay in layouts {
+                            let lay_c = lay.clone();
+                            add_action(&act_card, &lay, false, Box::new(move || spawn_bg("niri-ime", &["set", &lay_c])));
+                        }
+                        add_action(&act_card, "Add / Manage .mim Layouts...", false, Box::new(|| spawn_bg("sh", &["-c", "echo ime > \"$HOME/.cache/mocha-settings-tab\"; pkill -x mocha-settings || true; MOCHA_TAB=ime nohup mocha-settings >/dev/null 2>&1 &"])));
                     }
                     "vol" => {
                         add_action(&act_card, "Mute / Unmute", false, Box::new(|| spawn_bg("wpctl", &["set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])));
@@ -2034,6 +2291,7 @@ win.set_margin(Edge::Top, if is_top { c.margin_v } else { 0 });
 win.set_margin(Edge::Bottom, if is_top { 0 } else { c.margin_v });
 win.set_margin(Edge::Left, c.margin_h);
 win.set_margin(Edge::Right, c.margin_h);
+win.queue_resize();
 if c.bar_r_tl == 0 && c.bar_r_tr == 0 && c.bar_r_br == 0 && c.bar_r_bl == 0 && c.margin_v == 0 && c.margin_h == 0 && c.bar_bw_t > 0 {
     win.set_exclusive_zone((c.bar_h - c.bar_bw_t).max(1));
 } else {
@@ -2263,6 +2521,42 @@ if *prev_ws.borrow() != ws_list {
 *prev_ws.borrow_mut() = ws_list.clone();
 for container in [&ws_bar_c, &ws_dock_c] {
 while let Some(c) = container.first_child() { container.remove(&c); }
+if ws_list.len() > 5 {
+let active_idx = ws_list.iter().find(|w| w.active).map(|w| w.idx).unwrap_or(1);
+let any_urgent = ws_list.iter().any(|w| w.urgent);
+let badge = Button::with_label(&format!("{} / {}", active_idx, ws_list.len()));
+badge.add_css_class("nb-icon-btn");
+badge.add_css_class("nb-stat");
+if any_urgent { badge.add_css_class("urgent"); }
+badge.set_can_focus(false);
+badge.set_valign(Align::Center);
+badge.set_tooltip_text(Some("Click to switch workspace or scroll"));
+let ws_snapshot = ws_list.clone();
+badge.connect_clicked(move |btn| {
+let pop = Popover::new();
+pop.add_css_class("tray-pop");
+pop.set_parent(btn);
+pop.set_has_arrow(false);
+pop.set_offset(0, -10);
+let grid = GtkBox::new(Orientation::Horizontal, 4);
+grid.add_css_class("tray-menu-box");
+for w in &ws_snapshot {
+let wb = Button::with_label(&w.idx.to_string());
+wb.add_css_class("tray-menu-btn");
+if w.active { wb.add_css_class("tray-checked"); }
+let idx_s = w.idx.to_string();
+let p_c = pop.clone();
+wb.connect_clicked(move |_| {
+niri_action(&["focus-workspace", &idx_s]);
+p_c.popdown();
+});
+grid.append(&wb);
+}
+pop.set_child(Some(&grid));
+pop.popup();
+});
+container.append(&badge);
+} else {
 for ws in &ws_list {
 let b = Button::new();
 b.add_css_class("nb-ws-dot");
@@ -2272,6 +2566,7 @@ if ws.urgent { b.add_css_class("urgent"); }
 let idx_str = ws.idx.to_string();
 b.connect_clicked(move |_btn| niri_action(&["focus-workspace", &idx_str]));
 container.append(&b);
+}
 }
 }
 }
@@ -2475,9 +2770,17 @@ apply_theme_css(&dyn_prov, &cfg);
                 if let Some(p) = make_svg_icon(ONEUI_APPS_SVG, &cfg.blue, cfg.task_icon_sz).paintable() { launcher_ico.set_paintable(Some(&p)); }
                 if let Some(p) = make_svg_icon(CPU_SVG, &cfg.text, cfg.sys_icon_sz).paintable() { cpu_ico.set_paintable(Some(&p)); }
                 if let Some(p) = make_svg_icon(RAM_SVG, &cfg.text, cfg.sys_icon_sz).paintable() { mem_ico.set_paintable(Some(&p)); }
-                net_ico.set_pixel_size(cfg.sys_icon_sz);
-                vol_ico.set_pixel_size(cfg.sys_icon_sz);
-                dev_ico.set_pixel_size(cfg.sys_icon_sz);
+                let h_scale = (cfg.bar_h as f32 / 41.0).clamp(0.80, 1.35);
+                let eff_sys_ico = ((cfg.sys_icon_sz as f32 * h_scale).round() as i32).clamp(11, 22);
+                net_ico.set_pixel_size(eff_sys_ico);
+                vol_ico.set_pixel_size(eff_sys_ico);
+                dev_ico.set_pixel_size(eff_sys_ico);
+                bt_ico.set_pixel_size(eff_sys_ico);
+                mic_ico.set_pixel_size(eff_sys_ico);
+                loc_ico.set_pixel_size(eff_sys_ico);
+                bat_ico.set_pixel_size(eff_sys_ico);
+                night_ico.set_pixel_size(eff_sys_ico);
+                dnd_ico.set_pixel_size(eff_sys_ico);
                 viz_area.set_content_width(cfg.viz_w);
                 if let Some(img) = btn_cc.child().and_downcast::<GtkImage>() { img.set_pixel_size(cfg.sys_icon_sz); }
 if mode_changed {
@@ -2539,7 +2842,56 @@ vol_lbl.set_text(&format!("{}%", vol));
                 } else {
                     dev_pill.set_visible(false);
                 }
-                clock_lbl.set_text(&format_clock());
+                let mprops = read_mod_props();
+                center_title.set_max_width_chars(mprops.app_max_chars);
+                clock_lbl.set_text(&format_clock_custom(&mprops));
+                vol_lbl.set_visible(mprops.vol_pct || muted);
+                if bt_pill.parent().is_some() {
+                    let (on, txt) = read_bt_status();
+                    bt_ico.set_icon_name(Some(if on { "bluetooth-active-symbolic" } else { "bluetooth-disabled-symbolic" }));
+                    bt_lbl.set_text(&txt); bt_lbl.set_visible(mprops.bt_label);
+                }
+                if mic_pill.parent().is_some() {
+                    let (mp, mm) = read_mic_status();
+                    mic_ico.set_icon_name(Some(if mm { "microphone-sensitivity-muted-symbolic" } else { "audio-input-microphone-symbolic" }));
+                    mic_lbl.set_text(&if mm { "Mute".into() } else { format!("{}%", mp) }); mic_lbl.set_visible(mprops.mic_label);
+                }
+                if loc_pill.parent().is_some() {
+                    let on = is_proc_running("geoclue");
+                    loc_ico.set_icon_name(Some(if on { "find-location-symbolic" } else { "location-services-disabled-symbolic" }));
+                    loc_lbl.set_text(if on { "Active" } else { "Off" }); loc_lbl.set_visible(mprops.loc_label);
+                }
+                if bat_pill.parent().is_some() {
+                    let (bp, bc, hb) = read_bat_status();
+                    bat_ico.set_icon_name(Some(if !hb { "ac-adapter-symbolic" } else if bc { "battery-good-charging-symbolic" } else { "battery-good-symbolic" }));
+                    bat_lbl.set_text(&if !hb { "AC".into() } else { format!("{}%", bp) });
+                }
+                if night_pill.parent().is_some() {
+                    let on = is_proc_running("wlsunset") || is_proc_running("gammastep");
+                    night_ico.set_icon_name(Some(if on { "night-light-symbolic" } else { "weather-clear-night-symbolic" }));
+                    night_lbl.set_text(if on { "On" } else { "Off" }); night_lbl.set_visible(mprops.night_label);
+                }
+                if ime_pill.parent().is_some() {
+                    let running = is_proc_running("niri-ime");
+                    ime_pill.set_visible(running);
+                    let raw = fs::read_to_string(format!("{}/.cache/niri-ime.conf", std::env::var("HOME").unwrap_or_default())).unwrap_or_default();
+                    let mut act = false;
+                    let mut lay = String::from("IM");
+                    for l in raw.lines() {
+                        if let Some((k, v)) = l.split_once('=') {
+                            if k.trim() == "active" { act = v.trim() == "true"; }
+                            else if k.trim() == "layout" && !v.trim().is_empty() { lay = v.trim().to_string(); }
+                        }
+                    }
+                    let code = lay.split('-').next().unwrap_or("IM").to_uppercase();
+                    if act { ime_pill.add_css_class("nb-clock-pill"); ime_lbl.set_text(&code); }
+                    else { ime_pill.remove_css_class("nb-clock-pill"); ime_lbl.set_text("EN"); }
+                }
+                if dnd_pill.parent().is_some() {
+                    let on = Path::new(&format!("{}/.cache/niri-dnd", std::env::var("HOME").unwrap_or_default())).exists();
+                    if on { dnd_pill.add_css_class("nb-clock-pill"); dnd_ico.set_opacity(1.0); }
+                    else { dnd_pill.remove_css_class("nb-clock-pill"); dnd_ico.set_opacity(0.55); }
+                }
 }
 glib::ControlFlow::Continue
 });
