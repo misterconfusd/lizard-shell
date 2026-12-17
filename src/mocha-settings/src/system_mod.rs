@@ -871,3 +871,88 @@ pub fn build_ime_section() -> GtkBox {
     root.append(&status_card);
     root
 }
+
+pub fn build_widgets_section() -> GtkBox {
+    let root = GtkBox::new(Orientation::Vertical, 10);
+    root.set_margin_top(10);
+
+    let hdr = Label::new(Some("Desktop Widgets (niri-widgets)"));
+    hdr.add_css_class("ms-sec"); hdr.set_xalign(0.0); root.append(&hdr);
+
+    let sub = Label::new(Some("Drag any widget to reposition (20px grid snap) or right-click a widget on your desktop for quick toggles."));
+    sub.add_css_class("ms-sub"); sub.set_xalign(0.0); sub.set_wrap(true); root.append(&sub);
+
+    let home = std::env::var("HOME").unwrap_or_default();
+    let cfg_path = format!("{}/.config/niri/widgets.conf", home);
+
+    let get_kv = |key: &str, def: &str| -> String {
+        if let Ok(raw) = fs::read_to_string(&cfg_path) {
+            for l in raw.lines() {
+                if let Some((k, v)) = l.split_once('=') {
+                    if k.trim() == key { return v.trim().to_string(); }
+                }
+            }
+        }
+        def.to_string()
+    };
+
+    let set_kv = |p: &str, key: &str, val: &str| {
+        if let Some(parent) = std::path::Path::new(p).parent() { let _ = fs::create_dir_all(parent); }
+        let mut lines: Vec<String> = fs::read_to_string(p).unwrap_or_default().lines()
+            .filter(|l| !l.trim_start().starts_with(&format!("{}=", key)))
+            .map(|s| s.to_string()).collect();
+        lines.push(format!("{}={}", key, val));
+        let _ = fs::write(p, lines.join("\n") + "\n");
+    };
+
+    let card = GtkBox::new(Orientation::Vertical, 8);
+    card.add_css_class("ms-card");
+
+    let running = Command::new("pgrep").args(["-x", "niri-widgets"]).output().map(|o| o.status.success()).unwrap_or(false);
+    let sw_srv = Switch::new();
+    sw_srv.set_active(running); sw_srv.set_valign(Align::Center); sw_srv.set_can_focus(false);
+    sw_srv.connect_state_set(move |_, on| {
+        if on {
+            spawn_sh(r#"pgrep -x niri-widgets >/dev/null || nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
+            spawn_sh(r#"grep -q 'spawn-at-startup "niri-widgets"' "$HOME/.config/niri/config.kdl" || sed -i '/spawn-at-startup "niri-bar"/a spawn-at-startup "niri-widgets"' "$HOME/.config/niri/config.kdl""#);
+        } else {
+            spawn_sh(r#"pkill -x niri-widgets || true; sed -i '/spawn-at-startup "niri-widgets"/d' "$HOME/.config/niri/config.kdl""#);
+        }
+        glib::Propagation::Proceed
+    });
+    card.append(&make_action_row("preferences-desktop-display-symbolic", "Enable Desktop Widgets Service", "Run niri-widgets layer-shell suite at login", &sw_srv));
+
+    for (key, title, desc) in [
+        ("mond", "Mond Clock & Weather", "Anurati/geometric weekday header, date, time & Colombo weather"),
+        ("media", "Music & 24-Band Visualizer", "Live PipeWire spectrum analyzer + MPRIS playback controls"),
+        ("sys", "System Telemetry Rings", "Circular CPU, RAM, Disk & Battery gauges"),
+        ("note", "Quick Scratchpad", "Auto-saving desktop sticky note (~/.cache/niri-note.txt)"),
+        ("net", "Network & Uptime", "Live download/upload speeds & session uptime"),
+        ("cal", "Mini Calendar", "Current month grid with today highlighted"),
+        ("snap", "Snap to Grid (20px)", "Magnetic alignment to 20px grid and screen edges while dragging"),
+    ] {
+        let sw = Switch::new();
+        sw.set_active(get_kv(key, "1") != "0"); sw.set_valign(Align::Center); sw.set_can_focus(false);
+        let cp = cfg_path.clone(); let ks = key.to_string();
+        sw.connect_state_set(move |_, on| {
+            set_kv(&cp, &ks, if on { "1" } else { "0" });
+            spawn_sh(r#"pkill -x niri-widgets || true; nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
+            glib::Propagation::Proceed
+        });
+        card.append(&make_action_row("view-grid-symbolic", title, desc, &sw));
+    }
+
+    let btn_reset = Button::with_label("Reset All Widget Positions & Reload");
+    btn_reset.add_css_class("ms-btn");
+    let cp_rst = cfg_path.clone();
+    btn_reset.connect_clicked(move |_| {
+        let kept: Vec<String> = fs::read_to_string(&cp_rst).unwrap_or_default().lines()
+            .filter(|l| !l.contains("_pos=")).map(|s| s.to_string()).collect();
+        let _ = fs::write(&cp_rst, kept.join("\n") + "\n");
+        spawn_sh(r#"pkill -x niri-widgets || true; nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
+    });
+    card.append(&btn_reset);
+
+    root.append(&card);
+    root
+}

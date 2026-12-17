@@ -1440,6 +1440,10 @@ fi"#,
         let pg_ime = system_mod::build_ime_section();
         sc_ime.set_child(Some(&pg_ime));
         stack.add_titled(&sc_ime, Some("ime"), "Input & IME");
+        let sc_wdg = ScrolledWindow::builder().vexpand(true).hexpand(false).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic).build();
+        let pg_wdg = system_mod::build_widgets_section();
+        sc_wdg.set_child(Some(&pg_wdg));
+        stack.add_titled(&sc_wdg, Some("widgets"), "Desktop Widgets");
         let pg_abt = system_mod::build_about_page();
         stack.add_titled(&pg_abt, Some("about"), "About");
 
@@ -1453,8 +1457,9 @@ fi"#,
             .build();
         nav_sc.set_child(Some(&nav_list));
 
-        let nav_items: [(&str, &str, &str); 12] = [
+        let nav_items: [(&str, &str, &str); 13] = [
             ("ime", "Input & IME", "preferences-desktop-locale-symbolic"),
+            ("widgets", "Desktop Widgets", "view-grid-symbolic"),
             ("bar", "Bar & Modules", "view-continuous-symbolic"),
             ("appearance", "Personalization", "preferences-desktop-theme-symbolic"),
             ("win", "Windows & Niri", "preferences-system-windows-symbolic"),
@@ -1502,15 +1507,21 @@ fi"#,
 
         let open_appearance = std::env::args().any(|a| a == "--appearance" || a.ends_with("theme-studio"));
         let tab_file = format!("{}/.cache/mocha-settings-tab", std::env::var("HOME").unwrap_or_default());
-        let open_ime = std::env::args().any(|a| a == "--ime")
-            || std::env::var("MOCHA_TAB").map(|v| v == "ime").unwrap_or(false)
-            || std::fs::read_to_string(&tab_file).map(|v| v.trim() == "ime").unwrap_or(false);
+        let saved_tab = std::fs::read_to_string(&tab_file).map(|v| v.trim().to_string()).unwrap_or_default();
+        let env_tab = std::env::var("MOCHA_TAB").unwrap_or_default();
+        let open_ime = std::env::args().any(|a| a == "--ime") || env_tab == "ime" || saved_tab == "ime";
+        let open_wdg = std::env::args().any(|a| a == "--widgets") || env_tab == "widgets" || saved_tab == "widgets";
         let _ = std::fs::remove_file(&tab_file);
         if open_ime {
             if let Some(ime_row) = nav_list.row_at_index(0) {
                 nav_list.select_row(Some(&ime_row));
             }
             stack.set_visible_child_name("ime");
+        } else if open_wdg {
+            if let Some(wdg_row) = nav_list.row_at_index(1) {
+                nav_list.select_row(Some(&wdg_row));
+            }
+            stack.set_visible_child_name("widgets");
         } else if let Some(first_row) = nav_list.row_at_index(0) {
             nav_list.select_row(Some(&first_row));
         }
