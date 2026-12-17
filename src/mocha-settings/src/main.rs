@@ -250,11 +250,11 @@ impl Default for LayoutCfg {
             always_center: false,
             bar_pos: 0,
             bar_h: 41,
-            bar_r: 20,
-            bar_r_tl: 20,
-            bar_r_tr: 20,
-            bar_r_br: 20,
-            bar_r_bl: 20,
+            bar_r: 24,
+            bar_r_tl: 24,
+            bar_r_tr: 24,
+            bar_r_br: 24,
+            bar_r_bl: 24,
             bar_pill_r: 16,
             bar_bw: 2,
             bar_bw_t: 2,
@@ -263,7 +263,7 @@ impl Default for LayoutCfg {
             bar_bw_l: 2,
             bar_pad: 6,
             bar_margin_v: 5,
-            bar_margin_h: 24,
+            bar_margin_h: 30,
             show_center_app: true,
             show_visualizer: true,
             show_net: true,
@@ -704,7 +704,7 @@ let pad_v = (c.app_pad / 2).max(2);
 let font_name_tmp = scan_system_fonts().get(c.font_idx as usize).cloned().unwrap_or_else(|| "JetBrains Mono".into());
 let gtk_geo = format!(
 "/* LAYOUT_TUNER_OVERRIDE */
-decoration, window.csd, window.background, headerbar, popover > contents, .sm-card, .ts-win, .lt-win {{ border-radius: {}px; border-width: {}px; }}
+decoration, window.csd, window.background:not(.nb-win), headerbar, popover > contents, .sm-card, .ts-win, .lt-win {{ border-radius: {}px; border-width: {}px; }}
 window.popup decoration, popover.background > contents, menu, .menu, .context-menu {{ border-radius: {}px; border-width: {}px; margin: 2px; }}
 frame > border, .card, .ts-card, .lt-card {{ border-radius: {}px; padding: {}px; border-width: {}px; }}
 button, entry, combobox, spinbutton, row, .ts-btn, .lt-btn {{ border-radius: {}px; padding: {}px {}px; }}
@@ -990,54 +990,166 @@ b_pos_row.append(&b_pos_lbl);
 b_pos_row.append(&dd_bpos);
 t_bar.append(&b_pos_row);
 let (r_bh, s_bh, v_bh) = make_row("Bar Height", 32.0, 56.0, 1.0, "px", init.bar_h);
+let (r_br_link, c_br_link) = make_chip("Link All Bar Corners");
+c_br_link.set_active(init.bar_r_tl == init.bar_r_tr && init.bar_r_tl == init.bar_r_bl && init.bar_r_tl == init.bar_r_br);
 let (r_br_tl, s_br_tl, v_br_tl) = make_row("Radius: Top-Left", 0.0, 24.0, 1.0, "px", init.bar_r_tl);
 let (r_br_tr, s_br_tr, v_br_tr) = make_row("Radius: Top-Right", 0.0, 24.0, 1.0, "px", init.bar_r_tr);
 let (r_br_br, s_br_br, v_br_br) = make_row("Radius: Bottom-Right", 0.0, 24.0, 1.0, "px", init.bar_r_br);
 let (r_br_bl, s_br_bl, v_br_bl) = make_row("Radius: Bottom-Left", 0.0, 24.0, 1.0, "px", init.bar_r_bl);
 let (r_bpr, s_bpr, v_bpr) = make_row("Inner Pill Radius", 0.0, 24.0, 1.0, "px", init.bar_pill_r);
+let (r_bb_link, c_bb_link) = make_chip("Link All Bar Borders");
+c_bb_link.set_active(init.bar_bw_t == init.bar_bw_r && init.bar_bw_t == init.bar_bw_b && init.bar_bw_t == init.bar_bw_l);
 let (r_bb_t, s_bb_t, v_bb_t) = make_row("Border: Top", 0.0, 6.0, 1.0, "px", init.bar_bw_t);
 let (r_bb_r, s_bb_r, v_bb_r) = make_row("Border: Right", 0.0, 6.0, 1.0, "px", init.bar_bw_r);
 let (r_bb_b, s_bb_b, v_bb_b) = make_row("Border: Bottom", 0.0, 6.0, 1.0, "px", init.bar_bw_b);
 let (r_bb_l, s_bb_l, v_bb_l) = make_row("Border: Left", 0.0, 6.0, 1.0, "px", init.bar_bw_l);
 let (r_bp, s_bp, v_bp) = make_row("Bar Inner Padding", 2.0, 20.0, 1.0, "px", init.bar_pad);
-let (r_bmv, s_bmv, v_bmv) = make_row("Vertical Edge Gap", 0.0, 20.0, 1.0, "px", init.bar_margin_v);
-let (r_bmh, s_bmh, v_bmh) = make_row("Horizontal Edge Gap", 0.0, 24.0, 1.0, "px", init.bar_margin_h);
-for r in [&r_bh, &r_br_tl, &r_br_tr, &r_br_br, &r_br_bl, &r_bpr, &r_bb_t, &r_bb_r, &r_bb_b, &r_bb_l, &r_bp, &r_bmv, &r_bmh] {
+let (r_bm_link, c_bm_link) = make_chip("Link Bar Edge Gaps");
+c_bm_link.set_active(init.bar_margin_v == init.bar_margin_h);
+let (r_bmv, s_bmv, v_bmv) = make_row("Vertical Edge Gap", 0.0, 24.0, 1.0, "px", init.bar_margin_v);
+let (r_bmh, s_bmh, v_bmh) = make_row("Horizontal Edge Gap (Width)", 0.0, 160.0, 2.0, "px", init.bar_margin_h);
+for r in [&r_bh, &r_br_link, &r_br_tl, &r_br_tr, &r_br_br, &r_br_bl, &r_bpr, &r_bb_link, &r_bb_t, &r_bb_r, &r_bb_b, &r_bb_l, &r_bp, &r_bm_link, &r_bmv, &r_bmh] {
 t_bar.append(r);
 }
-let mod_lbl = Label::new(Some("Visible Bar Modules"));
-mod_lbl.add_css_class("lt-sec");
-mod_lbl.set_xalign(0.0);
-t_bar.append(&mod_lbl);
-let (r_m_app, c_m_app) = make_chip("Active App Pill"); c_m_app.set_active(init.show_center_app);
-let (r_m_viz, c_m_viz) = make_chip("Audio Beat Visualizer"); c_m_viz.set_active(init.show_visualizer);
-let (r_m_net, c_m_net) = make_chip("Network Speed"); c_m_net.set_active(init.show_net);
-let (r_m_vol, c_m_vol) = make_chip("Volume Pill"); c_m_vol.set_active(init.show_vol);
-let (r_m_sys, c_m_sys) = make_chip("CPU & RAM Pills"); c_m_sys.set_active(init.show_sys);
-let (r_m_tray, c_m_tray) = make_chip("System Tray"); c_m_tray.set_active(init.show_tray);
-let m_toggles = GtkBox::new(Orientation::Vertical, 4);
-for r in [&r_m_app, &r_m_viz, &r_m_net, &r_m_vol, &r_m_sys, &r_m_tray] { m_toggles.append(r); }
-t_bar.append(&m_toggles);
+let mods_sec = system_mod::build_modules_section();
+t_bar.append(&mods_sec);
 bind_dd!(dd_bpos, bar_pos);
 bind_slider!(s_bh, v_bh, "px", bar_h);
-bind_slider!(s_br_tl, v_br_tl, "px", bar_r_tl);
-bind_slider!(s_br_tr, v_br_tr, "px", bar_r_tr);
-bind_slider!(s_br_br, v_br_br, "px", bar_r_br);
-bind_slider!(s_br_bl, v_br_bl, "px", bar_r_bl);
+{
+    let syncing = std::rc::Rc::new(std::cell::Cell::new(false));
+    let all_s = [s_br_tl.clone(), s_br_tr.clone(), s_br_br.clone(), s_br_bl.clone()];
+    let all_v = [v_br_tl.clone(), v_br_tr.clone(), v_br_br.clone(), v_br_bl.clone()];
+    {
+        let st = state.clone(); let dr = dirty.clone(); let sp = suppress.clone(); let syncing = syncing.clone();
+        let peers_s = all_s.clone(); let peers_v = all_v.clone();
+        c_br_link.connect_state_set(move |_, active| {
+            if active && !sp.get() {
+                let v = peers_s[0].value().round() as i32;
+                {
+                    let mut c = st.borrow_mut();
+                    c.bar_r_tl = v; c.bar_r_tr = v; c.bar_r_br = v; c.bar_r_bl = v;
+                }
+                syncing.set(true);
+                for pi in 1..4 {
+                    peers_s[pi].set_value(v as f64);
+                    peers_v[pi].set_text(&format!("{}px", v));
+                }
+                syncing.set(false);
+                dr.set(true);
+            }
+            glib::Propagation::Proceed
+        });
+    }
+    for idx in 0..4 {
+        let st = state.clone(); let dr = dirty.clone(); let sp = suppress.clone(); let chk = c_br_link.clone();
+        let syncing = syncing.clone(); let peers_s = all_s.clone(); let peers_v = all_v.clone();
+        all_s[idx].connect_value_changed(move |s| {
+            let v = s.value().round() as i32;
+            peers_v[idx].set_text(&format!("{}px", v));
+            if sp.get() { return; }
+            {
+                let mut c = st.borrow_mut();
+                match idx { 0 => c.bar_r_tl = v, 1 => c.bar_r_tr = v, 2 => c.bar_r_br = v, _ => c.bar_r_bl = v };
+                if chk.is_active() {
+                    c.bar_r_tl = v; c.bar_r_tr = v; c.bar_r_br = v; c.bar_r_bl = v;
+                }
+            }
+            if chk.is_active() && !syncing.get() {
+                syncing.set(true);
+                for pi in 0..4 {
+                    if pi != idx {
+                        peers_s[pi].set_value(v as f64);
+                        peers_v[pi].set_text(&format!("{}px", v));
+                    }
+                }
+                syncing.set(false);
+            }
+            dr.set(true);
+        });
+    }
+}
 bind_slider!(s_bpr, v_bpr, "px", bar_pill_r);
-bind_slider!(s_bb_t, v_bb_t, "px", bar_bw_t);
-bind_slider!(s_bb_r, v_bb_r, "px", bar_bw_r);
-bind_slider!(s_bb_b, v_bb_b, "px", bar_bw_b);
-bind_slider!(s_bb_l, v_bb_l, "px", bar_bw_l);
+{
+    let syncing = std::rc::Rc::new(std::cell::Cell::new(false));
+    let all_s = [s_bb_t.clone(), s_bb_r.clone(), s_bb_b.clone(), s_bb_l.clone()];
+    let all_v = [v_bb_t.clone(), v_bb_r.clone(), v_bb_b.clone(), v_bb_l.clone()];
+    {
+        let st = state.clone(); let dr = dirty.clone(); let sp = suppress.clone(); let syncing = syncing.clone();
+        let ps = all_s.clone(); let pv = all_v.clone();
+        c_bb_link.connect_state_set(move |_, active| {
+            if active && !sp.get() {
+                let v = ps[0].value().round() as i32;
+                { let mut c = st.borrow_mut(); c.bar_bw_t = v; c.bar_bw_r = v; c.bar_bw_b = v; c.bar_bw_l = v; }
+                syncing.set(true);
+                for pi in 1..4 { ps[pi].set_value(v as f64); pv[pi].set_text(&format!("{}px", v)); }
+                syncing.set(false); dr.set(true);
+            }
+            glib::Propagation::Proceed
+        });
+    }
+    for idx in 0..4 {
+        let st = state.clone(); let dr = dirty.clone(); let sp = suppress.clone(); let chk = c_bb_link.clone();
+        let syncing = syncing.clone(); let ps = all_s.clone(); let pv = all_v.clone();
+        all_s[idx].connect_value_changed(move |s| {
+            let v = s.value().round() as i32;
+            pv[idx].set_text(&format!("{}px", v));
+            if sp.get() { return; }
+            {
+                let mut c = st.borrow_mut();
+                match idx { 0 => c.bar_bw_t = v, 1 => c.bar_bw_r = v, 2 => c.bar_bw_b = v, _ => c.bar_bw_l = v };
+                if chk.is_active() { c.bar_bw_t = v; c.bar_bw_r = v; c.bar_bw_b = v; c.bar_bw_l = v; }
+            }
+            if chk.is_active() && !syncing.get() {
+                syncing.set(true);
+                for pi in 0..4 { if pi != idx { ps[pi].set_value(v as f64); pv[pi].set_text(&format!("{}px", v)); } }
+                syncing.set(false);
+            }
+            dr.set(true);
+        });
+    }
+}
 bind_slider!(s_bp, v_bp, "px", bar_pad);
-bind_slider!(s_bmv, v_bmv, "px", bar_margin_v);
-bind_slider!(s_bmh, v_bmh, "px", bar_margin_h);
-bind_chk!(c_m_app, show_center_app);
-bind_chk!(c_m_viz, show_visualizer);
-bind_chk!(c_m_net, show_net);
-bind_chk!(c_m_vol, show_vol);
-bind_chk!(c_m_sys, show_sys);
-        bind_chk!(c_m_tray, show_tray);
+{
+    let syncing = std::rc::Rc::new(std::cell::Cell::new(false));
+    let all_s = [s_bmv.clone(), s_bmh.clone()];
+    let all_v = [v_bmv.clone(), v_bmh.clone()];
+    {
+        let st = state.clone(); let dr = dirty.clone(); let sp = suppress.clone(); let syncing = syncing.clone();
+        let ps = all_s.clone(); let pv = all_v.clone();
+        c_bm_link.connect_state_set(move |_, active| {
+            if active && !sp.get() {
+                let v = ps[0].value().round() as i32;
+                { let mut c = st.borrow_mut(); c.bar_margin_v = v; c.bar_margin_h = v; }
+                syncing.set(true);
+                ps[1].set_value(v as f64); pv[1].set_text(&format!("{}px", v));
+                syncing.set(false); dr.set(true);
+            }
+            glib::Propagation::Proceed
+        });
+    }
+    for idx in 0..2 {
+        let st = state.clone(); let dr = dirty.clone(); let sp = suppress.clone(); let chk = c_bm_link.clone();
+        let syncing = syncing.clone(); let ps = all_s.clone(); let pv = all_v.clone();
+        all_s[idx].connect_value_changed(move |s| {
+            let v = s.value().round() as i32;
+            pv[idx].set_text(&format!("{}px", v));
+            if sp.get() { return; }
+            {
+                let mut c = st.borrow_mut();
+                if idx == 0 { c.bar_margin_v = v; } else { c.bar_margin_h = v; }
+                if chk.is_active() { c.bar_margin_v = v; c.bar_margin_h = v; }
+            }
+            if chk.is_active() && !syncing.get() {
+                syncing.set(true);
+                let pi = 1 - idx;
+                ps[pi].set_value(v as f64); pv[pi].set_text(&format!("{}px", v));
+                syncing.set(false);
+            }
+            dr.set(true);
+        });
+    }
+}
+
 let sc_bar = ScrolledWindow::builder().vexpand(true).hexpand(false).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic).build();
         sc_bar.set_child(Some(&t_bar));
         stack.add_titled(&sc_bar, Some("bar"), "Bar");
@@ -1140,6 +1252,8 @@ stack.add_titled(&sc_pop, Some("pop"), "Popups");
 let t_app = GtkBox::new(Orientation::Vertical, 10);
         t_app.set_margin_top(2); t_app.set_margin_bottom(4); t_app.set_margin_start(2); t_app.set_margin_end(2);
 t_app.add_css_class("lt-card");
+let (r_ar_link, c_ar_link) = make_chip("Link All App Radii");
+c_ar_link.set_active(init.app_win_r == init.app_card_r && init.app_win_r == init.app_btn_r);
 let (r_awr, s_awr, v_awr) = make_row("App Window Radius", 0.0, 20.0, 1.0, "px", init.app_win_r);
 let (r_acr, s_acr, v_acr) = make_row("Card / Frame Radius", 0.0, 20.0, 1.0, "px", init.app_card_r);
 let (r_abr, s_abr, v_abr) = make_row("Button & Entry Radius", 0.0, 20.0, 1.0, "px", init.app_btn_r);
@@ -1147,12 +1261,48 @@ let (r_abw, s_abw, v_abw) = make_row("App Border Width", 0.0, 4.0, 1.0, "px", in
 let (r_apd, s_apd, v_apd) = make_row("Control Inner Padding", 4.0, 16.0, 1.0, "px", init.app_pad);
 let (r_asb, s_asb, v_asb) = make_row("Scrollbar Width", 4.0, 14.0, 1.0, "px", init.app_sb);
 let (r_asbr, s_asbr, v_asbr) = make_row("Scrollbar Radius", 0.0, 14.0, 1.0, "px", init.app_sb_r);
-for r in [&r_awr, &r_acr, &r_abr, &r_abw, &r_apd, &r_asb, &r_asbr] {
+for r in [&r_ar_link, &r_awr, &r_acr, &r_abr, &r_abw, &r_apd, &r_asb, &r_asbr] {
 t_app.append(r);
 }
-bind_slider!(s_awr, v_awr, "px", app_win_r);
-bind_slider!(s_acr, v_acr, "px", app_card_r);
-bind_slider!(s_abr, v_abr, "px", app_btn_r);
+{
+    let syncing = std::rc::Rc::new(std::cell::Cell::new(false));
+    let all_s = [s_awr.clone(), s_acr.clone(), s_abr.clone()];
+    let all_v = [v_awr.clone(), v_acr.clone(), v_abr.clone()];
+    {
+        let st = state.clone(); let dr = dirty.clone(); let sp = suppress.clone(); let syncing = syncing.clone();
+        let ps = all_s.clone(); let pv = all_v.clone();
+        c_ar_link.connect_state_set(move |_, active| {
+            if active && !sp.get() {
+                let v = ps[0].value().round() as i32;
+                { let mut c = st.borrow_mut(); c.app_win_r = v; c.app_card_r = v; c.app_btn_r = v; }
+                syncing.set(true);
+                for pi in 1..3 { ps[pi].set_value(v as f64); pv[pi].set_text(&format!("{}px", v)); }
+                syncing.set(false); dr.set(true);
+            }
+            glib::Propagation::Proceed
+        });
+    }
+    for idx in 0..3 {
+        let st = state.clone(); let dr = dirty.clone(); let sp = suppress.clone(); let chk = c_ar_link.clone();
+        let syncing = syncing.clone(); let ps = all_s.clone(); let pv = all_v.clone();
+        all_s[idx].connect_value_changed(move |s| {
+            let v = s.value().round() as i32;
+            pv[idx].set_text(&format!("{}px", v));
+            if sp.get() { return; }
+            {
+                let mut c = st.borrow_mut();
+                match idx { 0 => c.app_win_r = v, 1 => c.app_card_r = v, _ => c.app_btn_r = v };
+                if chk.is_active() { c.app_win_r = v; c.app_card_r = v; c.app_btn_r = v; }
+            }
+            if chk.is_active() && !syncing.get() {
+                syncing.set(true);
+                for pi in 0..3 { if pi != idx { ps[pi].set_value(v as f64); pv[pi].set_text(&format!("{}px", v)); } }
+                syncing.set(false);
+            }
+            dr.set(true);
+        });
+    }
+}
 bind_slider!(s_abw, v_abw, "px", app_bw);
 bind_slider!(s_apd, v_apd, "px", app_pad);
 bind_slider!(s_asb, v_asb, "px", app_sb);
@@ -1277,8 +1427,7 @@ fi"#,
         app_host.set_hexpand(true);
         stack.add_titled(&app_host, Some("appearance"), "Personalization");
 
-        let pg_mods = system_mod::build_modules_page();
-        stack.add_titled(&pg_mods, Some("modules"), "Bar Modules");
+
         let pg_disp = system_mod::build_display_power_page();
         stack.add_titled(&pg_disp, Some("display"), "Display & Power");
         let pg_def = system_mod::build_default_apps_page();
@@ -1287,6 +1436,10 @@ fi"#,
         stack.add_titled(&pg_sto, Some("storage"), "Storage");
         let pg_upd = system_mod::build_updates_page();
         stack.add_titled(&pg_upd, Some("updates"), "Updates & Packages");
+        let sc_ime = ScrolledWindow::builder().vexpand(true).hexpand(false).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic).build();
+        let pg_ime = system_mod::build_ime_section();
+        sc_ime.set_child(Some(&pg_ime));
+        stack.add_titled(&sc_ime, Some("ime"), "Input & IME");
         let pg_abt = system_mod::build_about_page();
         stack.add_titled(&pg_abt, Some("about"), "About");
 
@@ -1301,9 +1454,9 @@ fi"#,
         nav_sc.set_child(Some(&nav_list));
 
         let nav_items: [(&str, &str, &str); 12] = [
-            ("modules", "Bar Modules", "view-grid-symbolic"),
+            ("ime", "Input & IME", "preferences-desktop-locale-symbolic"),
+            ("bar", "Bar & Modules", "view-continuous-symbolic"),
             ("appearance", "Personalization", "preferences-desktop-theme-symbolic"),
-            ("bar", "Bar Geometry", "panel-bottom-symbolic"),
             ("win", "Windows & Niri", "preferences-system-windows-symbolic"),
             ("pop", "Popups & Menus", "dialog-information-symbolic"),
             ("app", "App Styling", "applications-other-symbolic"),
@@ -1348,7 +1501,17 @@ fi"#,
         });
 
         let open_appearance = std::env::args().any(|a| a == "--appearance" || a.ends_with("theme-studio"));
-        if let Some(first_row) = nav_list.row_at_index(0) {
+        let tab_file = format!("{}/.cache/mocha-settings-tab", std::env::var("HOME").unwrap_or_default());
+        let open_ime = std::env::args().any(|a| a == "--ime")
+            || std::env::var("MOCHA_TAB").map(|v| v == "ime").unwrap_or(false)
+            || std::fs::read_to_string(&tab_file).map(|v| v.trim() == "ime").unwrap_or(false);
+        let _ = std::fs::remove_file(&tab_file);
+        if open_ime {
+            if let Some(ime_row) = nav_list.row_at_index(0) {
+                nav_list.select_row(Some(&ime_row));
+            }
+            stack.set_visible_child_name("ime");
+        } else if let Some(first_row) = nav_list.row_at_index(0) {
             nav_list.select_row(Some(&first_row));
         }
         if open_appearance {
@@ -1481,8 +1644,7 @@ fi"#,
             let (s_wr, s_wb, s_wg, s_ws, s_as) = (s_wr.clone(), s_wb.clone(), s_wg.clone(), s_ws.clone(), s_as.clone());
             let (c_anim, c_tb, c_hc, c_ffm, c_ac) = (c_anim.clone(), c_tb.clone(), c_hc.clone(), c_ffm.clone(), c_ac.clone());
             let (dd_bpos, s_bh, s_br_tl, s_br_tr, s_br_br, s_br_bl, s_bpr, s_bb_t, s_bb_r, s_bb_b, s_bb_l, s_bp, s_bmv, s_bmh) = (dd_bpos.clone(), s_bh.clone(), s_br_tl.clone(), s_br_tr.clone(), s_br_br.clone(), s_br_bl.clone(), s_bpr.clone(), s_bb_t.clone(), s_bb_r.clone(), s_bb_b.clone(), s_bb_l.clone(), s_bp.clone(), s_bmv.clone(), s_bmh.clone());
-            let (c_m_app, c_m_viz, c_m_net, c_m_vol, c_m_sys, c_m_tray) = (c_m_app.clone(), c_m_viz.clone(), c_m_net.clone(), c_m_vol.clone(), c_m_sys.clone(), c_m_tray.clone());
-            let (dd_mako, dd_cc, dd_dot, dd_menu, s_nt, s_pr, s_pb, s_tp) = (dd_mako.clone(), dd_cc.clone(), dd_dot.clone(), dd_menu.clone(), s_nt.clone(), s_pr.clone(), s_pb.clone(), s_tp.clone());
+                        let (dd_mako, dd_cc, dd_dot, dd_menu, s_nt, s_pr, s_pb, s_tp) = (dd_mako.clone(), dd_cc.clone(), dd_dot.clone(), dd_menu.clone(), s_nt.clone(), s_pr.clone(), s_pb.clone(), s_tp.clone());
             let (s_awr, s_acr, s_abr, s_abw, s_apd, s_asb, s_asbr) = (s_awr.clone(), s_acr.clone(), s_abr.clone(), s_abw.clone(), s_apd.clone(), s_asb.clone(), s_asbr.clone());
             let (dd_font, dd_icon, dd_cur, cur_list, s_bfp, s_clk, s_tis, s_tks, s_sys, s_viz, s_afp, s_fw, s_csz) = (dd_font.clone(), dd_icon.clone(), dd_cur.clone(), cur_list.clone(), s_bfp.clone(), s_clk.clone(), s_tis.clone(), s_tks.clone(), s_sys.clone(), s_viz.clone(), s_afp.clone(), s_fw.clone(), s_csz.clone());
             Rc::new(move |cfg: LayoutCfg| {
@@ -1501,9 +1663,6 @@ fi"#,
                 s_bb_b.set_value(cfg.bar_bw_b as f64); s_bb_l.set_value(cfg.bar_bw_l as f64);
                 s_bp.set_value(cfg.bar_pad as f64);
                 s_bmv.set_value(cfg.bar_margin_v as f64); s_bmh.set_value(cfg.bar_margin_h as f64);
-                c_m_app.set_active(cfg.show_center_app); c_m_viz.set_active(cfg.show_visualizer);
-                c_m_net.set_active(cfg.show_net); c_m_vol.set_active(cfg.show_vol);
-                c_m_sys.set_active(cfg.show_sys); c_m_tray.set_active(cfg.show_tray);
                 dd_mako.set_selected(cfg.mako_pos); dd_cc.set_selected(cfg.cc_side); dd_dot.set_selected(cfg.dot_pos); dd_menu.set_selected(cfg.menu_pos);
                 s_nt.set_value(cfg.mako_timeout as f64); s_pr.set_value(cfg.pop_r as f64);
                 s_pb.set_value(cfg.pop_bw as f64); s_tp.set_value(cfg.term_pad as f64);

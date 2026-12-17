@@ -130,9 +130,11 @@ spawn-at-startup "pipewire-pulse"
 spawn-at-startup "niri-notify"
 spawn-at-startup "xhost" "+si:localuser:root"
 spawn-at-startup "niri-bar"
+spawn-at-startup "niri-ime"
 spawn-at-startup "niri-super"
 
 binds {
+    Ctrl+Space { spawn "niri-ime" "toggle"; }
     Super_L { spawn "start-menu"; }
     Super_R { spawn "start-menu"; }
     Mod+Shift+Slash { show-hotkey-overlay; }

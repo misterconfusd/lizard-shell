@@ -1,3 +1,4 @@
+use std::{cell::RefCell, rc::Rc};
 use gtk4::prelude::*;
 use gtk4::{
     Align, Box as GtkBox, Button, DropDown, Image as GtkImage, Label, Orientation, PolicyType, ProgressBar, ScrolledWindow, Switch,
@@ -131,83 +132,96 @@ fn make_action_row(icon_name: &str, title: &str, subtitle: &str, control: &impl 
     row
 }
 
-pub fn build_modules_page() -> ScrolledWindow {
+pub fn build_modules_section() -> GtkBox {
     let root = GtkBox::new(Orientation::Vertical, 10);
-    root.set_margin_top(2); root.set_margin_bottom(4); root.set_margin_start(2); root.set_margin_end(2);
+    root.set_margin_top(8);
 
-    let hdr = Label::new(Some("Bar Modules & Visibility"));
-    hdr.add_css_class("ms-page-title"); hdr.set_xalign(0.0); root.append(&hdr);
+    let hdr = Label::new(Some("Bar Modules, Zones & Properties"));
+    hdr.add_css_class("ms-sec"); hdr.set_xalign(0.0); root.append(&hdr);
 
-    let sub = Label::new(Some("Toggle bar modules on/off or drag pills directly on the bar to rearrange zones."));
-    sub.add_css_class("ms-sub"); sub.set_xalign(0.0); root.append(&sub);
-
-    let card = GtkBox::new(Orientation::Vertical, 6);
-    card.add_css_class("ms-card");
+    let sub = Label::new(Some("Toggle modules on/off, pick their bar zone (Left / Center / Right), or customize module properties."));
+    sub.add_css_class("ms-sub"); sub.set_xalign(0.0); sub.set_wrap(true); root.append(&sub);
 
     let home = std::env::var("HOME").unwrap_or_default();
     let order_path = format!("{}/.cache/niri-bar-order.conf", home);
+    let props_path = format!("{}/.cache/niri-bar-props.conf", home);
 
-    let all_mods: [(&str, &str, usize); 13] = [
-        ("menu", "App Menu Button", 0),
-        ("ws", "Workspaces Indicator", 0),
-        ("task", "Open Apps Taskbar", 0),
-        ("app", "Active Window Title", 1),
-        ("net", "Network Speed Monitor", 2),
-        ("vol", "Volume & Audio Control", 2),
-        ("cpu", "CPU Utilization", 2),
-        ("mem", "RAM Utilization", 2),
-        ("music", "Audio Spectrum Visualizer", 2),
-        ("dev", "Connected USB & Bluetooth Devices", 2),
-        ("tray", "System Tray Icons", 2),
-        ("clock", "Date & Clock", 2),
-        ("cc", "Control Center Button", 2),
+    let default_disabled = ["bt", "mic", "loc", "bat", "night", "dnd"];
+    let all_mods: [(&str, &str, usize, &str, &str); 20] = [
+        ("ime", "Input Method Switcher (IME)", 2, "preferences-desktop-locale-symbolic", "Universal Wayland m17n multilingual input switcher"),
+        ("menu", "App Menu Button", 0, "view-app-grid-symbolic", "Application launcher trigger button"),
+        ("ws", "Workspaces Indicator", 0, "view-paged-symbolic", "Interactive workspace dots & scroll switcher"),
+        ("task", "Open Apps Taskbar", 0, "view-list-symbolic", "Running application icons on the current output"),
+        ("app", "Active Window Title", 1, "window-new-symbolic", "Focused window title pill"),
+        ("net", "Network Speed Monitor", 2, "network-transmit-receive-symbolic", "Real-time upload and download throughput"),
+        ("vol", "Volume & Audio Control", 2, "audio-volume-high-symbolic", "Master volume level, scroll step & mute toggle"),
+        ("cpu", "CPU Utilization", 2, "utilities-system-monitor-symbolic", "Processor load percentage"),
+        ("mem", "RAM Utilization", 2, "media-flash-symbolic", "System memory utilization percentage"),
+        ("music", "Audio Spectrum Visualizer", 2, "audio-x-generic-symbolic", "Live 8-band audio spectrum visualizer"),
+        ("dev", "Connected USB & Bluetooth", 2, "drive-removable-media-usb-symbolic", "Auto-shows when USB drives or BT devices connect"),
+        ("tray", "System Tray Icons", 2, "system-run-symbolic", "Background app StatusNotifier tray icons"),
+        ("clock", "Date & Clock", 2, "preferences-system-time-symbolic", "Date and 24-hour / 12-hour clock"),
+        ("cc", "Control Center Button", 2, "preferences-system-notifications-symbolic", "Quick settings & notification center button"),
+        ("bt", "Bluetooth Status & Toggle", 2, "bluetooth-active-symbolic", "Live Bluetooth power & connected device pill"),
+        ("mic", "Microphone Mute & Level", 2, "audio-input-microphone-symbolic", "Input source gain & click-to-mute pill"),
+        ("loc", "Location Services Indicator", 2, "find-location-symbolic", "Shows when Geoclue location services are active"),
+        ("bat", "Battery & Power Status", 2, "battery-good-symbolic", "Live battery charge percentage or AC status"),
+        ("night", "Night Light Toggle", 2, "night-light-symbolic", "Blue-light filter (wlsunset) status & click toggle"),
+        ("dnd", "Do Not Disturb Toggle", 2, "notifications-disabled-symbolic", "Silence notification popups with one click"),
     ];
-
-    let mut init_hidden = HashSet::new();
+    let mut init_hidden: HashSet<String> = default_disabled.iter().map(|s| s.to_string()).collect();
+    let mut init_zone: std::collections::HashMap<String, usize> = all_mods.iter().map(|(id, _, z, _, _)| (id.to_string(), *z)).collect();
     if let Ok(raw) = fs::read_to_string(&order_path) {
         for line in raw.lines() {
             if let Some((k, v)) = line.split_once('=') {
-                if k.trim() == "hidden" {
-                    for item in v.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()) {
-                        init_hidden.insert(item.to_string());
+                match k.trim() {
+                    "left" | "center" | "right" => {
+                        let zi = match k.trim() { "left" => 0, "center" => 1, _ => 2 };
+                        for item in v.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()) {
+                            init_zone.insert(item.to_string(), zi);
+                            init_hidden.remove(item);
+                        }
                     }
+                    "hidden" => {
+                        for item in v.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()) {
+                            init_hidden.insert(item.to_string());
+                        }
+                    }
+                    _ => {}
                 }
             }
         }
     }
-
-    let mut switches: Vec<(String, Switch)> = Vec::new();
-    for (mid, mlabel, def_z) in all_mods {
-        let sw = Switch::new();
-        sw.set_active(!init_hidden.contains(mid));
-        sw.set_valign(Align::Center); sw.set_can_focus(false);
-        let (m_ico, m_desc) = match mid {
-            "menu" => ("view-app-grid-symbolic", "Application launcher trigger button"),
-            "ws" => ("view-paged-symbolic", "Interactive workspace dots & scroll switcher"),
-            "task" => ("view-list-symbolic", "Running application icons on the current output"),
-            "app" => ("window-new-symbolic", "Focused window title pill"),
-            "net" => ("network-transmit-receive-symbolic", "Real-time upload and download throughput"),
-            "vol" => ("audio-volume-high-symbolic", "Master volume level, scroll step & mute toggle"),
-            "cpu" => ("utilities-system-monitor-symbolic", "Processor load percentage"),
-            "mem" => ("media-flash-symbolic", "System memory utilization percentage"),
-            "music" => ("audio-x-generic-symbolic", "Live 8-band audio spectrum visualizer"),
-            "dev" => ("drive-removable-media-usb-symbolic", "Mounted USB drives & connected Bluetooth devices"),
-            "tray" => ("system-run-symbolic", "Background app StatusNotifier tray icons"),
-            "clock" => ("preferences-system-time-symbolic", "Date and 24-hour / 12-hour clock"),
-            "cc" => ("preferences-system-notifications-symbolic", "Quick settings & notification center button"),
-            _ => ("applications-other-symbolic", "Status bar widget"),
-        };
-        let row = make_action_row(m_ico, mlabel, m_desc, &sw);
-
-        let id_s = mid.to_string();
+    let props_map = Rc::new(RefCell::new(std::collections::HashMap::<String, String>::from([
+        ("clock_24h".into(), "true".into()), ("clock_date".into(), "true".into()), ("clock_secs".into(), "false".into()),
+        ("vol_pct".into(), "true".into()), ("app_max_chars".into(), "24".into()),
+        ("bt_label".into(), "true".into()), ("mic_label".into(), "true".into()), ("loc_label".into(), "false".into()), ("night_label".into(), "false".into()),
+    ])));
+    if let Ok(raw) = fs::read_to_string(&props_path) {
+        for line in raw.lines() {
+            if let Some((k, v)) = line.split_once('=') {
+                props_map.borrow_mut().insert(k.trim().to_string(), v.trim().to_string());
+            }
+        }
+    }
+    let save_props = {
+        let pm = props_map.clone(); let pp = props_path.clone();
+        Rc::new(move || {
+            let mut lines: Vec<String> = pm.borrow().iter().map(|(k, v)| format!("{}={}", k, v)).collect();
+            lines.sort();
+            let _ = fs::write(&pp, lines.join("\n") + "\n");
+        })
+    };
+    let save_order_and_reload = {
         let op = order_path.clone();
-        sw.connect_state_set(move |_, active| {
+        let def_dis: HashSet<String> = default_disabled.iter().map(|s| s.to_string()).collect();
+        Rc::new(move |target_id: &str, new_active: Option<bool>, new_zone: Option<usize>| {
             let mut zones = [
                 vec!["menu".to_string(), "ws".to_string(), "task".to_string()],
                 vec!["app".to_string()],
-                vec!["net".to_string(), "vol".to_string(), "cpu".to_string(), "mem".to_string(), "music".to_string(), "dev".to_string(), "tray".to_string(), "clock".to_string(), "cc".to_string()],
+                vec!["net".to_string(), "vol".to_string(), "cpu".to_string(), "mem".to_string(), "music".to_string(), "dev".to_string(), "ime".to_string(), "tray".to_string(), "clock".to_string(), "cc".to_string()],
             ];
-            let mut hidden = HashSet::new();
+            let mut hidden = def_dis.clone();
             if let Ok(raw) = fs::read_to_string(&op) {
                 let mut parsed = [Vec::new(), Vec::new(), Vec::new()];
                 let mut seen = HashSet::new();
@@ -217,7 +231,7 @@ pub fn build_modules_page() -> ScrolledWindow {
                             "left" | "center" | "right" => {
                                 let zi = match k.trim() { "left" => 0, "center" => 1, _ => 2 };
                                 for it in v.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()) {
-                                    if seen.insert(it.to_string()) { parsed[zi].push(it.to_string()); }
+                                    if seen.insert(it.to_string()) { parsed[zi].push(it.to_string()); hidden.remove(it); }
                                 }
                             }
                             "hidden" => {
@@ -231,38 +245,88 @@ pub fn build_modules_page() -> ScrolledWindow {
                 }
                 if !seen.is_empty() { zones = parsed; }
             }
-            if active {
-                hidden.remove(&id_s);
-                if !(0..3).any(|i| zones[i].contains(&id_s)) { zones[def_z].push(id_s.clone()); }
-            } else {
-                hidden.insert(id_s.clone());
+            if let Some(act) = new_active {
+                if act {
+                    hidden.remove(target_id);
+                    if !(0..3).any(|i| zones[i].contains(&target_id.to_string())) { zones[2].push(target_id.to_string()); }
+                } else {
+                    hidden.insert(target_id.to_string());
+                }
+            }
+            if let Some(zi) = new_zone {
+                for z in &mut zones { z.retain(|x| x != target_id); }
+                zones[zi.min(2)].push(target_id.to_string());
             }
             let mut hv: Vec<String> = hidden.into_iter().collect();
             hv.sort();
             let dump = format!("left={}\ncenter={}\nright={}\nhidden={}\n", zones[0].join(","), zones[1].join(","), zones[2].join(","), hv.join(","));
             let _ = fs::write(&op, dump);
             spawn_sh("pkill -x niri-bar || true; sleep 0.15; nohup \"$HOME/.local/bin/niri-bar\" >/dev/null 2>&1 &");
-            glib::Propagation::Proceed
-        });
-
-        switches.push((mid.to_string(), sw.clone()));
-        card.append(&row);
+        })
+    };
+    let mut switches: Vec<(String, Switch, DropDown, usize)> = Vec::new();
+    for (mid, mlabel, def_z, m_ico, m_desc) in all_mods {
+        let mod_card = GtkBox::new(Orientation::Vertical, 8);
+        mod_card.add_css_class("ms-card");
+        let ctrl_box = GtkBox::new(Orientation::Horizontal, 8);
+        ctrl_box.set_valign(Align::Center);
+        let dd_zone = DropDown::from_strings(&["Left", "Center", "Right"]);
+        dd_zone.set_selected(*init_zone.get(mid).unwrap_or(&def_z) as u32);
+        dd_zone.set_valign(Align::Center);
+        let sw = Switch::new();
+        sw.set_active(!init_hidden.contains(mid));
+        sw.set_valign(Align::Center); sw.set_can_focus(false);
+        ctrl_box.append(&dd_zone); ctrl_box.append(&sw);
+        mod_card.append(&make_action_row(m_ico, mlabel, m_desc, &ctrl_box));
+        let add_prop = |box_c: &GtkBox, label: &str, key: &str| {
+            let p_row = GtkBox::new(Orientation::Horizontal, 10);
+            p_row.set_margin_start(44); p_row.set_margin_end(8);
+            p_row.set_margin_top(3); p_row.set_margin_bottom(3);
+            let l = Label::new(Some(label)); l.add_css_class("ms-sub"); l.set_xalign(0.0); l.set_hexpand(true);
+            let s = Switch::new();
+            s.set_active(props_map.borrow().get(key).map(|v| v == "true").unwrap_or(true));
+            let pm = props_map.clone(); let sp = save_props.clone(); let ks = key.to_string();
+            s.connect_state_set(move |_, act| { pm.borrow_mut().insert(ks.clone(), if act { "true".into() } else { "false".into() }); sp(); glib::Propagation::Proceed });
+            p_row.append(&l); p_row.append(&s); box_c.append(&p_row);
+        };
+        match mid {
+            "clock" => { add_prop(&mod_card, "24-Hour Time Format", "clock_24h"); add_prop(&mod_card, "Show Date Prefix", "clock_date"); add_prop(&mod_card, "Show Seconds", "clock_secs"); }
+            "vol" => add_prop(&mod_card, "Show Percentage Label", "vol_pct"),
+            "bt" => add_prop(&mod_card, "Show Status / Device Text", "bt_label"),
+            "mic" => add_prop(&mod_card, "Show Input Gain Percentage", "mic_label"),
+            "loc" => add_prop(&mod_card, "Show Status Text", "loc_label"),
+            "night" => add_prop(&mod_card, "Show On/Off Text", "night_label"),
+            "app" => {
+                let p_row = GtkBox::new(Orientation::Horizontal, 10);
+                p_row.set_margin_start(44); p_row.set_margin_end(8);
+                p_row.set_margin_top(3); p_row.set_margin_bottom(3);
+                let l = Label::new(Some("Max Title Characters")); l.add_css_class("ms-sub"); l.set_xalign(0.0); l.set_hexpand(true);
+                let sc = gtk4::Scale::with_range(Orientation::Horizontal, 12.0, 44.0, 2.0); sc.set_size_request(140, -1);
+                sc.set_value(props_map.borrow().get("app_max_chars").and_then(|v| v.parse::<f64>().ok()).unwrap_or(24.0));
+                let pm = props_map.clone(); let sp = save_props.clone();
+                sc.connect_value_changed(move |s| { pm.borrow_mut().insert("app_max_chars".into(), format!("{}", s.value().round() as i32)); sp(); });
+                p_row.append(&l); p_row.append(&sc); mod_card.append(&p_row);
+            }
+            _ => {}
+        }
+        let id_s = mid.to_string(); let saver = save_order_and_reload.clone();
+        sw.connect_state_set(move |_, active| { saver(&id_s, Some(active), None); glib::Propagation::Proceed });
+        let id_z = mid.to_string(); let saver_z = save_order_and_reload.clone();
+        dd_zone.connect_selected_notify(move |d| { saver_z(&id_z, None, Some(d.selected() as usize)); });
+        switches.push((mid.to_string(), sw, dd_zone, def_z));
+        root.append(&mod_card);
     }
-    root.append(&card);
-
-    let btn_reset = Button::with_label("Reset Default Bar Module Order");
+    let btn_reset = Button::with_label("Reset Default Modules & Order");
     btn_reset.add_css_class("ms-btn");
-    let op_rst = order_path.clone();
+    let op_rst = order_path.clone(); let pp_rst = props_path.clone();
+    let def_dis_rst: HashSet<String> = default_disabled.iter().map(|s| s.to_string()).collect();
     btn_reset.connect_clicked(move |_| {
-        let _ = fs::remove_file(&op_rst);
-        for (_, s) in &switches { s.set_active(true); }
+        let _ = fs::remove_file(&op_rst); let _ = fs::remove_file(&pp_rst);
+        for (id, s, dd, dz) in &switches { s.set_active(!def_dis_rst.contains(id)); dd.set_selected(*dz as u32); }
         spawn_sh("pkill -x niri-bar || true; sleep 0.15; nohup \"$HOME/.local/bin/niri-bar\" >/dev/null 2>&1 &");
     });
     root.append(&btn_reset);
-
-    let sc = ScrolledWindow::builder().vexpand(true).hscrollbar_policy(PolicyType::Never).build();
-    sc.set_child(Some(&root));
-    sc
+    root
 }
 
 pub fn build_display_power_page() -> ScrolledWindow {
@@ -658,4 +722,152 @@ pub fn build_about_page() -> ScrolledWindow {
     let sc = ScrolledWindow::builder().vexpand(true).hscrollbar_policy(PolicyType::Never).build();
     sc.set_child(Some(&root));
     sc
+}
+
+pub fn build_ime_section() -> GtkBox {
+    let root = GtkBox::new(Orientation::Vertical, 10);
+    root.set_margin_top(10);
+
+    let hdr = Label::new(Some("Input Method & .mim Layouts (niri-ime)"));
+    hdr.add_css_class("ms-sec"); hdr.set_xalign(0.0); root.append(&hdr);
+
+    let sub = Label::new(Some("Toggle with Ctrl+Space or add custom .mim layouts from /usr/share/m17n or ~/.m17n.d."));
+    sub.add_css_class("ms-sub"); sub.set_xalign(0.0); sub.set_wrap(true); root.append(&sub);
+
+    let home = std::env::var("HOME").unwrap_or_default();
+    let cfg_path = format!("{}/.cache/niri-ime.conf", home);
+    let list_path = format!("{}/.cache/niri-ime-list.conf", home);
+    let custom_dir = format!("{}/.m17n.d", home);
+    let _ = fs::create_dir_all(&custom_dir);
+
+    let read_state = || -> (bool, String) {
+        let (mut act, mut lay) = (false, "si-helakuru-phonetic".to_string());
+        if let Ok(raw) = fs::read_to_string(&cfg_path) {
+            for l in raw.lines() {
+                if let Some((k, v)) = l.split_once('=') {
+                    match k.trim() {
+                        "active" => act = v.trim() == "true",
+                        "layout" if !v.trim().is_empty() => lay = v.trim().to_string(),
+                        _ => {}
+                    }
+                }
+            }
+        }
+        (act, lay)
+    };
+
+    let (init_act, init_lay) = read_state();
+
+    // 1. Enable/Disable & Active Shortcut Card
+    let status_card = GtkBox::new(Orientation::Vertical, 8);
+    status_card.add_css_class("ms-card");
+
+    let daemon_running = Command::new("pgrep").args(["-x", "niri-ime"]).output().map(|o| o.status.success()).unwrap_or(false);
+    let sw_en = Switch::new();
+    sw_en.set_active(daemon_running); sw_en.set_valign(Align::Center); sw_en.set_can_focus(false);
+    let cp_srv = cfg_path.clone();
+    sw_en.connect_state_set(move |_, on| {
+        if on {
+            spawn_sh("pgrep -x niri-ime >/dev/null || nohup \"$HOME/.local/bin/niri-ime\" >/dev/null 2>&1 &");
+            spawn_sh(r#"grep -q 'spawn-at-startup "niri-ime"' "$HOME/.config/niri/config.kdl" || sed -i '/spawn-at-startup "niri-bar"/a spawn-at-startup "niri-ime"' "$HOME/.config/niri/config.kdl""#);
+        } else {
+            let _ = fs::write(&cp_srv, "active=false\nlayout=si-helakuru-phonetic\n");
+            spawn_sh(r#"pkill -x niri-ime || true; sed -i '/spawn-at-startup "niri-ime"/d' "$HOME/.config/niri/config.kdl""#);
+        }
+        glib::Propagation::Proceed
+    });
+    status_card.append(&make_action_row("system-run-symbolic", "Enable niri-ime Service", "Run Wayland m17n engine in background (toggle active layout with Ctrl+Space)", &sw_en));
+
+    // Scan all available .mim layouts on system + ~/.m17n.d
+    let scan_mims = || -> Vec<String> {
+        let mut set = std::collections::BTreeSet::new();
+        for dir in ["/usr/share/m17n", &format!("{}/.m17n.d", std::env::var("HOME").unwrap_or_default())] {
+            if let Ok(rd) = fs::read_dir(dir) {
+                for e in rd.flatten() {
+                    let p = e.path();
+                    if p.extension().and_then(|s| s.to_str()) == Some("mim") {
+                        if let Some(stem) = p.file_stem().and_then(|s| s.to_str()) {
+                            set.insert(stem.to_string());
+                        }
+                    }
+                }
+            }
+        }
+        set.into_iter().collect()
+    };
+
+    let all_mims = Rc::new(RefCell::new(scan_mims()));
+    let dd_all = {
+        let b = all_mims.borrow();
+        let mim_refs: Vec<&str> = b.iter().map(|s| s.as_str()).collect();
+        DropDown::from_strings(&mim_refs)
+    };
+    if let Some(idx) = all_mims.borrow().iter().position(|x| x == &init_lay) {
+        dd_all.set_selected(idx as u32);
+    }
+
+    let btn_use = Button::with_label("Set Active");
+    btn_use.add_css_class("ms-btn");
+    let (dd_c, mims_c, cp_use, lp_use) = (dd_all.clone(), all_mims.clone(), cfg_path.clone(), list_path.clone());
+    btn_use.connect_clicked(move |_| {
+        let idx = dd_c.selected() as usize;
+        if let Some(chosen) = mims_c.borrow().get(idx).cloned() {
+            let _ = fs::write(&cp_use, format!("active=true\nlayout={}\n", chosen));
+            let mut favs: Vec<String> = fs::read_to_string(&lp_use).unwrap_or_default().lines().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
+            if !favs.contains(&chosen) { favs.push(chosen); let _ = fs::write(&lp_use, favs.join("\n") + "\n"); }
+            spawn_sh("pkill -USR1 -x niri-ime || true");
+        }
+    });
+
+    let pick_row = GtkBox::new(Orientation::Horizontal, 8);
+    dd_all.set_hexpand(true);
+    pick_row.append(&dd_all);
+    pick_row.append(&btn_use);
+    status_card.append(&pick_row);
+
+    // Import custom .mim file button
+    let btn_import = Button::with_label("+ Import Custom .mim File into ~/.m17n.d");
+    btn_import.add_css_class("ms-btn");
+    let (cdir_c, dd_imp, mims_imp, cp_imp, lp_imp) = (custom_dir.clone(), dd_all.clone(), all_mims.clone(), cfg_path.clone(), list_path.clone());
+    btn_import.connect_clicked(move |btn| {
+        let dialog = gtk4::FileDialog::builder().title("Select .mim Layout File").build();
+        let filter = gtk4::FileFilter::new();
+        filter.set_name(Some("m17n Input Method (*.mim)"));
+        filter.add_pattern("*.mim");
+        let filters = gtk4::gio::ListStore::new::<gtk4::FileFilter>();
+        filters.append(&filter);
+        dialog.set_filters(Some(&filters));
+
+        let root_win = btn.root().and_downcast::<gtk4::Window>();
+        let (cd, ddc, mc, cp, lp) = (cdir_c.clone(), dd_imp.clone(), mims_imp.clone(), cp_imp.clone(), lp_imp.clone());
+        dialog.open(root_win.as_ref(), gtk4::gio::Cancellable::NONE, move |res| {
+            if let Ok(file) = res {
+                if let Some(src_path) = file.path() {
+                    if let Some(fname) = src_path.file_name() {
+                        let dst = std::path::Path::new(&cd).join(fname);
+                        if fs::copy(&src_path, &dst).is_ok() {
+                            if let Some(stem) = dst.file_stem().and_then(|s| s.to_str()) {
+                                let stem_s = stem.to_string();
+                                {
+                                    let mut list = mc.borrow_mut();
+                                    if !list.contains(&stem_s) { list.push(stem_s.clone()); list.sort(); }
+                                    let refs: Vec<&str> = list.iter().map(|s| s.as_str()).collect();
+                                    ddc.set_model(Some(&gtk4::StringList::new(&refs)));
+                                    if let Some(pos) = list.iter().position(|x| x == &stem_s) { ddc.set_selected(pos as u32); }
+                                }
+                                let _ = fs::write(&cp, format!("active=true\nlayout={}\n", stem_s));
+                                let mut favs: Vec<String> = fs::read_to_string(&lp).unwrap_or_default().lines().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
+                                if !favs.contains(&stem_s) { favs.push(stem_s); let _ = fs::write(&lp, favs.join("\n") + "\n"); }
+                                spawn_sh("pkill -9 -f niri-ime || true; nohup \"$HOME/.local/bin/niri-ime\" >/dev/null 2>&1 &");
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    });
+    status_card.append(&btn_import);
+
+    root.append(&status_card);
+    root
 }

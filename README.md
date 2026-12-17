@@ -25,6 +25,7 @@ No bloated Electron apps here—just ten snappy native utilities:
 * **start-menu** — Fast app launcher with quick places, pinned items, and built-in math evaluation.
 * **control-center** — Pop-out drawer for Wi-Fi, Bluetooth, audio sliders, brightness, and alert history.
 * **mocha-settings** — Official full-featured System & Rice Settings app merging **Personalization** (wallpapers & Matugen color wheel), **Layout & Geometry** (gaps, radii, bar & popups), **Bar Modules**, **Display & Power**, **Default Apps**, **Storage**, **Updates & Packages**, and **About**.
+* **Optional Multilingual IME (`niri-ime`)** — Ultra-lightweight (`< 1 MB` idle RAM) native Wayland `zwp_input_method_v2` engine powered by `libm17n` (`dlopen`/`dlclose` on demand) with custom `.mim` layout management in **Settings -> Input & IME**.
 * **Plus 4 Lightweight Helpers** — `niri-shot` (captures), `niri-memboost` (RAM cleanup), `niri-super` (tap/hold Super key), and `niri-installer` (GTK4 setup wizard).
 
 ---
@@ -37,6 +38,7 @@ No bloated Electron apps here—just ten snappy native utilities:
 | | `Mod + Enter` | Open `foot` terminal |
 | | `Mod + B` | Launch Brave browser |
 | | `Mod + .` | Open `rofimoji` emoji picker |
+| | `Ctrl + Space` | Toggle active `niri-ime` input layout (optional) |
 | **Settings & Tools** | `Mod + Shift + L` | Open Official **Settings** (`mocha-settings`) |
 | | `Mod + W` | Open **Settings -> Personalization** (Wallpapers & Colors) |
 | | `Mod + C` | Pick screen color (`color-picker`) |
