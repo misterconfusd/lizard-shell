@@ -5,115 +5,126 @@ grade_path = os.path.expanduser("~/.config/matugen/custom-grade.json")
 with open(grade_path) as f:
     c = json.load(f)
 
-subprocess.run(["matugen", "color", "hex", c["primary"], "-m", "dark", "--type", "scheme-vibrant"], check=False)
+p = c.get("primary", "#cba6f7")
+sec = c.get("secondary", p)
+bg = c.get("background", "#11111b")
+surf = c.get("surface", "#1e1e2e")
+surf_hi = c.get("surface_hi", surf)
+txt = c.get("text", "#cdd6f4")
+sub = c.get("subtext", "#a6adc8")
+brd = c.get("border", p)
+brd_dim = c.get("border_dim", surf_hi)
+urg = c.get("urgent", "#f38ba8")
 
-# 1. Waybar (solid opaque)
+subprocess.run(["matugen", "color", "hex", p, "-m", "dark", "--type", "scheme-vibrant"], check=False)
+
+# 1. Shared palette (niri-bar, niri-widgets, mocha-settings)
 wb = os.path.expanduser("~/.config/waybar/colors.css")
+os.makedirs(os.path.dirname(wb), exist_ok=True)
 with open(wb, "w") as f:
-    f.write(f"""@define-color base       {c["background"]};
-@define-color bg         {c["background"]};
-@define-color surface    {c["surface"]};
-@define-color surface-hi {c["surface"]};
-@define-color border     {c["border"]};
-@define-color text       {c["text"]};
-@define-color subtext    #cdd6f4;
-@define-color dim        {c["border"]};
-@define-color blue       {c["primary"]};
-@define-color green      {c["primary"]};
-@define-color yellow     {c["primary"]};
-@define-color mauve      {c["primary"]};
-@define-color pink       {c["primary"]};
-@define-color teal       {c["primary"]};
-@define-color red        #f38ba8;
-@define-color crust      {c["background"]};
+    f.write(f"""@define-color base       {bg};
+@define-color bg         {bg};
+@define-color surface    {surf};
+@define-color surface-hi {surf_hi};
+@define-color border     {brd};
+@define-color text       {txt};
+@define-color subtext    {sub};
+@define-color dim        {brd_dim};
+@define-color blue       {p};
+@define-color green      {sec};
+@define-color yellow     {sec};
+@define-color mauve      {p};
+@define-color pink       {p};
+@define-color teal       {sec};
+@define-color red        {urg};
+@define-color crust      {bg};
 """)
 
-# 2. Niri (solid opaque)
+# 2. Niri (distinct active vs inactive border colors)
 niri_c = os.path.expanduser("~/.config/niri/colors.kdl")
 with open(niri_c, "w") as f:
     f.write(f"""layout {{
     border {{
-        active-color "{c["border"]}FF"
-        inactive-color "{c["border"]}FF"
-        urgent-color "#f38ba8FF"
+        active-color "{brd}FF"
+        inactive-color "{brd_dim}FF"
+        urgent-color "{urg}FF"
     }}
 }}
 
 overview {{
-    backdrop-color "{c["background"]}"
+    backdrop-color "{bg}"
 }}
 """)
 
-# 3. Rofi (solid opaque)
+# 3. Rofi
 rp = os.path.expanduser("~/.config/rofi/colors.rasi")
 with open(rp, "w") as f:
     f.write(f"""* {{
-    bg:          {c["background"]}FF;
-    bg-alt:      {c["surface"]}FF;
-    fg:          {c["text"]}FF;
-    fg-muted:    {c["text"]}FF;
-    accent:      {c["primary"]}FF;
-    accent-alt:  {c["primary"]}FF;
-    border:      {c["border"]}FF;
-    border-col:  {c["border"]}FF;
-    urgent:      #f38ba8FF;
-    crust:       {c["background"]}FF;
+    bg:          {bg}FF;
+    bg-alt:      {surf}FF;
+    fg:          {txt}FF;
+    fg-muted:    {sub}FF;
+    accent:      {p}FF;
+    accent-alt:  {sec}FF;
+    border:      {brd}FF;
+    border-col:  {brd_dim}FF;
+    urgent:      {urg}FF;
+    crust:       {bg}FF;
 }}
 """)
 
-# 4. Mako (solid opaque)
+# 4. Mako
 mk = os.path.expanduser("~/.config/mako/config")
 if os.path.exists(mk):
-    txt = open(mk).read()
-    txt = re.sub(r'(background-color=)#[0-9a-fA-F]{6,8}', rf'\g<1>{c["background"]}FF', txt)
-    txt = re.sub(r'(text-color=)#[0-9a-fA-F]{6,8}', rf'\g<1>{c["text"]}FF', txt)
-    txt = re.sub(r'(border-color=)#[0-9a-fA-F]{6,8}', rf'\g<1>{c["border"]}FF', txt)
-    open(mk, "w").write(txt)
+    mtxt = open(mk).read()
+    mtxt = re.sub(r'(background-color=)#[0-9a-fA-F]{6,8}', rf'\g<1>{surf}FF', mtxt)
+    mtxt = re.sub(r'(text-color=)#[0-9a-fA-F]{6,8}', rf'\g<1>{txt}FF', mtxt)
+    mtxt = re.sub(r'(border-color=)#[0-9a-fA-F]{6,8}', rf'\g<1>{brd}FF', mtxt)
+    open(mk, "w").write(mtxt)
 
-# 5. Foot Terminal (solid opaque)
-bg_hex, fg_hex, acc_hex, surf_hex = [c[k].lstrip("#") for k in ("background", "text", "primary", "surface")]
+# 5. Foot Terminal
+bg_h, fg_h, acc_h, sec_h, surf_h, sub_h, urg_h = [x.lstrip("#") for x in (bg, txt, p, sec, surf, sub, urg)]
 with open(os.path.expanduser("~/.config/foot/colors.ini"), "w") as f:
     f.write(f"""[colors]
-background={bg_hex}
-foreground={fg_hex}
-regular0=45475a
-regular1=f38ba8
-regular2=a6e3a1
+background={bg_h}
+foreground={fg_h}
+regular0={surf_h}
+regular1={urg_h}
+regular2={sec_h}
 regular3=f9e2af
-regular4={acc_hex}
-regular5=cba6f7
-regular6=94e2d5
-regular7={fg_hex}
-bright0=7f849c
-bright1=f38ba8
-bright2=a6e3a1
+regular4={acc_h}
+regular5={acc_h}
+regular6={sec_h}
+regular7={fg_h}
+bright0={sub_h}
+bright1={urg_h}
+bright2={sec_h}
 bright3=f9e2af
-bright4={acc_hex}
-bright5=f5c2e7
-bright6=89dceb
-bright7=ffffff
-selection-background={surf_hex}
-selection-foreground={fg_hex}
+bright4={acc_h}
+bright5={acc_h}
+bright6={sec_h}
+bright7={fg_h}
+selection-background={surf_h}
+selection-foreground={fg_h}
 """)
 
-# 6. GTK3 & GTK4 solid opaque overrides
+# 6. GTK3 & GTK4 overrides
 gtk_override = f"""
-@define-color theme_bg_color {c["background"]};
-@define-color theme_base_color {c["background"]};
-@define-color theme_fg_color {c["text"]};
-@define-color theme_text_color {c["text"]};
-@define-color theme_selected_bg_color {c["primary"]};
-@define-color theme_selected_fg_color {c["background"]};
-@define-color insensitive_bg_color {c["surface"]};
-@define-color borders {c["border"]};
+@define-color theme_bg_color {bg};
+@define-color theme_base_color {bg};
+@define-color theme_fg_color {txt};
+@define-color theme_text_color {txt};
+@define-color theme_selected_bg_color {p};
+@define-color theme_selected_fg_color {bg};
+@define-color insensitive_bg_color {surf};
+@define-color borders {brd};
 """
 for gpath in [os.path.expanduser("~/.config/gtk-3.0/gtk.css"), os.path.expanduser("~/.config/gtk-4.0/gtk.css")]:
     if os.path.exists(gpath):
-        txt = open(gpath).read()
+        gtxt = open(gpath).read()
         marker = "/* CUSTOM_GRADE_OVERRIDE */"
-        if marker in txt: txt = txt[:txt.index(marker)]
-        open(gpath, "w").write(txt + f"\n{marker}\n{gtk_override}")
+        if marker in gtxt: gtxt = gtxt[:gtxt.index(marker)]
+        open(gpath, "w").write(gtxt + f"\n{marker}\n{gtk_override}")
 
-subprocess.Popen(["pkill", "-SIGUSR2", "waybar"])
 subprocess.Popen(["makoctl", "reload"])
 subprocess.Popen(["niri", "msg", "action", "load-config-file"])
