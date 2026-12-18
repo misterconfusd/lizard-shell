@@ -298,51 +298,78 @@ pub fn build_appearance_page(p_dy: &CssProvider) -> GtkBox {
         let c_box = GtkBox::new(Orientation::Vertical, 10);
         let g_card = GtkBox::new(Orientation::Vertical, 10); g_card.add_css_class("ts-card");
         let role_colors: Rc<RefCell<HashMap<String, String>>> = Rc::new(RefCell::new(HashMap::new()));
-        for (k, v) in [("primary", &pri), ("background", &bg), ("surface", &surf), ("text", &txt), ("border", &brd)] {
-            role_colors.borrow_mut().insert(k.to_string(), v.clone());
+        for (k, v) in [
+            ("primary", pri.clone()), ("secondary", pri.clone()),
+            ("background", bg.clone()), ("surface", surf.clone()), ("surface_hi", surf.clone()),
+            ("text", txt.clone()), ("subtext", "#a6adc8".to_string()),
+            ("border", brd.clone()), ("border_dim", surf.clone()), ("urgent", "#f38ba8".to_string()),
+        ] { role_colors.borrow_mut().insert(k.to_string(), v); }
+
+        if let Ok(raw) = fs::read_to_string(format!("{}/.config/matugen/custom-grade.json", std::env::var("HOME").unwrap_or_default())) {
+            for l in raw.lines() {
+                if let Some((k, v)) = l.split_once(':') {
+                    let key = k.trim().trim_matches('"');
+                    let val = v.trim().trim_end_matches(',').trim_matches('"');
+                    if val.starts_with('#') && val.len() == 7 { role_colors.borrow_mut().insert(key.to_string(), val.to_string()); }
+                }
+            }
         }
+
         let active_role = Rc::new(RefCell::new("primary".to_string()));
         let init_rgb = hex_to_rgb_f64(&pri);
         let wheel_hsv = Rc::new(Cell::new(rgb_to_hsv(init_rgb.0, init_rgb.1, init_rgb.2)));
         let syncing = Rc::new(Cell::new(false));
 
-        let roles_row = GtkBox::new(Orientation::Horizontal, 4); roles_row.set_homogeneous(true);
+        let roles_grid = Grid::builder().row_spacing(4).column_spacing(4).column_homogeneous(true).build();
         let hex_entry = Entry::builder().text(&pri).max_length(7).build();
         hex_entry.add_css_class("ts-input"); hex_entry.set_width_chars(9);
-        let val_scale = Scale::with_range(Orientation::Horizontal, 0.0, 1.0, 0.01);
-        val_scale.set_value(wheel_hsv.get().2); val_scale.set_hexpand(true);
-        let wheel_area = DrawingArea::new();
-        wheel_area.set_content_width(184); wheel_area.set_content_height(184); wheel_area.set_halign(Align::Center);
+        let hue_scale = Scale::with_range(Orientation::Horizontal, 0.0, 360.0, 1.0); hue_scale.set_value(wheel_hsv.get().0); hue_scale.set_hexpand(true);
+        let sat_scale = Scale::with_range(Orientation::Horizontal, 0.0, 1.0, 0.01); sat_scale.set_value(wheel_hsv.get().1); sat_scale.set_hexpand(true);
+        let val_scale = Scale::with_range(Orientation::Horizontal, 0.0, 1.0, 0.01); val_scale.set_value(wheel_hsv.get().2); val_scale.set_hexpand(true);
+        let wheel_area = DrawingArea::new(); wheel_area.set_content_width(172); wheel_area.set_content_height(172); wheel_area.set_halign(Align::Center);
+        let prev_area = DrawingArea::new(); prev_area.set_content_height(36); prev_area.set_hexpand(true);
 
+        let role_defs = [
+            ("Accent", "primary"), ("Secondary", "secondary"), ("Bg", "background"), ("Card", "surface"), ("Card Hi", "surface_hi"),
+            ("Text", "text"), ("Subtext", "subtext"), ("Border", "border"), ("Dim Edge", "border_dim"), ("Urgent", "urgent"),
+        ];
         let mut grp: Option<ToggleButton> = None;
-        for (lbl_txt, key) in [("Accent", "primary"), ("Bg", "background"), ("Card", "surface"), ("Text", "text"), ("Edge", "border")] {
-            let tb = ToggleButton::new(); tb.add_css_class("ts-role-btn");
+        for (idx, (lbl_txt, key)) in role_defs.iter().enumerate() {
+            let tb = ToggleButton::with_label(lbl_txt); tb.add_css_class("ts-role-btn");
             if let Some(ref g) = grp { tb.set_group(Some(g)); } else { grp = Some(tb.clone()); tb.set_active(true); }
-            let box_in = GtkBox::new(Orientation::Horizontal, 4); box_in.set_halign(Align::Center);
-            let dot = GtkBox::new(Orientation::Horizontal, 0); dot.add_css_class("ts-swatch-dot");
-            dot.add_css_class(match key { "primary" => "sw-pri", "background" => "sw-bg", "surface" => "sw-surf", "text" => "sw-txt", _ => "sw-brd" });
-            box_in.append(&dot); box_in.append(&Label::new(Some(lbl_txt))); tb.set_child(Some(&box_in));
-
-            let (ar, rc, wh, vs, he, wa, sy) = (active_role.clone(), role_colors.clone(), wheel_hsv.clone(), val_scale.clone(), hex_entry.clone(), wheel_area.clone(), syncing.clone());
+            let (ar, rc, wh, hs, ss, vs, he, wa, sy) = (active_role.clone(), role_colors.clone(), wheel_hsv.clone(), hue_scale.clone(), sat_scale.clone(), val_scale.clone(), hex_entry.clone(), wheel_area.clone(), syncing.clone());
             let k_str = key.to_string();
             tb.connect_toggled(move |b| {
                 if b.is_active() {
                     *ar.borrow_mut() = k_str.clone();
                     if let Some(hx) = rc.borrow().get(&k_str).cloned() {
-                        let (r, g, bl) = hex_to_rgb_f64(&hx);
-                        let hsv = rgb_to_hsv(r, g, bl);
+                        let (r, g, bl) = hex_to_rgb_f64(&hx); let hsv = rgb_to_hsv(r, g, bl);
                         wh.set(hsv); sy.set(true);
-                        vs.set_value(hsv.2); he.set_text(&hx); sy.set(false);
-                        wa.queue_draw();
+                        hs.set_value(hsv.0); ss.set_value(hsv.1); vs.set_value(hsv.2); he.set_text(&hx);
+                        sy.set(false); wa.queue_draw();
                     }
                 }
             });
-            roles_row.append(&tb);
+            roles_grid.attach(&tb, (idx % 5) as i32, (idx / 5) as i32, 1, 1);
         }
-        g_card.append(&roles_row); g_card.append(&wheel_area);
-        let wheel_surf = build_wheel_surface(184);
+        g_card.append(&roles_grid);
         {
-            let (wh, ws) = (wheel_hsv.clone(), wheel_surf.clone());
+            let rc = role_colors.clone();
+            prev_area.set_draw_func(move |_, cr, w, h| {
+                let m = rc.borrow();
+                let keys = ["primary", "secondary", "background", "surface", "surface_hi", "text", "subtext", "border", "border_dim", "urgent"];
+                let sw = w as f64 / keys.len() as f64;
+                for (i, k) in keys.iter().enumerate() {
+                    let (r, g, b) = hex_to_rgb_f64(m.get(*k).map(|s| s.as_str()).unwrap_or("#1e1e2e"));
+                    cr.set_source_rgb(r, g, b); cr.rectangle(i as f64 * sw, 0.0, sw + 0.5, h as f64); let _ = cr.fill();
+                }
+            });
+        }
+        g_card.append(&prev_area); g_card.append(&wheel_area);
+
+        let wheel_surf = build_wheel_surface(172);
+        {
+            let (wh, ws) = (wheel_hsv.clone(), wheel_surf);
             wheel_area.set_draw_func(move |_, cr, w, h| {
                 let (cx, cy, rad) = (w as f64 / 2.0, h as f64 / 2.0, (w.min(h) as f64 / 2.0) - 4.0);
                 let (hue, sat, val) = wh.get();
@@ -350,22 +377,22 @@ pub fn build_appearance_page(p_dy: &CssProvider) -> GtkBox {
                 if val < 0.99 { cr.set_source_rgba(0.0, 0.0, 0.0, 1.0 - val); cr.arc(cx, cy, rad + 1.0, 0.0, std::f64::consts::TAU); let _ = cr.fill(); }
                 let ang = hue.to_radians();
                 let (mx, my) = (cx + sat * rad * ang.cos(), cy + sat * rad * ang.sin());
-                cr.set_line_width(2.5); cr.set_source_rgba(0.0, 0.0, 0.0, 0.65); cr.arc(mx, my, 7.5, 0.0, std::f64::consts::TAU); let _ = cr.stroke();
-                cr.set_line_width(2.0); cr.set_source_rgb(1.0, 1.0, 1.0); cr.arc(mx, my, 6.0, 0.0, std::f64::consts::TAU); let _ = cr.stroke();
+                cr.set_line_width(2.5); cr.set_source_rgba(0.0, 0.0, 0.0, 0.65); cr.arc(mx, my, 7.0, 0.0, std::f64::consts::TAU); let _ = cr.stroke();
+                cr.set_line_width(2.0); cr.set_source_rgb(1.0, 1.0, 1.0); cr.arc(mx, my, 5.5, 0.0, std::f64::consts::TAU); let _ = cr.stroke();
             });
         }
 
         let update_from_hsv = {
-            let (ar, rc, wh, he, wa, dy_p, sy) = (active_role.clone(), role_colors.clone(), wheel_hsv.clone(), hex_entry.clone(), wheel_area.clone(), p_dy.clone(), syncing.clone());
+            let (ar, rc, wh, hs, ss, vs, he, wa, pa, dy_p, sy) = (active_role.clone(), role_colors.clone(), wheel_hsv.clone(), hue_scale.clone(), sat_scale.clone(), val_scale.clone(), hex_entry.clone(), wheel_area.clone(), prev_area.clone(), p_dy.clone(), syncing.clone());
             Rc::new(move |h: f64, sat: f64, v: f64| {
                 wh.set((h, sat, v));
                 let (r, g, b) = hsv_to_rgb(h, sat, v);
                 let hx = rgb_to_hex_f64(r, g, b);
                 rc.borrow_mut().insert(ar.borrow().clone(), hx.clone());
-                sy.set(true); he.set_text(&hx); sy.set(false);
+                sy.set(true); hs.set_value(h); ss.set_value(sat); vs.set_value(v); he.set_text(&hx); sy.set(false);
                 let m = rc.borrow();
-                apply_live_css(&dy_p, m.get("primary").unwrap(), m.get("background").unwrap(), m.get("surface").unwrap(), m.get("text").unwrap(), m.get("border").unwrap());
-                wa.queue_draw();
+                apply_live_css(&dy_p, &m["primary"], &m["background"], &m["surface"], &m["text"], &m["border"]);
+                wa.queue_draw(); pa.queue_draw();
             })
         };
 
@@ -382,40 +409,75 @@ pub fn build_appearance_page(p_dy: &CssProvider) -> GtkBox {
             let p2 = pick_xy.clone(); drag.connect_drag_update(move |g, dx, dy| if let Some((sx, sy)) = g.start_point() { p2(sx + dx, sy + dy); });
             wheel_area.add_controller(drag);
         }
-        {
+        for (idx, sc) in [&hue_scale, &sat_scale, &val_scale].iter().enumerate() {
             let (wh, upd, sy) = (wheel_hsv.clone(), update_from_hsv.clone(), syncing.clone());
-            val_scale.connect_value_changed(move |sc| { if !sy.get() { let (h, sat, _) = wh.get(); upd(h, sat, sc.value()); } });
+            sc.connect_value_changed(move |s| {
+                if sy.get() { return; }
+                let (mut h, mut sat, mut v) = wh.get();
+                if idx == 0 { h = s.value(); } else if idx == 1 { sat = s.value(); } else { v = s.value(); }
+                upd(h, sat, v);
+            });
         }
         {
-            let (ar, rc, wh, vs, wa, dy_p, sy) = (active_role.clone(), role_colors.clone(), wheel_hsv.clone(), val_scale.clone(), wheel_area.clone(), p_dy.clone(), syncing.clone());
+            let (ar, rc, wh, hs, ss, vs, wa, pa, dy_p, sy) = (active_role.clone(), role_colors.clone(), wheel_hsv.clone(), hue_scale.clone(), sat_scale.clone(), val_scale.clone(), wheel_area.clone(), prev_area.clone(), p_dy.clone(), syncing.clone());
             hex_entry.connect_changed(move |en| {
                 if sy.get() { return; }
                 let clean = en.text().trim().trim_start_matches('#').to_string();
                 if clean.len() == 6 && u32::from_str_radix(&clean, 16).is_ok() {
                     let hx = format!("#{}", clean.to_lowercase());
-                    let (r, g, b) = hex_to_rgb_f64(&hx);
-                    let hsv = rgb_to_hsv(r, g, b);
-                    wh.set(hsv); sy.set(true); vs.set_value(hsv.2); sy.set(false);
+                    let (r, g, b) = hex_to_rgb_f64(&hx); let hsv = rgb_to_hsv(r, g, b);
+                    wh.set(hsv); sy.set(true); hs.set_value(hsv.0); ss.set_value(hsv.1); vs.set_value(hsv.2); sy.set(false);
                     rc.borrow_mut().insert(ar.borrow().clone(), hx);
                     let m = rc.borrow();
-                    apply_live_css(&dy_p, m.get("primary").unwrap(), m.get("background").unwrap(), m.get("surface").unwrap(), m.get("text").unwrap(), m.get("border").unwrap());
-                    wa.queue_draw();
+                    apply_live_css(&dy_p, &m["primary"], &m["background"], &m["surface"], &m["text"], &m["border"]);
+                    wa.queue_draw(); pa.queue_draw();
                 }
             });
         }
-        let ctrl_row = GtkBox::new(Orientation::Horizontal, 8);
-        let b_lbl = Label::new(Some("Shade")); b_lbl.add_css_class("ts-sub");
-        ctrl_row.append(&b_lbl); ctrl_row.append(&val_scale); ctrl_row.append(&hex_entry);
-        g_card.append(&ctrl_row); c_box.append(&g_card);
+
+        for (lbl_t, sc) in [("Hue", &hue_scale), ("Sat", &sat_scale), ("Val", &val_scale)] {
+            let r = GtkBox::new(Orientation::Horizontal, 8);
+            let l = Label::new(Some(lbl_t)); l.add_css_class("ts-sub"); l.set_width_chars(4);
+            r.append(&l); r.append(*sc); g_card.append(&r);
+        }
+        let hex_row = GtkBox::new(Orientation::Horizontal, 8);
+        let btn_harm = Button::with_label("Auto-Harmonize From Accent"); btn_harm.add_css_class("ts-btn"); btn_harm.set_hexpand(true);
+        {
+            let (rc, ar, wh, hs, ss, vs, he, wa, pa, dy_p, sy) = (role_colors.clone(), active_role.clone(), wheel_hsv.clone(), hue_scale.clone(), sat_scale.clone(), val_scale.clone(), hex_entry.clone(), wheel_area.clone(), prev_area.clone(), p_dy.clone(), syncing.clone());
+            btn_harm.connect_clicked(move |_| {
+                let p_hex = rc.borrow().get("primary").cloned().unwrap_or("#cba6f7".into());
+                let (r, g, b) = hex_to_rgb_f64(&p_hex); let (h, s, v) = rgb_to_hsv(r, g, b);
+                let mk = |hh: f64, ss: f64, vv: f64| { let (rr, gg, bb) = hsv_to_rgb(hh.rem_euclid(360.0), ss.clamp(0.0, 1.0), vv.clamp(0.0, 1.0)); rgb_to_hex_f64(rr, gg, bb) };
+                let mut m = rc.borrow_mut();
+                m.insert("secondary".into(), mk(h + 28.0, s * 0.88, v));
+                m.insert("background".into(), mk(h, (s * 0.42).min(0.45), 0.08));
+                m.insert("surface".into(), mk(h, (s * 0.36).min(0.40), 0.13));
+                m.insert("surface_hi".into(), mk(h, (s * 0.32).min(0.36), 0.19));
+                m.insert("text".into(), mk(h, 0.10, 0.96));
+                m.insert("subtext".into(), mk(h, 0.16, 0.78));
+                m.insert("border".into(), p_hex.clone());
+                m.insert("border_dim".into(), mk(h, (s * 0.35).min(0.38), 0.26));
+                if let Some(cur_hx) = m.get(&*ar.borrow()).cloned() {
+                    let (cr, cg, cb) = hex_to_rgb_f64(&cur_hx); let chsv = rgb_to_hsv(cr, cg, cb);
+                    wh.set(chsv); sy.set(true); hs.set_value(chsv.0); ss.set_value(chsv.1); vs.set_value(chsv.2); he.set_text(&cur_hx); sy.set(false);
+                }
+                apply_live_css(&dy_p, &m["primary"], &m["background"], &m["surface"], &m["text"], &m["border"]);
+                wa.queue_draw(); pa.queue_draw();
+            });
+        }
+        hex_row.append(&hex_entry); hex_row.append(&btn_harm);
+        g_card.append(&hex_row); c_box.append(&g_card);
 
         let apply_grade = {
             let (rc, dy_prov) = (role_colors.clone(), p_dy.clone());
             move || {
                 let m = rc.borrow();
-                let (p, b, s, t, r) = (m["primary"].clone(), m["background"].clone(), m["surface"].clone(), m["text"].clone(), m["border"].clone());
-                apply_live_css(&dy_prov, &p, &b, &s, &t, &r);
+                apply_live_css(&dy_prov, &m["primary"], &m["background"], &m["surface"], &m["text"], &m["border"]);
                 let home = std::env::var("HOME").unwrap_or_default();
-                let json = format!("{{\n  \"primary\": \"{}\",\n  \"background\": \"{}\",\n  \"surface\": \"{}\",\n  \"text\": \"{}\",\n  \"border\": \"{}\"\n}}\n", p, b, s, t, r);
+                let json = format!(
+                    "{{\n  \"primary\": \"{}\",\n  \"secondary\": \"{}\",\n  \"background\": \"{}\",\n  \"surface\": \"{}\",\n  \"surface_hi\": \"{}\",\n  \"text\": \"{}\",\n  \"subtext\": \"{}\",\n  \"border\": \"{}\",\n  \"border_dim\": \"{}\",\n  \"urgent\": \"{}\"\n}}\n",
+                    m["primary"], m["secondary"], m["background"], m["surface"], m["surface_hi"], m["text"], m["subtext"], m["border"], m["border_dim"], m["urgent"]
+                );
                 let _ = fs::write(format!("{}/.config/matugen/custom-grade.json", home), json);
                 let cmd = format!("python3 \"{}/.config/matugen/apply-grade.py\"", home);
                 spawn_sh(&format!("{} && echo '{}' > ~/.config/matugen/last-theme.sh", cmd, cmd));
@@ -428,15 +490,17 @@ pub fn build_appearance_page(p_dy: &CssProvider) -> GtkBox {
         for (i, (name, acc, p_bg, p_surf, p_txt, p_brd)) in PRESETS.iter().enumerate() {
             let btn = Button::with_label(name); btn.add_css_class("ts-btn");
             let (a, b, s_c, t, d) = (acc.to_string(), p_bg.to_string(), p_surf.to_string(), p_txt.to_string(), p_brd.to_string());
-            let (rc, ar, wh, vs, he, wa, sy, ag) = (role_colors.clone(), active_role.clone(), wheel_hsv.clone(), val_scale.clone(), hex_entry.clone(), wheel_area.clone(), syncing.clone(), apply_grade.clone());
+            let (rc, ar, wh, hs, ss, vs, he, wa, pa, sy, ag) = (role_colors.clone(), active_role.clone(), wheel_hsv.clone(), hue_scale.clone(), sat_scale.clone(), val_scale.clone(), hex_entry.clone(), wheel_area.clone(), prev_area.clone(), syncing.clone(), apply_grade.clone());
             btn.connect_clicked(move |_| {
                 let mut m = rc.borrow_mut();
-                m.insert("primary".into(), a.clone()); m.insert("background".into(), b.clone());
-                m.insert("surface".into(), s_c.clone()); m.insert("text".into(), t.clone()); m.insert("border".into(), d.clone());
+                m.insert("primary".into(), a.clone()); m.insert("secondary".into(), a.clone());
+                m.insert("background".into(), b.clone()); m.insert("surface".into(), s_c.clone()); m.insert("surface_hi".into(), s_c.clone());
+                m.insert("text".into(), t.clone()); m.insert("subtext".into(), "#a6adc8".into());
+                m.insert("border".into(), d.clone()); m.insert("border_dim".into(), s_c.clone());
                 if let Some(hx) = m.get(&*ar.borrow()).cloned() {
                     let (r, g, bl) = hex_to_rgb_f64(&hx); let hsv = rgb_to_hsv(r, g, bl);
-                    wh.set(hsv); sy.set(true); vs.set_value(hsv.2); he.set_text(&hx); sy.set(false);
-                    wa.queue_draw();
+                    wh.set(hsv); sy.set(true); hs.set_value(hsv.0); ss.set_value(hsv.1); vs.set_value(hsv.2); he.set_text(&hx); sy.set(false);
+                    wa.queue_draw(); pa.queue_draw();
                 }
                 drop(m); ag();
             });
@@ -444,7 +508,7 @@ pub fn build_appearance_page(p_dy: &CssProvider) -> GtkBox {
         }
         p_card.append(&p_grid); c_box.append(&p_card);
 
-        let apply_col_btn = Button::with_label("Apply Custom Grade"); apply_col_btn.add_css_class("ts-btn"); apply_col_btn.add_css_class("accent");
+        let apply_col_btn = Button::with_label("Apply 10-Role Custom Grade"); apply_col_btn.add_css_class("ts-btn"); apply_col_btn.add_css_class("accent");
         let ag_btn = apply_grade.clone(); apply_col_btn.connect_clicked(move |_| ag_btn());
         c_box.append(&apply_col_btn);
 
