@@ -4,7 +4,7 @@ mod popups;
 mod telemetry;
 mod widgets_extra;
 
-use draw::{WidgetStyle, PAD};
+use draw::{ClockCfg, WidgetStyle, PAD};
 use gtk4::prelude::*;
 use gtk4::{gio::ApplicationFlags, Application, CssProvider, DrawingArea, EventControllerMotion, Fixed, GestureClick, GestureDrag, Window};
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
@@ -30,13 +30,28 @@ fn set_kv(key: &str, val: &str) {
     lines.push(format!("{}={}", key, val));
     let _ = fs::write(&p, lines.join("\n") + "\n");
 }
+fn load_clock_cfg() -> ClockCfg {
+    ClockCfg {
+        day_font: get_kv("clock_day_font", "Anurati"),
+        body_font: get_kv("clock_body_font", "JetBrainsMono Nerd Font"),
+        bold: get_kv("clock_weight", "bold") != "normal",
+        spacing: get_kv("clock_spacing", "4.0").parse().unwrap_or(4.0f64).clamp(0.0, 16.0),
+        show_card: get_kv("clock_card", "0") == "1",
+        show_day: get_kv("clock_show_day", "1") != "0",
+        show_bar: get_kv("clock_show_bar", "1") != "0",
+        show_date: get_kv("clock_show_date", "1") != "0",
+        show_time: get_kv("clock_show_time", "1") != "0",
+        show_wx: get_kv("clock_show_wx", "1") != "0",
+        show_tag: get_kv("clock_show_tag", "1") != "0",
+    }
+}
 fn load_style(prefix: &str, g_op: f64, g_rad: f64, bw: f64, ba: f64) -> WidgetStyle {
     WidgetStyle {
         scale: get_kv(&format!("{}_scale", prefix), "1.0").parse().unwrap_or(1.0f64).clamp(0.65, 1.5),
         opacity: get_kv(&format!("{}_op", prefix), &g_op.to_string()).parse().unwrap_or(g_op).clamp(0.1, 1.0),
         radius: get_kv(&format!("{}_rad", prefix), &g_rad.to_string()).parse().unwrap_or(g_rad).clamp(0.0, 36.0),
-        border_w: bw,
-        border_a: ba,
+        border_w: get_kv(&format!("{}_bw", prefix), &bw.to_string()).parse().unwrap_or(bw),
+        border_a: get_kv(&format!("{}_ba", prefix), &ba.to_string()).parse().unwrap_or(ba),
     }
 }
 fn load_pos(key: &str, dx: i32, dy: i32, sw: i32, sh: i32) -> (i32, i32) {
@@ -78,8 +93,10 @@ fn main() {
     app.connect_activate(|app| {
         let snap_flag = Rc::new(Cell::new(get_kv("snap", "1") != "0"));
         let wobble_flag = Rc::new(Cell::new(get_kv("wobble", "1") != "0"));
+        let wobble_str = Rc::new(Cell::new(get_kv("wobble_strength", "1.0").parse().unwrap_or(1.0f64)));
+        let clock_cfg = Rc::new(RefCell::new(load_clock_cfg()));
+        let c24_flag = Rc::new(Cell::new(get_kv("clock_24h", "0") == "1"));
         let anim_mode = Rc::new(Cell::new(get_kv("anim", "0").parse::<u8>().unwrap_or(0)));
-        let clock_24h = get_kv("clock_24h", "0") == "1";
         let cg = Rc::new(RefCell::new(get_kv("greet_text", "")));
         let ct = Rc::new(RefCell::new(get_kv("clock_tag", "UDAGAMA • HILL COUNTRY")));
         let op: f64 = get_kv("opacity", "0.86").parse().unwrap_or(0.86);
@@ -179,7 +196,8 @@ fn main() {
             da.set_content_height(wh + pad_i * 2);
             da.set_visible(get_kv(defaults[i].0, "1") != "0");
 
-            let (st_c, wi_c, b_c, s_c, nt_c, tt_c, wx_c, md_c, fc_c, pf_c, cg_c, ct_c, ep_c) = (
+            let (clk_c, st_c, wi_c, b_c, s_c, nt_c, tt_c, wx_c, md_c, fc_c, pf_c, cg_c, ct_c, ep_c) = (
+                clock_cfg.clone(),
                 styles.clone(), wobble_idx.clone(), bands.clone(), stats.clone(), net_txt.clone(), time_txt.clone(),
                 wx_str.clone(), media_txt.clone(), frame_cnt.clone(), pf.clone(), cg.clone(), ct.clone(), ev_path.clone(),
             );
@@ -193,7 +211,7 @@ fn main() {
                 let cg_s = cg_c.borrow();
                 let greet = if cg_s.trim().is_empty() { format!("Welcome back, {}", user) } else { cg_s.clone() };
                 let wob = wi_c.get() == Some(i) && pf_c.borrow().is_wobbling();
-                draw::render_one(i, cr, st_c.borrow()[i], wob, bg_rgb, acc_rgb, &tt_c.borrow(), &ct_c.borrow(), &wx, &md, &b, *s_c.borrow(), &nt_c.borrow(), fc_c.get(), &greet, &pf_c.borrow(), &evs, t_cnt);
+                draw::render_one(i, cr, st_c.borrow()[i], &clk_c.borrow(), wob, bg_rgb, acc_rgb, &tt_c.borrow(), &ct_c.borrow(), &wx, &md, &b, *s_c.borrow(), &nt_c.borrow(), fc_c.get(), &greet, &pf_c.borrow(), &evs, t_cnt);
             });
 
             fixed.put(&da, (px - pad_i) as f64, (py - pad_i) as f64);
@@ -220,10 +238,10 @@ fn main() {
             });
         }
         {
-            let (fx, ar, cp, ad, pf_c, wb) = (fixed.clone(), areas.clone(), cur_positions.clone(), active_drag.clone(), pf.clone(), wobble_flag.clone());
+            let (fx, ar, cp, ad, pf_c, wb, ws) = (fixed.clone(), areas.clone(), cur_positions.clone(), active_drag.clone(), pf.clone(), wobble_flag.clone(), wobble_str.clone());
             drag.connect_drag_update(move |_, dx, dy| {
                 let cur_ad = *ad.borrow(); if let Some((idx, (sx, sy), (lx, ly))) = cur_ad {
-                    pf_c.borrow_mut().inject_drag(dx - lx, dy - ly, wb.get());
+                    let mul = ws.get(); pf_c.borrow_mut().inject_drag((dx - lx) * mul, (dy - ly) * mul, wb.get() && mul > 0.05);
                     *ad.borrow_mut() = Some((idx, (sx, sy), (dx, dy)));
                     let (ww, wh) = defaults[idx].3;
                     let nx = (sx + dx.round() as i32).clamp(0, (sw - ww).max(0));
@@ -318,6 +336,7 @@ fn main() {
             win.clone(), w_note.clone(), w_apps.clone(), w_contacts.clone(), w_calc.clone(),
         );
         let is_top = Rc::new(Cell::new(false));
+        let c24_fast = c24_flag.clone();
         let last_mtime = Rc::new(Cell::new(fs::metadata(cfg_path()).and_then(|m| m.modified()).ok()));
         glib::timeout_add_local(Duration::from_millis(33), move || {
             if TOGGLE_LAYER.swap(false, Ordering::Relaxed) {
@@ -349,6 +368,9 @@ load_style("comp", nop, nrad, nbw, nba), load_style("trash", nop, nrad, nbw, nba
 *ct.borrow_mut() = get_kv("clock_tag", "UDAGAMA • HILL COUNTRY");
 snap_flag.set(get_kv("snap", "1") != "0");
 wobble_flag.set(get_kv("wobble", "1") != "0");
+                    wobble_str.set(get_kv("wobble_strength", "1.0").parse().unwrap_or(1.0));
+                    *clock_cfg.borrow_mut() = load_clock_cfg();
+                    c24_fast.set(get_kv("clock_24h", "0") == "1");
 am_t.set(get_kv("anim", "0").parse::<u8>().unwrap_or(0));
 wn_lay.set_visible(get_kv("note", "1") != "0");
 wa_lay.set_visible(get_kv("apps", "1") != "0");
@@ -369,12 +391,13 @@ glib::ControlFlow::Continue
 let prev_cpu = Rc::new(RefCell::new(read_cpu_times()));
 let prev_net = Rc::new(RefCell::new(read_net_bytes()));
 let tick_n = Rc::new(Cell::new(0u32));
-let fmt_time = if clock_24h { "%H:%M:%S" } else { "%I:%M:%S %p" };
+let c24_t = c24_flag.clone();
 glib::timeout_add_local(Duration::from_secs(1), move || {
 if let Ok(dt) = glib::DateTime::now_local() {
-let day_s = dt.format("%A").map(|d| d.to_uppercase().chars().map(|c| c.to_string()).collect::<Vec<_>>().join(" ")).unwrap_or_default();
+let day_s = dt.format("%A").map(|d| d.to_uppercase()).unwrap_or_default();
 let date_s = dt.format("%d %B, %Y").map(|d| d.to_uppercase()).unwrap_or_default();
-let tm_s = dt.format(fmt_time).map(|d| d.to_string()).unwrap_or_default();
+let fmt_time = if c24_t.get() { "%H:%M:%S" } else { "%I:%M:%S %p" };
+                let tm_s = dt.format(fmt_time).map(|d| d.to_string()).unwrap_or_default();
 let mo_hdr = dt.format("%B %Y").map(|d| d.to_uppercase()).unwrap_or_default();
 let today = dt.day_of_month(); let (yr, mo) = (dt.year(), dt.month());
 let start_col = glib::DateTime::from_local(yr, mo, 1, 12, 0, 0.0).map(|f| (f.day_of_week() - 1).max(0)).unwrap_or(0);
