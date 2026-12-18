@@ -8277,13 +8277,16 @@ NemoDesktopWindow > *,
 }
 
 
+
+
+
 /* CUSTOM_GRADE_OVERRIDE */
 
-@define-color theme_bg_color #1d2021;
-@define-color theme_base_color #1d2021;
-@define-color theme_fg_color #fbf1c7;
-@define-color theme_text_color #fbf1c7;
-@define-color theme_selected_bg_color #fabd2f;
-@define-color theme_selected_fg_color #1d2021;
-@define-color insensitive_bg_color #282828;
-@define-color borders #fabd2f;
+@define-color theme_bg_color #131413;
+@define-color theme_base_color #131413;
+@define-color theme_fg_color #dff5dc;
+@define-color theme_text_color #dff5dc;
+@define-color theme_selected_bg_color #cbfac5;
+@define-color theme_selected_fg_color #131413;
+@define-color insensitive_bg_color #1f211f;
+@define-color borders #cbfac5;
