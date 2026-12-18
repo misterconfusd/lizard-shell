@@ -66,7 +66,7 @@ pub fn read_cpu_times() -> (u64, u64) {
     (0, 0)
 }
 pub fn read_mem_pct() -> f64 {
-    let mut tot = 0.0; let mut av = 0.0;
+    let mut tot = 0.0f64; let mut av = 0.0f64;
     for l in fs::read_to_string("/proc/meminfo").unwrap_or_default().lines() {
         if l.starts_with("MemTotal:") { tot = l.split_whitespace().nth(1).and_then(|x| x.parse().ok()).unwrap_or(0.0); }
         else if l.starts_with("MemAvailable:") { av = l.split_whitespace().nth(1).and_then(|x| x.parse().ok()).unwrap_or(0.0); }

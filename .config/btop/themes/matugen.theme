@@ -2,80 +2,80 @@
 theme[main_bg]=""
 
 # Main text color
-theme[main_fg]="#dee2ef"
+theme[main_fg]="#d9e6dc"
 
 # Title color for boxes
-theme[title]="#dee2ef"
+theme[title]="#d9e6dc"
 
 # Highlight color for keyboard shortcuts
-theme[hi_fg]="#a4c8ff"
+theme[hi_fg]="#00e2a0"
 
 # Background color of selected item in processes box
-theme[selected_bg]="#a4c8ff"
+theme[selected_bg]="#00e2a0"
 
 # Foreground color of selected item in processes box
-theme[selected_fg]="#00315e"
+theme[selected_fg]="#003825"
 
 # Color of inactive/disabled text
-theme[inactive_fg]="#8c919c"
+theme[inactive_fg]="#87948b"
 
 # Color of text appearing on top of graphs, i.e uptime and current network graph scaling
-theme[graph_text]="#c2c6d2"
+theme[graph_text]="#bdcac0"
 
 # Background color of the percentage meters
-theme[meter_bg]="#252a33"
+theme[meter_bg]="#212c26"
 
 # Misc colors for processes box including mini cpu graphs, details memory graph and details status text
-theme[proc_misc]="#c5c1f9"
+theme[proc_misc]="#8cd3d1"
 
 # Box outline colors
-theme[cpu_box]="#a4c8ff"
-theme[mem_box]="#c5c1f9"
-theme[net_box]="#bdc5eb"
-theme[proc_box]="#424751"
-theme[div_line]="#424751"
+theme[cpu_box]="#00e2a0"
+theme[mem_box]="#8cd3d1"
+theme[net_box]="#a1d0c4"
+theme[proc_box]="#3e4942"
+theme[div_line]="#3e4942"
 
 # Temperature graph colors
-theme[temp_start]="#c5c1f9"
-theme[temp_mid]="#bdc5eb"
+theme[temp_start]="#8cd3d1"
+theme[temp_mid]="#a1d0c4"
 theme[temp_end]="#ffb4ab"
 
 # CPU graph colors
-theme[cpu_start]="#a4c8ff"
-theme[cpu_mid]="#c5c1f9"
-theme[cpu_end]="#bdc5eb"
+theme[cpu_start]="#00e2a0"
+theme[cpu_mid]="#8cd3d1"
+theme[cpu_end]="#a1d0c4"
 
 # Mem/Disk free meter
-theme[free_start]="#c5c1f9"
-theme[free_mid]="#bdc5eb"
-theme[free_end]="#a4c8ff"
+theme[free_start]="#8cd3d1"
+theme[free_mid]="#a1d0c4"
+theme[free_end]="#00e2a0"
 
 # Mem/Disk cached meter
-theme[cached_start]="#bdc5eb"
-theme[cached_mid]="#a4c8ff"
-theme[cached_end]="#c5c1f9"
+theme[cached_start]="#a1d0c4"
+theme[cached_mid]="#00e2a0"
+theme[cached_end]="#8cd3d1"
 
 # Mem/Disk available meter
-theme[available_start]="#a4c8ff"
-theme[available_mid]="#c5c1f9"
-theme[available_end]="#bdc5eb"
+theme[available_start]="#00e2a0"
+theme[available_mid]="#8cd3d1"
+theme[available_end]="#a1d0c4"
 
 # Mem/Disk used meter
-theme[used_start]="#bdc5eb"
+theme[used_start]="#a1d0c4"
 theme[used_mid]="#ffb4ab"
 theme[used_end]="#ffb4ab"
 
 # Download graph colors
-theme[download_start]="#a4c8ff"
-theme[download_mid]="#c5c1f9"
-theme[download_end]="#bdc5eb"
+theme[download_start]="#00e2a0"
+theme[download_mid]="#8cd3d1"
+theme[download_end]="#a1d0c4"
 
 # Upload graph colors
-theme[upload_start]="#bdc5eb"
-theme[upload_mid]="#c5c1f9"
+theme[upload_start]="#a1d0c4"
+theme[upload_mid]="#8cd3d1"
 theme[upload_end]="#ffb4ab"
 
 # Process box color gradient for threads, mem and cpu usage
-theme[process_start]="#a4c8ff"
-theme[process_mid]="#c5c1f9"
+theme[process_start]="#00e2a0"
+theme[process_mid]="#8cd3d1"
 theme[process_end]="#ffb4ab"
