@@ -1458,19 +1458,19 @@ fi"#,
         nav_sc.set_child(Some(&nav_list));
 
         let nav_items: [(&str, &str, &str); 13] = [
-            ("ime", "Input & IME", "preferences-desktop-locale-symbolic"),
-            ("widgets", "Desktop & Widgets", "view-grid-symbolic"),
-            ("bar", "Bar & Modules", "view-continuous-symbolic"),
-            ("appearance", "Personalization", "preferences-desktop-theme-symbolic"),
-            ("win", "Windows & Niri", "preferences-system-windows-symbolic"),
-            ("pop", "Popups & Menus", "dialog-information-symbolic"),
+            ("about", "About", "help-about-symbolic"),
             ("app", "App Styling", "applications-other-symbolic"),
-            ("style", "Fonts & Icons", "preferences-desktop-font-symbolic"),
-            ("display", "Display & Power", "video-display-symbolic"),
+            ("bar", "Bar & Modules", "view-continuous-symbolic"),
             ("defaults", "Default Apps", "starred-symbolic"),
+            ("widgets", "Desktop & Widgets", "view-grid-symbolic"),
+            ("display", "Display & Power", "video-display-symbolic"),
+            ("style", "Fonts & Icons", "preferences-desktop-font-symbolic"),
+            ("ime", "Input & IME", "preferences-desktop-locale-symbolic"),
+            ("appearance", "Personalization", "preferences-desktop-theme-symbolic"),
+            ("pop", "Popups & Menus", "dialog-information-symbolic"),
             ("storage", "Storage", "drive-harddisk-symbolic"),
             ("updates", "Updates & Packages", "system-software-update-symbolic"),
-            ("about", "About", "help-about-symbolic"),
+            ("win", "Windows & Niri", "preferences-system-windows-symbolic"),
         ];
 
         let mut page_keys: Vec<String> = Vec::new();
