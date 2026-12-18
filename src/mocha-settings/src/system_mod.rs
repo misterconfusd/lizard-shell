@@ -103,7 +103,7 @@ fn make_action_row(icon_name: &str, title: &str, subtitle: &str, control: &impl 
     badge.set_valign(Align::Center);
     badge.set_halign(Align::Start);
     badge.set_hexpand(false);
-    let ico = GtkImage::from_icon_name(icon_name);
+    let ico = Gtkgtk4::Image::from_icon_name(icon_name);
     ico.set_pixel_size(16);
     ico.set_halign(Align::Center);
     ico.set_valign(Align::Center);
@@ -684,13 +684,11 @@ pub fn build_about_page() -> ScrolledWindow {
     // 1. Sleek Hero Banner
     let hero = GtkBox::new(Orientation::Horizontal, 14);
     hero.add_css_class("ms-hero-card");
-    let logo = Image::from_icon_name("computer-symbolic");
-    logo.set_pixel_size(44);
     let badge = GtkBox::new(Orientation::Vertical, 0);
     badge.add_css_class("ms-ico-badge");
     badge.set_valign(Align::Center);
     badge.set_halign(Align::Center);
-    let ico = Image::from_icon_name("preferences-desktop-display-symbolic");
+    let ico = gtk4::Image::from_icon_name("preferences-desktop-display-symbolic");
     ico.set_pixel_size(22); ico.set_vexpand(true); ico.set_halign(Align::Center);
     badge.append(&ico);
     hero.append(&badge);
@@ -716,7 +714,7 @@ pub fn build_about_page() -> ScrolledWindow {
     let mk_spec_row = |icon: &str, k: &str, v: &str| -> GtkBox {
         let row = GtkBox::new(Orientation::Horizontal, 10);
         row.add_css_class("ms-row");
-        let ic = Image::from_icon_name(icon); ic.set_pixel_size(16);
+        let ic = gtk4::Image::from_icon_name(icon); ic.set_pixel_size(16);
         let kl = Label::new(Some(k)); kl.add_css_class("ms-sub"); kl.set_xalign(0.0); kl.set_width_chars(15);
         let vl = Label::new(Some(if v.is_empty() { "N/A" } else { v }));
         vl.add_css_class("ms-lbl"); vl.set_xalign(1.0); vl.set_hexpand(true);
