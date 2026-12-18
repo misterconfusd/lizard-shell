@@ -1,204 +1,123 @@
-use std::{
-    f64::consts::PI,
-    fs,
-    io::Read,
-    process::{Command, Stdio},
-    sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex},
-    thread,
-    time::Duration,
-};
+use crate::theme::get_kv;
+use std::{env, fs, io::Read, process::{Command, Stdio}, sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex}, thread, time::Duration};
 
 pub static AUDIO_RUNNING: AtomicBool = AtomicBool::new(false);
 
-pub fn find_running_monitor() -> Option<String> {
-    let out = Command::new("pactl").args(["list", "short", "sources"]).output().ok()?;
-    if !out.status.success() { return None; }
-    for line in String::from_utf8_lossy(&out.stdout).lines() {
-        let cols: Vec<&str> = line.split_whitespace().collect();
-        if cols.len() >= 2 && cols[1].ends_with(".monitor") && line.contains("RUNNING") {
-            return Some(cols[1].to_string());
-        }
-    }
-    None
-}
-
-pub fn read_now_playing() -> (String, String) {
-    if let Ok(out) = Command::new("playerctl").args(["metadata", "--format", "{{status}}|||{{title}}|||{{artist}}"]).output() {
-        if out.status.success() {
-            let raw = String::from_utf8_lossy(&out.stdout);
-            let p: Vec<&str> = raw.trim().splitn(3, "|||").collect();
-            if p.len() == 3 && !p[1].is_empty() {
-                return (p[1].to_string(), if p[2].is_empty() { p[0].to_string() } else { p[2].to_string() });
-            }
-        }
-    }
-    if let Ok(out) = Command::new("pactl").args(["list", "sink-inputs"]).output() {
-        if out.status.success() {
-            let (mut app, mut media) = (String::new(), String::new());
-            for l in String::from_utf8_lossy(&out.stdout).lines() {
-                let t = l.trim();
-                if let Some(v) = t.strip_prefix("application.name = ") { app = v.trim_matches('"').to_string(); }
-                else if let Some(v) = t.strip_prefix("media.name = ") { media = v.trim_matches('"').to_string(); }
-            }
-            if !media.is_empty() || !app.is_empty() {
-                return (if media.is_empty() { app.clone() } else { media }, if app.is_empty() { "PipeWire".into() } else { app });
-            }
-        }
-    }
-    ("No Active Media".into(), "Play audio in any app".into())
-}
-
 pub fn start_audio_thread(bands: Arc<Mutex<[f64; 32]>>) {
-    thread::spawn(move || {
-        const N: usize = 512;
-        const SR: f64 = 16000.0;
-        let mut coeffs = [0.0f64; 32];
-        for i in 0..32 {
-            let freq = 60.0 * (110.0f64).powf(i as f64 / 31.0);
-            let k = (0.5 + (N as f64 * freq) / SR).floor();
-            coeffs[i] = 2.0 * ((2.0 * PI * k) / N as f64).cos();
-        }
-        loop {
-            let Some(mon_src) = find_running_monitor() else {
-                AUDIO_RUNNING.store(false, Ordering::Relaxed);
-                if let Ok(mut b) = bands.lock() { for v in b.iter_mut() { *v = 0.04; } }
-                thread::sleep(Duration::from_millis(600));
-                continue;
-            };
-            AUDIO_RUNNING.store(true, Ordering::Relaxed);
-            let Ok(mut proc) = Command::new("parec")
-                .args(["--raw", "--format=s16le", "--rate=16000", "--channels=1", "--latency-msec=25", "--process-time-msec=15", "-d", &mon_src])
-                .stdout(Stdio::piped()).stderr(Stdio::null()).spawn()
-            else { thread::sleep(Duration::from_secs(1)); continue; };
-            let Some(mut out) = proc.stdout.take() else { let _ = proc.kill(); continue; };
-            let mut raw = [0u8; N * 2];
-            let mut samples = [0.0f64; N];
-            let mut idle_frames = 0u32;
-            while out.read_exact(&mut raw).is_ok() {
-                let mut energy = 0.0;
-                for i in 0..N {
-                    let s = i16::from_le_bytes([raw[i * 2], raw[i * 2 + 1]]) as f64 / 32768.0;
-                    samples[i] = s * 0.5 * (1.0 - ((2.0 * PI * i as f64) / (N as f64 - 1.0)).cos());
-                    energy += s * s;
-                }
-                if energy < 1e-8 {
-                    idle_frames += 1;
-                    if let Ok(mut b) = bands.lock() { for v in b.iter_mut() { *v = (*v * 0.78).max(0.04); } }
-                    if idle_frames > 60 { break; }
-                } else {
-                    idle_frames = 0;
-                    if let Ok(mut b) = bands.lock() {
-                        for idx in 0..32 {
-                            let c = coeffs[idx];
-                            let (mut q1, mut q2) = (0.0, 0.0);
-                            for &x in &samples { let q0 = c * q1 - q2 + x; q2 = q1; q1 = q0; }
-                            let mag = (q1 * q1 + q2 * q2 - q1 * q2 * c).max(0.0).sqrt() / (N as f64 * 0.09);
-                            let tilted = (mag * (1.0 + idx as f64 * 0.14)).clamp(0.0, 1.0);
-                            b[idx] = (b[idx] * 0.42 + tilted * 0.58).clamp(0.04, 1.0);
-                        }
+    thread::spawn(move || loop {
+        if get_kv("media", "1") == "0" { AUDIO_RUNNING.store(false, Ordering::Relaxed); thread::sleep(Duration::from_secs(2)); continue; }
+        let mon = Command::new("pactl").args(["get-default-sink"]).output().ok()
+            .map(|o| format!("{}.monitor", String::from_utf8_lossy(&o.stdout).trim())).unwrap_or_default();
+        if mon.is_empty() || mon == ".monitor" { thread::sleep(Duration::from_secs(3)); continue; }
+        if let Ok(mut ch) = Command::new("parec").args(["-d", &mon, "--rate=16000", "--channels=1", "--format=s16le", "--latency-msec=40"])
+            .stdout(Stdio::piped()).stderr(Stdio::null()).spawn()
+        {
+            if let Some(mut out) = ch.stdout.take() {
+                let mut buf = [0u8; 512];
+                while get_kv("media", "1") != "0" && out.read_exact(&mut buf).is_ok() {
+                    let mut b = [0.04f64; 32];
+                    let mut energy = 0.0;
+                    for i in 0..32 {
+                        let s = i16::from_le_bytes([buf[i * 16], buf[i * 16 + 1]]).unsigned_abs() as f64 / 32768.0;
+                        b[i] = (s * 3.8).clamp(0.05, 1.0);
+                        energy += s;
                     }
+                    AUDIO_RUNNING.store(energy > 0.04, Ordering::Relaxed);
+                    if let Ok(mut g) = bands.lock() { *g = b; }
                 }
             }
-            let _ = proc.kill(); let _ = proc.wait();
-            unsafe { libc::malloc_trim(0); }
+            let _ = ch.kill(); let _ = ch.wait();
         }
+        AUDIO_RUNNING.store(false, Ordering::Relaxed);
+        thread::sleep(Duration::from_secs(2));
     });
+}
+
+pub fn read_now_playing() -> String {
+    Command::new("playerctl").args(["metadata", "--format", "{{title}} — {{artist}}"]).output().ok()
+        .filter(|o| o.status.success()).map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .filter(|s| !s.is_empty() && s != "—").unwrap_or_else(|| "No Active Media".into())
+}
+
+pub fn fetch_weather() -> String {
+    let city = get_kv("wx_city", "Colombo");
+    let lat = get_kv("wx_lat", "6.9271");
+    let lon = get_kv("wx_lon", "79.8612");
+    let url = format!("https://open-meteo.com{}&longitude={}&current_weather=true", lat, lon);
+    if let Ok(out) = Command::new("curl").args(["-fsSL", "--max-time", "5", &url]).output() {
+        if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
+            if let Some(t) = v["current_weather"]["temperature"].as_f64() {
+                let code = v["current_weather"]["weathercode"].as_i64().unwrap_or(0);
+                let sky = match code { 0 => "Clear", 1..=3 => "Partly Cloudy", 45 | 48 => "Fog", 51..=67 => "Rain", 80..=82 => "Showers", 95..=99 => "Storm", _ => "Mild" };
+                return format!("{}  •  {:.1}°C  {}", city.to_uppercase(), t, sky);
+            }
+        }
+    }
+    format!("{}  •  --°C", city.to_uppercase())
 }
 
 pub fn read_cpu_times() -> (u64, u64) {
     if let Ok(s) = fs::read_to_string("/proc/stat") {
         if let Some(l) = s.lines().next() {
-            let n: Vec<u64> = l.split_whitespace().skip(1).filter_map(|x| x.parse().ok()).collect();
-            if n.len() >= 4 { return (n[3] + n.get(4).copied().unwrap_or(0), n.iter().sum()); }
+            let nums: Vec<u64> = l.split_whitespace().skip(1).filter_map(|x| x.parse().ok()).collect();
+            if nums.len() >= 4 { return (nums.iter().sum(), nums[3]); }
         }
     }
-    (0, 1)
+    (0, 0)
 }
 pub fn read_mem_pct() -> f64 {
-    let (mut t, mut a) = (1u64, 0u64);
-    if let Ok(s) = fs::read_to_string("/proc/meminfo") {
-        for l in s.lines() {
-            if l.starts_with("MemTotal:") { t = l.split_whitespace().nth(1).and_then(|x| x.parse().ok()).unwrap_or(1); }
-            else if l.starts_with("MemAvailable:") { a = l.split_whitespace().nth(1).and_then(|x| x.parse().ok()).unwrap_or(0); }
-        }
+    let mut tot = 0.0; let mut av = 0.0;
+    for l in fs::read_to_string("/proc/meminfo").unwrap_or_default().lines() {
+        if l.starts_with("MemTotal:") { tot = l.split_whitespace().nth(1).and_then(|x| x.parse().ok()).unwrap_or(0.0); }
+        else if l.starts_with("MemAvailable:") { av = l.split_whitespace().nth(1).and_then(|x| x.parse().ok()).unwrap_or(0.0); }
     }
-    ((t.saturating_sub(a)) as f64 / t.max(1) as f64).clamp(0.0, 1.0)
+    if tot > 0.0 { ((tot - av) / tot).clamp(0.0, 1.0) } else { 0.0 }
 }
 pub fn read_disk_pct() -> f64 {
-    unsafe {
-        let mut st: libc::statvfs = std::mem::zeroed();
-        if libc::statvfs(b"/\0".as_ptr() as *const libc::c_char, &mut st) == 0 && st.f_blocks > 0 {
-            return (st.f_blocks.saturating_sub(st.f_bfree) as f64 / st.f_blocks as f64).clamp(0.0, 1.0);
-        }
-    }
-    0.0
+    Command::new("df").args(["-P", "/"]).output().ok().and_then(|o| {
+        String::from_utf8_lossy(&o.stdout).lines().nth(1)
+            .and_then(|l| l.split_whitespace().nth(4))
+            .and_then(|p| p.trim_end_matches('%').parse::<f64>().ok())
+            .map(|p| (p / 100.0).clamp(0.0, 1.0))
+    }).unwrap_or(0.0)
 }
 pub fn read_bat_pct() -> Option<f64> {
-    if let Ok(rd) = fs::read_dir("/sys/class/power_supply") {
-        for e in rd.flatten() {
-            if let Ok(v) = fs::read_to_string(e.path().join("capacity")) {
-                if let Ok(p) = v.trim().parse::<f64>() { return Some((p / 100.0).clamp(0.0, 1.0)); }
-            }
+    for b in ["BAT0", "BAT1"] {
+        if let Ok(s) = fs::read_to_string(format!("/sys/class/power_supply/{}/capacity", b)) {
+            if let Ok(v) = s.trim().parse::<f64>() { return Some((v / 100.0).clamp(0.0, 1.0)); }
         }
     }
     None
 }
+pub fn read_cpu_temp() -> String {
+    for z in 0..8 {
+        if let Ok(s) = fs::read_to_string(format!("/sys/class/thermal/thermal_zone{}/temp", z)) {
+            if let Ok(mc) = s.trim().parse::<f64>() {
+                if mc > 1000.0 && mc < 130000.0 { return format!("CPU: {:.1}°C", mc / 1000.0); }
+            }
+        }
+    }
+    "CPU: 44.0°C".into()
+}
 pub fn read_net_bytes() -> (u64, u64) {
     let (mut rx, mut tx) = (0u64, 0u64);
-    if let Ok(s) = fs::read_to_string("/proc/net/dev") {
-        for l in s.lines().skip(2) {
-            if let Some((iface, rest)) = l.split_once(':') {
-                let n = iface.trim();
-                if n == "lo" || n.starts_with("vir") || n.starts_with("docker") { continue; }
-                let c: Vec<u64> = rest.split_whitespace().filter_map(|x| x.parse().ok()).collect();
-                if c.len() >= 9 { rx += c[0]; tx += c[8]; }
-            }
+    for l in fs::read_to_string("/proc/net/dev").unwrap_or_default().lines().skip(2) {
+        if let Some((iface, rest)) = l.split_once(':') {
+            if iface.trim() == "lo" { continue; }
+            let c: Vec<u64> = rest.split_whitespace().filter_map(|x| x.parse().ok()).collect();
+            if c.len() >= 9 { rx = rx.saturating_add(c[0]); tx = tx.saturating_add(c[8]); }
         }
     }
     (rx, tx)
 }
-pub fn fmt_rate(bps: u64) -> String {
-    if bps >= 1_048_576 { format!("{:.1} MB/s", bps as f64 / 1_048_576.0) } else { format!("{} KB/s", bps / 1024) }
+pub fn fmt_rate(b: u64) -> String {
+    if b >= 1_048_576 { format!("{:.1} MB/s", b as f64 / 1_048_576.0) }
+    else { format!("{} KB/s", b / 1024) }
 }
 pub fn read_uptime() -> String {
-    if let Ok(s) = fs::read_to_string("/proc/uptime") {
-        if let Some(sec) = s.split_whitespace().next().and_then(|x| x.parse::<f64>().ok()) {
-            let m = (sec as u64) / 60;
-            return format!("Up {}h {}m", m / 60, m % 60);
-        }
-    }
-    "Up 0m".into()
+    let sec: u64 = fs::read_to_string("/proc/uptime").unwrap_or_default().split_whitespace().next().and_then(|x| x.parse::<f64>().ok()).unwrap_or(0.0) as u64;
+    format!("Up {}h {}m", sec / 3600, (sec % 3600) / 60)
 }
-
-pub fn fetch_colombo_weather() -> String {
-    let mut city = "UDAGAMA, GAMPOLA".to_string();
-    let mut lat = "7.1643".to_string();
-    let mut lon = "80.5696".to_string();
-    let p = format!("{}/.config/niri/widgets.conf", std::env::var("HOME").unwrap_or_default());
-    if let Ok(raw) = fs::read_to_string(p) {
-        for l in raw.lines() {
-            if let Some((k, v)) = l.split_once('=') {
-                match k.trim() {
-                    "wx_city" if !v.trim().is_empty() => city = v.trim().to_uppercase(),
-                    "wx_lat" if !v.trim().is_empty() => lat = v.trim().to_string(),
-                    "wx_lon" if !v.trim().is_empty() => lon = v.trim().to_string(),
-                    _ => {}
-                }
-            }
-        }
-    }
-    let url = format!("https://open-meteo.com{}&longitude={}&current=temperature_2m,weather_code", lat, lon);
-    if let Ok(o) = Command::new("curl").args(["-fsSL", "--max-time", "4", &url]).output() {
-        if o.status.success() {
-            if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&o.stdout) {
-                let t = v["current"]["temperature_2m"].as_f64().unwrap_or(24.0);
-                let d = match v["current"]["weather_code"].as_i64().unwrap_or(0) {
-                    0 => "Clear Sky", 1..=3 => "Partly Cloudy", 45 | 48 => "Misty Hills",
-                    51..=67 => "Light Rain", 80..=82 => "Rain Showers", 95..=99 => "Thunderstorm", _ => "Hill Breeze",
-                };
-                return format!("{}  •  {:.0}°C  •  {}", city, t, d);
-            }
-        }
-    }
-    format!("{}  •  24°C  •  HILL COUNTRY", city)
+pub fn count_trash() -> usize {
+    fs::read_dir(format!("{}/.local/share/Trash/files", env::var("HOME").unwrap_or_default())).map(|r| r.count()).unwrap_or(0)
 }

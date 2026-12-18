@@ -1,0 +1,207 @@
+use crate::{telemetry::*, theme::{get_kv, read_matugen}};
+use gtk4::{cairo::{FontSlant, FontWeight}, glib, prelude::*, Box as GtkBox, Button, DrawingArea, Label, Orientation};
+use std::{cell::{Cell, RefCell}, f64::consts::PI, rc::Rc, sync::{atomic::Ordering, Arc, Mutex}, time::Duration};
+
+pub fn build_mond_clock(box_in: &GtkBox) -> Rc<dyn Fn()> {
+    let area = DrawingArea::new();
+    area.set_content_width(390);
+    area.set_content_height(132);
+    let wx = Arc::new(Mutex::new(format!("{}  •  --°C", get_kv("wx_city", "Colombo").to_uppercase())));
+    {
+        let wxc = wx.clone();
+        std::thread::spawn(move || loop {
+            if get_kv("mond", "1") != "0" && get_kv("clock_show_wx", "1") != "0" {
+                let s = fetch_weather();
+                if let Ok(mut g) = wxc.lock() { *g = s; }
+            }
+            std::thread::sleep(Duration::from_secs(1800));
+        });
+    }
+    let wxc = wx.clone();
+    area.set_draw_func(move |_, cr, _, _| {
+        let pal = read_matugen();
+        let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
+        let df = get_kv("clock_day_font", "Anurati");
+        let bf = get_kv("clock_body_font", "JetBrainsMono Nerd Font");
+        let fw = if get_kv("clock_weight", "bold") == "normal" { FontWeight::Normal } else { FontWeight::Bold };
+        let sp: f64 = get_kv("clock_spacing", "4.0").parse().unwrap_or(4.0);
+        let dt = glib::DateTime::now_local().ok();
+        let day_s = dt.as_ref().and_then(|d| d.format("%A").ok()).map(|s| s.to_uppercase()).unwrap_or_else(|| "FRIDAY".into());
+        let date_s = dt.as_ref().and_then(|d| d.format("%d %B, %Y").ok()).map(|s| s.to_uppercase()).unwrap_or_default();
+        let fmt = if get_kv("clock_24h", "0") == "1" { "%H:%M:%S" } else { "%I:%M:%S %p" };
+        let tm_s = dt.as_ref().and_then(|d| d.format(fmt).ok()).map(|s| s.to_string()).unwrap_or_default();
+
+        let mut y = 34.0;
+        if get_kv("clock_show_day", "1") != "0" {
+            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.97);
+            cr.select_font_face(&df, FontSlant::Normal, fw); cr.set_font_size(34.0);
+            let mut x = 4.0;
+            for ch in day_s.chars() {
+                let s = ch.to_string(); cr.move_to(x, y); let _ = cr.show_text(&s);
+                x += cr.text_extents(&s).map(|e| e.x_advance()).unwrap_or(14.0) + sp;
+            }
+            y += 11.0;
+        } else { y = 14.0; }
+        if get_kv("clock_show_bar", "1") != "0" {
+            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.92); cr.rectangle(4.0, y, 136.0, 3.0); let _ = cr.fill(); y += 19.0;
+        }
+        cr.select_font_face(&bf, FontSlant::Normal, fw);
+        if get_kv("clock_show_date", "1") != "0" { cr.set_source_rgba(acc.0, acc.1, acc.2, 0.96); cr.set_font_size(12.0); cr.move_to(4.0, y); let _ = cr.show_text(&date_s); y += 26.0; }
+        if get_kv("clock_show_time", "1") != "0" { cr.set_source_rgba(fg.0, fg.1, fg.2, 0.96); cr.set_font_size(22.0); cr.move_to(4.0, y); let _ = cr.show_text(&tm_s); y += 20.0; }
+        if get_kv("clock_show_wx", "1") != "0" {
+            let ws = wxc.lock().map(|g| g.clone()).unwrap_or_default();
+            cr.set_source_rgba(sec.0, sec.1, sec.2, 0.92); cr.set_font_size(10.5); cr.move_to(4.0, y); let _ = cr.show_text(&ws); y += 16.0;
+        }
+        let tag = get_kv("clock_tag", "COLOMBO • SRI LANKA");
+        if get_kv("clock_show_tag", "1") != "0" && !tag.trim().is_empty() {
+            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.85); cr.set_font_size(9.2); cr.move_to(4.0, y); let _ = cr.show_text(&tag);
+        }
+    });
+    box_in.append(&area);
+    let ac = area.clone();
+    Rc::new(move || ac.queue_draw())
+}
+
+pub fn build_media_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
+    let lbl = Label::new(Some("No Active Media")); lbl.add_css_class("nw-row-txt"); lbl.set_xalign(0.0); lbl.set_max_width_chars(28); lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+    box_in.append(&lbl);
+    let bands = Arc::new(Mutex::new([0.04f64; 32]));
+    start_audio_thread(bands.clone());
+    let area = DrawingArea::new(); area.set_content_width(278); area.set_content_height(68);
+    let bc = bands.clone();
+    area.set_draw_func(move |_, cr, w, h| {
+        if get_kv("media_show_bars", "1") == "0" { return; }
+        let pal = read_matugen(); let acc = pal.acc_rgb;
+        let b = bc.lock().map(|g| *g).unwrap_or([0.04; 32]);
+        let bw = (w as f64 - 2.5 * 31.0) / 32.0;
+        for (i, &v) in b.iter().enumerate() {
+            let bh = (v * (h as f64 - 4.0)).max(4.0);
+            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.35 + 0.65 * v);
+            cr.rectangle(i as f64 * (bw + 2.5), h as f64 - bh, bw, bh); let _ = cr.fill();
+        }
+    });
+    box_in.append(&area);
+    let ac = area.clone();
+    glib::timeout_add_local(Duration::from_millis(45), move || {
+        if ac.is_visible() && AUDIO_RUNNING.load(Ordering::Relaxed) { ac.queue_draw(); }
+        glib::ControlFlow::Continue
+    });
+    let (lc, ac2) = (lbl.clone(), area.clone());
+    Rc::new(move || {
+        lc.set_visible(get_kv("media_show_title", "1") != "0");
+        if lc.is_visible() { lc.set_text(&read_now_playing()); }
+        ac2.set_visible(get_kv("media_show_bars", "1") != "0");
+        ac2.queue_draw();
+    })
+}
+
+pub fn build_sys_rings(box_in: &GtkBox) -> Rc<dyn Fn()> {
+    let area = DrawingArea::new(); area.set_content_width(232); area.set_content_height(64);
+    let prev = Rc::new(RefCell::new(read_cpu_times()));
+    let vals = Rc::new(RefCell::new((0.0f64, read_mem_pct(), read_disk_pct(), read_bat_pct())));
+    let vc = vals.clone();
+    area.set_draw_func(move |_, cr, w, _| {
+        let pal = read_matugen(); let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
+        let (cpu, ram, dsk, bat) = *vc.borrow();
+        let mut items = vec![("CPU", cpu), ("RAM", ram), ("DSK", dsk)];
+        if let Some(b) = bat { items.push(("BAT", b)); }
+        let step = w as f64 / items.len() as f64;
+        for (i, (nm, v)) in items.iter().enumerate() {
+            let cx = step * (i as f64 + 0.5); let cy = 24.0; let r = 18.0;
+            cr.set_line_width(3.8);
+            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.18); cr.new_sub_path(); cr.arc(cx, cy, r, 0.0, 2.0 * PI); let _ = cr.stroke();
+            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.94); cr.new_sub_path(); cr.arc(cx, cy, r, -PI / 2.0, -PI / 2.0 + 2.0 * PI * v.clamp(0.0, 1.0)); let _ = cr.stroke();
+            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.96); cr.set_font_size(9.5); cr.move_to(cx - 11.0, cy + 3.0); let _ = cr.show_text(&format!("{:.0}%", v * 100.0));
+            cr.set_source_rgba(sec.0, sec.1, sec.2, 0.90); cr.set_font_size(8.5); cr.move_to(cx - 9.0, 56.0); let _ = cr.show_text(nm);
+        }
+    });
+    box_in.append(&area);
+    let ac = area.clone();
+    Rc::new(move || {
+        let (t1, i1) = *prev.borrow(); let (t2, i2) = read_cpu_times(); *prev.borrow_mut() = (t2, i2);
+        let dt = t2.saturating_sub(t1) as f64;
+        let cpu = if dt > 0.0 { 1.0 - (i2.saturating_sub(i1) as f64 / dt) } else { 0.0 };
+        *vals.borrow_mut() = (cpu, read_mem_pct(), read_disk_pct(), read_bat_pct());
+        ac.queue_draw();
+    })
+}
+
+pub fn build_net_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
+    let l1 = Label::new(Some("↓ 0 KB/s   ↑ 0 KB/s")); l1.add_css_class("nw-row-txt"); l1.set_xalign(0.0);
+    let l2 = Label::new(Some(&read_uptime())); l2.add_css_class("nw-app-lbl"); l2.set_xalign(0.0);
+    box_in.append(&l1); box_in.append(&l2);
+    let prev = Rc::new(RefCell::new(read_net_bytes()));
+    Rc::new(move || {
+        let (r1, t1) = *prev.borrow(); let (r2, t2) = read_net_bytes(); *prev.borrow_mut() = (r2, t2);
+        l1.set_text(&format!("↓ {}   ↑ {}", fmt_rate(r2.saturating_sub(r1)), fmt_rate(t2.saturating_sub(t1))));
+        l2.set_text(&read_uptime());
+    })
+}
+
+pub fn build_analog_clock(box_in: &GtkBox) -> Rc<dyn Fn()> {
+    let area = DrawingArea::new(); area.set_content_width(112); area.set_content_height(112);
+    area.set_draw_func(|_, cr, w, h| {
+        let pal = read_matugen(); let (fg, acc) = (pal.fg_rgb, pal.acc_rgb);
+        let (cx, cy, r) = (w as f64 * 0.5, h as f64 * 0.5, 48.0);
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.25); cr.set_line_width(1.6);
+        cr.new_sub_path(); cr.arc(cx, cy, r, 0.0, 2.0 * PI); let _ = cr.stroke();
+        if let Ok(dt) = glib::DateTime::now_local() {
+            let hr = (dt.hour() % 12) as f64 + dt.minute() as f64 / 60.0;
+            let mn = dt.minute() as f64 + dt.second() as f64 / 60.0;
+            let sc = dt.second() as f64;
+            for (ang, len, lw, col) in [
+                (hr * PI / 6.0 - PI / 2.0, 24.0, 2.8, fg),
+                (mn * PI / 30.0 - PI / 2.0, 36.0, 2.0, fg),
+                (sc * PI / 30.0 - PI / 2.0, 41.0, 1.2, acc),
+            ] {
+                cr.set_source_rgba(col.0, col.1, col.2, 0.95); cr.set_line_width(lw);
+                cr.move_to(cx, cy); cr.line_to(cx + ang.cos() * len, cy + ang.sin() * len); let _ = cr.stroke();
+            }
+        }
+    });
+    box_in.append(&area);
+    let ac = area.clone();
+    Rc::new(move || ac.queue_draw())
+}
+
+pub fn build_pomo_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
+    let lbl = Label::new(Some("25:00  •  PAUSED")); lbl.add_css_class("nw-calc-disp");
+    let row = GtkBox::new(Orientation::Horizontal, 6);
+    let b_tog = Button::with_label("Start / Pause"); b_tog.add_css_class("nw-pill-btn");
+    let b_rst = Button::with_label("Reset"); b_rst.add_css_class("nw-pill-btn");
+    row.append(&b_tog); row.append(&b_rst);
+    box_in.append(&lbl); box_in.append(&row);
+    let secs = Rc::new(Cell::new(1500u32));
+    let run = Rc::new(Cell::new(false));
+    { let (s, r) = (secs.clone(), run.clone()); b_tog.connect_clicked(move |_| { if s.get() == 0 { s.set(1500); } r.set(!r.get()); }); }
+    { let (s, r, l) = (secs.clone(), run.clone(), lbl.clone()); b_rst.connect_clicked(move |_| { r.set(false); s.set(1500); l.set_text("25:00  •  PAUSED"); }); }
+    Rc::new(move || {
+        if run.get() && secs.get() > 0 { secs.set(secs.get() - 1); if secs.get() == 0 { run.set(false); } }
+        let s = secs.get();
+        lbl.set_text(&format!("{:02}:{:02}  •  {}", s / 60, s % 60, if run.get() { "ACTIVE" } else { "PAUSED" }));
+    })
+}
+
+pub fn build_simple_cards(th_box: &GtkBox, q_box: &GtkBox, tr_box: &GtkBox) -> Rc<dyn Fn()> {
+    let l_th = Label::new(Some(&read_cpu_temp())); l_th.add_css_class("nw-row-txt"); l_th.set_xalign(0.0);
+    let l_bt = Label::new(Some("Power: Optimal")); l_bt.add_css_class("nw-app-lbl"); l_bt.set_xalign(0.0);
+    th_box.append(&l_th); th_box.append(&l_bt);
+
+    let quotes = ["Simplicity is the soul of efficiency.", "Make it work, make it right, make it fast.", "Small steps every day build great things.", "Stay curious, keep building, enjoy the flow."];
+    let qi = Rc::new(Cell::new(0usize));
+    let l_q = Label::new(Some(quotes[0])); l_q.add_css_class("nw-row-txt"); l_q.set_wrap(true); l_q.set_max_width_chars(28); l_q.set_xalign(0.0);
+    let b_q = Button::with_label("Next Quote"); b_q.add_css_class("nw-pill-btn");
+    { let (qic, lqc) = (qi.clone(), l_q.clone()); b_q.connect_clicked(move |_| { let n = (qic.get() + 1) % quotes.len(); qic.set(n); lqc.set_text(quotes[n]); }); }
+    q_box.append(&l_q); q_box.append(&b_q);
+
+    let l_tr = Label::new(Some(&format!("{} items", count_trash()))); l_tr.add_css_class("nw-row-txt"); l_tr.set_xalign(0.0);
+    let b_tr = Button::with_label("Open Trash"); b_tr.add_css_class("nw-pill-btn");
+    b_tr.connect_clicked(|_| { let _ = std::process::Command::new("sh").args(["-c", "setsid -f thunar trash:/// >/dev/null 2>&1"]).spawn(); });
+    tr_box.append(&l_tr); tr_box.append(&b_tr);
+
+    Rc::new(move || {
+        l_th.set_text(&read_cpu_temp());
+        l_bt.set_text(&if let Some(b) = read_bat_pct() { format!("Battery: {:.0}%  •  Healthy", b * 100.0) } else { "AC Power  •  Optimal".into() });
+        l_tr.set_text(&format!("{} items", count_trash()));
+    })
+}
