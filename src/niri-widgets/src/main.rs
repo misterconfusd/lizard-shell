@@ -7,7 +7,7 @@ mod widgets_interactive;
 use cards::make_widget_win;
 use gtk4::{glib, prelude::*, Application, CssProvider, Window};
 use gtk4_layer_shell::{Layer, LayerShell};
-use std::{cell::{Cell, RefCell}, env, fs, os::raw::c_int, rc::Rc, sync::atomic::{AtomicBool, Ordering}, time::{Duration, SystemTime}};
+use std::{cell::Cell, env, fs, os::raw::c_int, rc::Rc, sync::atomic::{AtomicBool, Ordering}, time::{Duration, SystemTime}};
 use theme::{cfg_path, get_kv, read_matugen, MatugenPalette};
 use widgets_display::*;
 use widgets_interactive::*;
@@ -105,7 +105,7 @@ fn main() {
         let is_top = Rc::new(Cell::new(false));
         let last_cfg = Rc::new(Cell::new(SystemTime::UNIX_EPOCH));
         let last_mat = Rc::new(Cell::new(SystemTime::UNIX_EPOCH));
-        let mat_p = format!("{}/.config/gtk-4.0/colors.css", env::var("HOME").unwrap_or_default());
+        let mat_p = format!("{}/.config/waybar/colors.css", env::var("HOME").unwrap_or_default());
         let tick = Rc::new(Cell::new(0u32));
 
         glib::timeout_add_local(Duration::from_millis(250), move || {
@@ -137,7 +137,7 @@ fn main() {
                 if wins[8].1.is_visible() { u_analog(); }
             }
             if n % 60 == 0 { unsafe { libc::malloc_trim(0); } }
-            ControlFlow::Continue
+            glib::ControlFlow::Continue
         });
     });
     app.run();

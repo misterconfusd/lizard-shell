@@ -36,7 +36,7 @@ pub fn hex_to_rgb(h: &str) -> (f64, f64, f64) {
 pub fn read_matugen() -> MatugenPalette {
     let home = env::var("HOME").unwrap_or_default();
     let (mut bg, mut fg, mut acc, mut sec) = (String::from("#1e1e2e"), String::from("#cdd6f4"), String::from("#cba6f7"), String::from("#89b4fa"));
-    for p in [format!("{}/.config/gtk-4.0/colors.css", home), format!("{}/.config/gtk-3.0/colors.css", home)] {
+    for p in [format!("{}/.config/waybar/colors.css", home), format!("{}/.config/gtk-4.0/gtk.css", home)] {
         if let Ok(raw) = fs::read_to_string(p) {
             for l in raw.lines() {
                 if let Some(r) = l.trim().trim_end_matches(';').strip_prefix("@define-color ") {
