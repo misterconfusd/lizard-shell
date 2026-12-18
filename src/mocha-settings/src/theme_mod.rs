@@ -143,6 +143,9 @@ fn apply_live_css(prov: &CssProvider, pri: &str, bg: &str, surf: &str, txt: &str
         "window, window.background, .ms-win, .ms-root {{ background-color: {bg}; color: {txt}; }}
          .ms-side, .ms-card, .ms-row {{ background-color: {surf}; color: {txt}; border-color: {brd}; }}
          .ts-drawer {{ background-color: {bg}; color: {txt}; border: 2px solid {brd}; }}
+         scale trough {{ background-color: alpha({txt}, 0.18); min-height: 6px; border-radius: 99px; }}
+         scale highlight {{ background-color: {pri}; min-height: 6px; border-radius: 99px; }}
+         scale slider {{ background-color: {txt}; border: 2px solid {pri}; min-width: 14px; min-height: 14px; border-radius: 99px; margin: -5px 0; }}
          .ts-btn {{ color: {txt}; }}
          .ts-input {{ background-color: {surf}; color: {txt}; }}
          .ts-btn.accent, stackswitcher button:checked {{ background-color: {pri}; color: {bg}; }}
@@ -356,13 +359,27 @@ pub fn build_appearance_page(p_dy: &CssProvider) -> GtkBox {
         {
             let rc = role_colors.clone();
             prev_area.set_draw_func(move |_, cr, w, h| {
+                let (wf, hf, rad) = (w as f64, h as f64, 10.0);
+                let pi = std::f64::consts::PI;
+                cr.new_sub_path();
+                cr.arc(wf - rad, rad, rad, -pi / 2.0, 0.0);
+                cr.arc(wf - rad, hf - rad, rad, 0.0, pi / 2.0);
+                cr.arc(rad, hf - rad, rad, pi / 2.0, pi);
+                cr.arc(rad, rad, rad, pi, 1.5 * pi);
+                cr.close_path();
+                cr.save().ok();
+                cr.clip();
                 let m = rc.borrow();
                 let keys = ["primary", "secondary", "background", "surface", "surface_hi", "text", "subtext", "border", "border_dim", "urgent"];
-                let sw = w as f64 / keys.len() as f64;
+                let sw = wf / keys.len() as f64;
                 for (i, k) in keys.iter().enumerate() {
                     let (r, g, b) = hex_to_rgb_f64(m.get(*k).map(|s| s.as_str()).unwrap_or("#1e1e2e"));
-                    cr.set_source_rgb(r, g, b); cr.rectangle(i as f64 * sw, 0.0, sw + 0.5, h as f64); let _ = cr.fill();
+                    cr.set_source_rgb(r, g, b); cr.rectangle(i as f64 * sw, 0.0, sw + 0.6, hf); let _ = cr.fill();
                 }
+                cr.restore().ok();
+                cr.set_source_rgba(1.0, 1.0, 1.0, 0.16);
+                cr.set_line_width(1.0);
+                let _ = cr.stroke();
             });
         }
         g_card.append(&prev_area); g_card.append(&wheel_area);

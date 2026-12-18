@@ -1,7 +1,12 @@
 {
-  "primary": "#fabd2f",
-  "background": "#1d2021",
-  "surface": "#282828",
-  "text": "#fbf1c7",
-  "border": "#fabd2f"
+  "primary": "#cbfac5",
+  "secondary": "#cbfadc",
+  "background": "#131413",
+  "surface": "#1f211f",
+  "surface_hi": "#2e302d",
+  "text": "#dff5dc",
+  "subtext": "#abc7a7",
+  "border": "#cbfac5",
+  "border_dim": "#3e423d",
+  "urgent": "#f38ba8"
 }
