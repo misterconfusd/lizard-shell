@@ -8290,3 +8290,10 @@ NemoDesktopWindow > *,
 @define-color theme_selected_fg_color #131413;
 @define-color insensitive_bg_color #1f211f;
 @define-color borders #cbfac5;
+/* LAYOUT_TUNER_OVERRIDE */
+decoration, window.csd, window.background:not(.nb-win), headerbar, popover > contents, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
+window.popup decoration, popover.background > contents, menu, .menu, .context-menu { border-radius: 14px; border-width: 2px; margin: 2px; }
+frame > border, .card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
+button, entry, combobox, spinbutton, row, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
+* { font-family: 'JetBrains Mono', sans-serif; font-weight: 600; }
