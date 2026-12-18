@@ -103,7 +103,7 @@ fn make_action_row(icon_name: &str, title: &str, subtitle: &str, control: &impl 
     badge.set_valign(Align::Center);
     badge.set_halign(Align::Start);
     badge.set_hexpand(false);
-    let ico = Gtkgtk4::Image::from_icon_name(icon_name);
+    let ico = GtkImage::from_icon_name(icon_name);
     ico.set_pixel_size(16);
     ico.set_halign(Align::Center);
     ico.set_valign(Align::Center);
@@ -688,7 +688,7 @@ pub fn build_about_page() -> ScrolledWindow {
     badge.add_css_class("ms-ico-badge");
     badge.set_valign(Align::Center);
     badge.set_halign(Align::Center);
-    let ico = gtk4::Image::from_icon_name("preferences-desktop-display-symbolic");
+    let ico = GtkImage::from_icon_name("preferences-desktop-display-symbolic");
     ico.set_pixel_size(22); ico.set_vexpand(true); ico.set_halign(Align::Center);
     badge.append(&ico);
     hero.append(&badge);
@@ -714,7 +714,7 @@ pub fn build_about_page() -> ScrolledWindow {
     let mk_spec_row = |icon: &str, k: &str, v: &str| -> GtkBox {
         let row = GtkBox::new(Orientation::Horizontal, 10);
         row.add_css_class("ms-row");
-        let ic = gtk4::Image::from_icon_name(icon); ic.set_pixel_size(16);
+        let ic = GtkImage::from_icon_name(icon); ic.set_pixel_size(16);
         let kl = Label::new(Some(k)); kl.add_css_class("ms-sub"); kl.set_xalign(0.0); kl.set_width_chars(15);
         let vl = Label::new(Some(if v.is_empty() { "N/A" } else { v }));
         vl.add_css_class("ms-lbl"); vl.set_xalign(1.0); vl.set_hexpand(true);
