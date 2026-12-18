@@ -729,147 +729,88 @@ pub fn build_ime_section() -> GtkBox {
     let root = GtkBox::new(Orientation::Vertical, 10);
     root.set_margin_top(10);
 
-    let hdr = Label::new(Some("Input Method & .mim Layouts (niri-ime)"));
+    let hdr = Label::new(Some("Input & Multilingual IME"));
     hdr.add_css_class("ms-sec"); hdr.set_xalign(0.0); root.append(&hdr);
 
-    let sub = Label::new(Some("Toggle with Ctrl+Space or add custom .mim layouts from /usr/share/m17n or ~/.m17n.d."));
+    let sub = Label::new(Some("Zero-dependency native Rust Wayland IME (~1.2 MB RAM, 0% idle CPU). Press Ctrl+Space anywhere to toggle."));
     sub.add_css_class("ms-sub"); sub.set_xalign(0.0); sub.set_wrap(true); root.append(&sub);
 
     let home = std::env::var("HOME").unwrap_or_default();
-    let cfg_path = format!("{}/.cache/niri-ime.conf", home);
-    let list_path = format!("{}/.cache/niri-ime-list.conf", home);
-    let custom_dir = format!("{}/.m17n.d", home);
+    let state_file = format!("{}/.cache/niri-ime.conf", home);
+    let custom_dir = format!("{}/.config/niri/ime-layouts", home);
     let _ = fs::create_dir_all(&custom_dir);
 
     let read_state = || -> (bool, String) {
-        let (mut act, mut lay) = (false, "si-helakuru-phonetic".to_string());
-        if let Ok(raw) = fs::read_to_string(&cfg_path) {
+        let (mut act, mut lay) = (false, "sinhala-phonetic".to_string());
+        if let Ok(raw) = fs::read_to_string(&state_file) {
             for l in raw.lines() {
                 if let Some((k, v)) = l.split_once('=') {
-                    match k.trim() {
-                        "active" => act = v.trim() == "true",
-                        "layout" if !v.trim().is_empty() => lay = v.trim().to_string(),
-                        _ => {}
-                    }
+                    if k.trim() == "active" { act = v.trim() == "true"; }
+                    else if k.trim() == "layout" && !v.trim().is_empty() { lay = v.trim().to_string(); }
                 }
             }
         }
         (act, lay)
     };
+    let (_init_act, init_lay) = read_state();
 
-    let (init_act, init_lay) = read_state();
+    let card = GtkBox::new(Orientation::Vertical, 8);
+    card.add_css_class("ms-card");
 
-    // 1. Enable/Disable & Active Shortcut Card
-    let status_card = GtkBox::new(Orientation::Vertical, 8);
-    status_card.add_css_class("ms-card");
-
-    let daemon_running = Command::new("pgrep").args(["-x", "niri-ime"]).output().map(|o| o.status.success()).unwrap_or(false);
-    let sw_en = Switch::new();
-    sw_en.set_active(daemon_running); sw_en.set_valign(Align::Center); sw_en.set_can_focus(false);
-    let cp_srv = cfg_path.clone();
-    sw_en.connect_state_set(move |_, on| {
+    let running = Command::new("pgrep").args(["-x", "niri-ime"]).output().map(|o| o.status.success()).unwrap_or(false);
+    let sw_srv = Switch::new(); sw_srv.set_active(running); sw_srv.set_valign(Align::Center); sw_srv.set_can_focus(false);
+    sw_srv.connect_state_set(move |_, on| {
         if on {
-            spawn_sh("pgrep -x niri-ime >/dev/null || nohup \"$HOME/.local/bin/niri-ime\" >/dev/null 2>&1 &");
+            spawn_sh(r#"pgrep -x niri-ime >/dev/null || setsid -f "$HOME/.local/bin/niri-ime" >/dev/null 2>&1"#);
             spawn_sh(r#"grep -q 'spawn-at-startup "niri-ime"' "$HOME/.config/niri/config.kdl" || sed -i '/spawn-at-startup "niri-bar"/a spawn-at-startup "niri-ime"' "$HOME/.config/niri/config.kdl""#);
         } else {
-            let _ = fs::write(&cp_srv, "active=false\nlayout=si-helakuru-phonetic\n");
-            spawn_sh(r#"pkill -x niri-ime || true; sed -i '/spawn-at-startup "niri-ime"/d' "$HOME/.config/niri/config.kdl""#);
+            spawn_sh(r#"pkill -9 -x niri-ime 2>/dev/null || true; sed -i '/spawn-at-startup "niri-ime"/d' "$HOME/.config/niri/config.kdl""#);
         }
         glib::Propagation::Proceed
     });
-    status_card.append(&make_action_row("system-run-symbolic", "Enable niri-ime Service", "Run Wayland m17n engine in background (toggle active layout with Ctrl+Space)", &sw_en));
+    card.append(&make_action_row("input-keyboard-symbolic", "Enable Native Rust IME Service", "Lightweight Wayland input method daemon (< 1.2 MB RAM)", &sw_srv));
 
-    // Scan all available .mim layouts on system + ~/.m17n.d
-    let scan_mims = || -> Vec<String> {
-        let mut set = std::collections::BTreeSet::new();
-        for dir in ["/usr/share/m17n", &format!("{}/.m17n.d", std::env::var("HOME").unwrap_or_default())] {
-            if let Ok(rd) = fs::read_dir(dir) {
-                for e in rd.flatten() {
-                    let p = e.path();
-                    if p.extension().and_then(|s| s.to_str()) == Some("mim") {
-                        if let Some(stem) = p.file_stem().and_then(|s| s.to_str()) {
-                            set.insert(stem.to_string());
-                        }
-                    }
+    let mut layouts = vec!["sinhala-phonetic".to_string()];
+    if let Ok(rd) = fs::read_dir(&custom_dir) {
+        for ent in rd.flatten() {
+            let p = ent.path();
+            if p.extension().and_then(|e| e.to_str()) == Some("conf") {
+                if let Some(stem) = p.file_stem().and_then(|s| s.to_str()) {
+                    layouts.push(stem.to_string());
                 }
             }
         }
-        set.into_iter().collect()
-    };
-
-    let all_mims = Rc::new(RefCell::new(scan_mims()));
-    let dd_all = {
-        let b = all_mims.borrow();
-        let mim_refs: Vec<&str> = b.iter().map(|s| s.as_str()).collect();
-        DropDown::from_strings(&mim_refs)
-    };
-    if let Some(idx) = all_mims.borrow().iter().position(|x| x == &init_lay) {
-        dd_all.set_selected(idx as u32);
     }
-
-    let btn_use = Button::with_label("Set Active");
-    btn_use.add_css_class("ms-btn");
-    let (dd_c, mims_c, cp_use, lp_use) = (dd_all.clone(), all_mims.clone(), cfg_path.clone(), list_path.clone());
-    btn_use.connect_clicked(move |_| {
-        let idx = dd_c.selected() as usize;
-        if let Some(chosen) = mims_c.borrow().get(idx).cloned() {
-            let _ = fs::write(&cp_use, format!("active=true\nlayout={}\n", chosen));
-            let mut favs: Vec<String> = fs::read_to_string(&lp_use).unwrap_or_default().lines().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
-            if !favs.contains(&chosen) { favs.push(chosen); let _ = fs::write(&lp_use, favs.join("\n") + "\n"); }
-            spawn_sh("pkill -USR1 -x niri-ime || true");
-        }
-    });
-
-    let pick_row = GtkBox::new(Orientation::Horizontal, 8);
-    dd_all.set_hexpand(true);
-    pick_row.append(&dd_all);
-    pick_row.append(&btn_use);
-    status_card.append(&pick_row);
-
-    // Import custom .mim file button
-    let btn_import = Button::with_label("+ Import Custom .mim File into ~/.m17n.d");
-    btn_import.add_css_class("ms-btn");
-    let (cdir_c, dd_imp, mims_imp, cp_imp, lp_imp) = (custom_dir.clone(), dd_all.clone(), all_mims.clone(), cfg_path.clone(), list_path.clone());
-    btn_import.connect_clicked(move |btn| {
-        let dialog = gtk4::FileDialog::builder().title("Select .mim Layout File").build();
-        let filter = gtk4::FileFilter::new();
-        filter.set_name(Some("m17n Input Method (*.mim)"));
-        filter.add_pattern("*.mim");
-        let filters = gtk4::gio::ListStore::new::<gtk4::FileFilter>();
-        filters.append(&filter);
-        dialog.set_filters(Some(&filters));
-
-        let root_win = btn.root().and_downcast::<gtk4::Window>();
-        let (cd, ddc, mc, cp, lp) = (cdir_c.clone(), dd_imp.clone(), mims_imp.clone(), cp_imp.clone(), lp_imp.clone());
-        dialog.open(root_win.as_ref(), gtk4::gio::Cancellable::NONE, move |res| {
-            if let Ok(file) = res {
-                if let Some(src_path) = file.path() {
-                    if let Some(fname) = src_path.file_name() {
-                        let dst = std::path::Path::new(&cd).join(fname);
-                        if fs::copy(&src_path, &dst).is_ok() {
-                            if let Some(stem) = dst.file_stem().and_then(|s| s.to_str()) {
-                                let stem_s = stem.to_string();
-                                {
-                                    let mut list = mc.borrow_mut();
-                                    if !list.contains(&stem_s) { list.push(stem_s.clone()); list.sort(); }
-                                    let refs: Vec<&str> = list.iter().map(|s| s.as_str()).collect();
-                                    ddc.set_model(Some(&gtk4::StringList::new(&refs)));
-                                    if let Some(pos) = list.iter().position(|x| x == &stem_s) { ddc.set_selected(pos as u32); }
-                                }
-                                let _ = fs::write(&cp, format!("active=true\nlayout={}\n", stem_s));
-                                let mut favs: Vec<String> = fs::read_to_string(&lp).unwrap_or_default().lines().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
-                                if !favs.contains(&stem_s) { favs.push(stem_s); let _ = fs::write(&lp, favs.join("\n") + "\n"); }
-                                spawn_sh("pkill -9 -f niri-ime || true; nohup \"$HOME/.local/bin/niri-ime\" >/dev/null 2>&1 &");
-                            }
-                        }
-                    }
-                }
+    let refs: Vec<&str> = layouts.iter().map(|s| s.as_str()).collect();
+    let dd = DropDown::from_strings(&refs);
+    if let Some(idx) = layouts.iter().position(|x| x == &init_lay) { dd.set_selected(idx as u32); }
+    dd.set_valign(Align::Center);
+    {
+        let lays_c = layouts.clone();
+        dd.connect_selected_notify(move |d| {
+            if let Some(sel) = lays_c.get(d.selected() as usize) {
+                spawn_sh(&format!(r#"pgrep -x niri-ime >/dev/null || setsid -f "$HOME/.local/bin/niri-ime" >/dev/null 2>&1; sleep 0.05; "$HOME/.local/bin/niri-ime" set "{}""#, sel));
             }
         });
-    });
-    status_card.append(&btn_import);
+    }
+    card.append(&make_action_row("preferences-desktop-locale-symbolic", "Active Input Layout", "Built-in Sinhala Phonetic or custom .conf rules", &dd));
 
-    root.append(&status_card);
+    let btn_row = GtkBox::new(Orientation::Horizontal, 8);
+    let btn_tog = Button::with_label("Toggle On / Off (Ctrl+Space)"); btn_tog.add_css_class("ms-btn");
+    btn_tog.connect_clicked(|_| {
+        spawn_sh(r#"pgrep -x niri-ime >/dev/null || setsid -f "$HOME/.local/bin/niri-ime" >/dev/null 2>&1; sleep 0.05; "$HOME/.local/bin/niri-ime" toggle"#);
+    });
+    let btn_dir = Button::with_label("Open Custom Layouts Folder"); btn_dir.add_css_class("ms-btn");
+    {
+        let cd = custom_dir.clone();
+        btn_dir.connect_clicked(move |_| {
+            spawn_sh(&format!(r#"setsid -f xdg-open "{}" >/dev/null 2>&1"#, cd));
+        });
+    }
+    btn_row.append(&btn_tog); btn_row.append(&btn_dir);
+    card.append(&btn_row);
+
+    root.append(&card);
     root
 }
 
@@ -880,7 +821,7 @@ pub fn build_widgets_section() -> GtkBox {
     let hdr = Label::new(Some("Desktop & Widgets"));
     hdr.add_css_class("ms-sec"); hdr.set_xalign(0.0); root.append(&hdr);
 
-    let sub = Label::new(Some("Toggle individual widgets, switch greeting animations, or press Mod+D anytime to bring widgets above open windows."));
+    let sub = Label::new(Some("Customize individual widget scale/opacity/radius, particle physics, custom texts, or press Mod+D to bring widgets to front."));
     sub.add_css_class("ms-sub"); sub.set_xalign(0.0); sub.set_wrap(true); root.append(&sub);
 
     let home = std::env::var("HOME").unwrap_or_default();
@@ -896,7 +837,6 @@ pub fn build_widgets_section() -> GtkBox {
         }
         def.to_string()
     };
-
     let set_kv = |p: &str, key: &str, val: &str| {
         if let Some(parent) = std::path::Path::new(p).parent() { let _ = fs::create_dir_all(parent); }
         let mut lines: Vec<String> = fs::read_to_string(p).unwrap_or_default().lines()
@@ -910,8 +850,7 @@ pub fn build_widgets_section() -> GtkBox {
     srv_card.add_css_class("ms-card");
 
     let running = Command::new("pgrep").args(["-x", "niri-widgets"]).output().map(|o| o.status.success()).unwrap_or(false);
-    let sw_srv = Switch::new();
-    sw_srv.set_active(running); sw_srv.set_valign(Align::Center); sw_srv.set_can_focus(false);
+    let sw_srv = Switch::new(); sw_srv.set_active(running); sw_srv.set_valign(Align::Center); sw_srv.set_can_focus(false);
     sw_srv.connect_state_set(move |_, on| {
         if on {
             spawn_sh(r#"pgrep -x niri-widgets >/dev/null || nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
@@ -923,29 +862,47 @@ pub fn build_widgets_section() -> GtkBox {
     });
     srv_card.append(&make_action_row("preferences-desktop-display-symbolic", "Enable Desktop Widgets Service", "Run niri-widgets layer-shell suite at login", &sw_srv));
 
-    let dd_anim = DropDown::from_strings(&["Matrix Rain", "Dots Flow", "Pulse Wave"]);
+    let dd_anim = DropDown::from_strings(&["Micro-Dot Swarm", "Tiny Dots Wave", "Drifting Sparks"]);
     dd_anim.set_selected(get_kv("anim", "0").parse::<u32>().unwrap_or(0).min(2));
     dd_anim.set_valign(Align::Center);
     {
         let cp_a = cfg_path.clone();
         dd_anim.connect_selected_notify(move |dd| {
             set_kv(&cp_a, "anim", &dd.selected().to_string());
-            spawn_sh(r#"pkill -x niri-widgets || true; nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
+            spawn_sh(r#"pgrep -x niri-widgets >/dev/null || nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
         });
     }
-    srv_card.append(&make_action_row("applications-graphics-symbolic", "Greeting Animation Preset", "Visual effect behind the desktop greeting card", &dd_anim));
+    srv_card.append(&make_action_row("applications-graphics-symbolic", "Particle Animation Preset", "Interactive micro-dots that react to drag physics", &dd_anim));
 
-    let sw_snap = Switch::new();
-    sw_snap.set_active(get_kv("snap", "1") != "0"); sw_snap.set_valign(Align::Center); sw_snap.set_can_focus(false);
-    {
-        let cp_s = cfg_path.clone();
-        sw_snap.connect_state_set(move |_, on| {
-            set_kv(&cp_s, "snap", if on { "1" } else { "0" });
-            spawn_sh(r#"pkill -x niri-widgets || true; nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
+    for (key, title, desc, def) in [
+        ("snap", "Snap to Grid (20px)", "Magnetic alignment to 20px grid and screen edges", "1"),
+        ("wobble", "Drag Spring Wobble", "Elastic tilt & spring physics while dragging widgets", "1"),
+        ("clock_24h", "24-Hour Clock Format", "Use 24-hour time instead of 12-hour AM/PM", "0"),
+    ] {
+        let sw = Switch::new(); sw.set_active(get_kv(key, def) != "0"); sw.set_valign(Align::Center); sw.set_can_focus(false);
+        let cp = cfg_path.clone(); let ks = key.to_string();
+        sw.connect_state_set(move |_, on| {
+            set_kv(&cp, &ks, if on { "1" } else { "0" });
+            spawn_sh(r#"pgrep -x niri-widgets >/dev/null || nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
             glib::Propagation::Proceed
         });
+        srv_card.append(&make_action_row("view-grid-symbolic", title, desc, &sw));
     }
-    srv_card.append(&make_action_row("view-grid-symbolic", "Snap to Grid (20px)", "Magnetic alignment to 20px grid and screen edges while dragging", &sw_snap));
+
+    let txt_row = GtkBox::new(Orientation::Horizontal, 6);
+    let ent_gr = Entry::new(); ent_gr.set_placeholder_text(Some("Custom Greeting (blank = auto)")); ent_gr.set_text(&get_kv("greet_text", "")); ent_gr.set_hexpand(true);
+    let ent_tg = Entry::new(); ent_tg.set_placeholder_text(Some("Clock / Card Tagline")); ent_tg.set_text(&get_kv("clock_tag", "UDAGAMA • HILL COUNTRY")); ent_tg.set_hexpand(true);
+    let btn_tx = Button::with_label("Apply Text"); btn_tx.add_css_class("ms-btn");
+    {
+        let cp_t = cfg_path.clone(); let (eg, et) = (ent_gr.clone(), ent_tg.clone());
+        btn_tx.connect_clicked(move |_| {
+            set_kv(&cp_t, "greet_text", eg.text().trim());
+            set_kv(&cp_t, "clock_tag", et.text().trim());
+            spawn_sh(r#"pgrep -x niri-widgets >/dev/null || nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
+        });
+    }
+    txt_row.append(&ent_gr); txt_row.append(&ent_tg); txt_row.append(&btn_tx);
+    srv_card.append(&make_action_row("insert-text-symbolic", "Custom Greeting & Clock Tagline", "Personalize the text shown on your Mond clock & greeting card", &txt_row));
 
     let wx_row = GtkBox::new(Orientation::Horizontal, 6);
     let ent_city = Entry::new(); ent_city.set_text(&get_kv("wx_city", "Udagama, Gampola")); ent_city.set_hexpand(true);
@@ -953,72 +910,107 @@ pub fn build_widgets_section() -> GtkBox {
     let ent_lon = Entry::new(); ent_lon.set_text(&get_kv("wx_lon", "80.5696")); ent_lon.set_width_chars(8);
     let btn_wx = Button::with_label("Save"); btn_wx.add_css_class("ms-btn");
     {
-        let cp_w = cfg_path.clone();
-        let (ec, ela, elo) = (ent_city.clone(), ent_lat.clone(), ent_lon.clone());
+        let cp_w = cfg_path.clone(); let (ec, ela, elo) = (ent_city.clone(), ent_lat.clone(), ent_lon.clone());
         btn_wx.connect_clicked(move |_| {
-            set_kv(&cp_w, "wx_city", ec.text().trim());
-            set_kv(&cp_w, "wx_lat", ela.text().trim());
-            set_kv(&cp_w, "wx_lon", elo.text().trim());
-            spawn_sh(r#"pkill -x niri-widgets || true; nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
+            set_kv(&cp_w, "wx_city", ec.text().trim()); set_kv(&cp_w, "wx_lat", ela.text().trim()); set_kv(&cp_w, "wx_lon", elo.text().trim());
+            spawn_sh(r#"pgrep -x niri-widgets >/dev/null || nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
         });
     }
     wx_row.append(&ent_city); wx_row.append(&ent_lat); wx_row.append(&ent_lon); wx_row.append(&btn_wx);
     srv_card.append(&make_action_row("weather-clear-symbolic", "Weather Location (City, Lat, Lon)", "Default: Udagama, Gampola (7.1643, 80.5696)", &wx_row));
 
     for (key, title, desc, min_v, max_v, step_v, def_v) in [
-        ("radius", "Widget Corner Radius", "Adjust roundness of all desktop widget cards (0 - 32 px)", 0.0, 32.0, 1.0, "18"),
-        ("border_w", "Widget Border Thickness", "Set border stroke width around widget cards (0 - 4 px)", 0.0, 4.0, 0.2, "1.1"),
-        ("border_a", "Widget Border Opacity", "Adjust accent border visibility around widget cards", 0.0, 1.0, 0.05, "0.30"),
-        ("opacity", "Widget Card Opacity", "Adjust glass background transparency of widget cards", 0.15, 1.0, 0.05, "0.86"),
+        ("radius", "Global Corner Radius", "Default corner roundness across widget cards (0 - 32 px)", 0.0, 32.0, 1.0, "18"),
+        ("border_w", "Global Border Thickness", "Border stroke width around widget cards (0 - 4 px)", 0.0, 4.0, 0.2, "1.1"),
+        ("border_a", "Global Border Opacity", "Accent border visibility around widget cards", 0.0, 1.0, 0.05, "0.30"),
+        ("opacity", "Global Card Opacity", "Glass background transparency of widget cards", 0.15, 1.0, 0.05, "0.86"),
     ] {
         let sc = Scale::with_range(Orientation::Horizontal, min_v, max_v, step_v);
-        sc.set_width_request(150);
-        sc.set_valign(Align::Center);
-        sc.set_draw_value(true);
+        sc.set_width_request(150); sc.set_valign(Align::Center); sc.set_draw_value(true);
         sc.set_value(get_kv(key, def_v).parse::<f64>().unwrap_or(18.0));
-        let cp_sl = cfg_path.clone();
-        let ks = key.to_string();
+        let cp_sl = cfg_path.clone(); let ks = key.to_string();
         sc.connect_value_changed(move |s| {
             set_kv(&cp_sl, &ks, &format!("{:.2}", s.value()));
-            spawn_sh(r#"pkill -x niri-widgets || true; nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
+            spawn_sh(r#"pgrep -x niri-widgets >/dev/null || nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
         });
         srv_card.append(&make_action_row("preferences-desktop-appearance-symbolic", title, desc, &sc));
     }
 
     let btn_row = GtkBox::new(Orientation::Horizontal, 8);
-    let btn_front = Button::with_label("Toggle Overlay Mode (Mod+D)");
-    btn_front.add_css_class("ms-btn");
+    let btn_front = Button::with_label("Toggle Overlay Mode (Mod+D)"); btn_front.add_css_class("ms-btn");
     btn_front.connect_clicked(|_| { spawn_sh("pkill -USR1 -x niri-widgets || true"); });
-
-    let btn_reset = Button::with_label("Reset All Positions");
-    btn_reset.add_css_class("ms-btn");
+    let btn_reset = Button::with_label("Reset All Positions"); btn_reset.add_css_class("ms-btn");
     {
         let cp_rst = cfg_path.clone();
         btn_reset.connect_clicked(move |_| {
-            let kept: Vec<String> = fs::read_to_string(&cp_rst).unwrap_or_default().lines()
-                .filter(|l| !l.contains("_pos=")).map(|s| s.to_string()).collect();
+            let kept: Vec<String> = fs::read_to_string(&cp_rst).unwrap_or_default().lines().filter(|l| !l.contains("_pos=")).map(|s| s.to_string()).collect();
             let _ = fs::write(&cp_rst, kept.join("\n") + "\n");
-            spawn_sh(r#"pkill -x niri-widgets || true; nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
+            spawn_sh(r#"pgrep -x niri-widgets >/dev/null || nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
         });
     }
-    btn_row.append(&btn_front);
-    btn_row.append(&btn_reset);
+    btn_row.append(&btn_front); btn_row.append(&btn_reset);
     srv_card.append(&btn_row);
     root.append(&srv_card);
+
+    let ind_hdr = Label::new(Some("Per-Widget Individual Customizer"));
+    ind_hdr.add_css_class("ms-sec"); ind_hdr.set_xalign(0.0); root.append(&ind_hdr);
+
+    let ind_card = GtkBox::new(Orientation::Vertical, 8);
+    ind_card.add_css_class("ms-card");
+    let w_keys = ["mond", "media", "sys", "net", "cal", "greet", "comp", "trash"];
+    let dd_w = DropDown::from_strings(&["Mond Clock", "Now Playing & Visualizer", "System Rings", "Network & Uptime", "Calendar", "Greeting Card", "Compass", "Recycle Bin"]);
+    dd_w.set_valign(Align::Center);
+    ind_card.append(&make_action_row("preferences-other-symbolic", "Select Widget to Customize", "Override scale, opacity & radius for a single widget", &dd_w));
+
+    let sc_ind_scale = Scale::with_range(Orientation::Horizontal, 0.70, 1.40, 0.05);
+    sc_ind_scale.set_width_request(150); sc_ind_scale.set_draw_value(true); sc_ind_scale.set_value(1.0);
+    let sc_ind_op = Scale::with_range(Orientation::Horizontal, 0.15, 1.0, 0.05);
+    sc_ind_op.set_width_request(150); sc_ind_op.set_draw_value(true); sc_ind_op.set_value(0.86);
+    let sc_ind_rad = Scale::with_range(Orientation::Horizontal, 0.0, 32.0, 1.0);
+    sc_ind_rad.set_width_request(150); sc_ind_rad.set_draw_value(true); sc_ind_rad.set_value(18.0);
+
+    {
+        let cp_w = cfg_path.clone();
+        let (ss, so, sr) = (sc_ind_scale.clone(), sc_ind_op.clone(), sc_ind_rad.clone());
+        dd_w.connect_selected_notify(move |dd| {
+            let k = w_keys.get(dd.selected() as usize).copied().unwrap_or("mond");
+            let read_v = |suf: &str, d: f64| -> f64 {
+                let target_k = format!("{}_{}", k, suf);
+                fs::read_to_string(&cp_w).unwrap_or_default().lines()
+                    .find_map(|l| l.split_once('=').filter(|(a, _)| a.trim() == target_k).and_then(|(_, b)| b.trim().parse().ok()))
+                    .unwrap_or(d)
+            };
+            ss.set_value(read_v("scale", 1.0)); so.set_value(read_v("op", 0.86)); sr.set_value(read_v("rad", 18.0));
+        });
+    }
+
+    for (suf, title, desc, sc) in [
+        ("scale", "Individual Scale", "Zoom this widget (0.70x - 1.40x)", &sc_ind_scale),
+        ("op", "Individual Opacity", "Card background opacity for this widget", &sc_ind_op),
+        ("rad", "Individual Corner Radius", "Corner roundness for this widget (0 - 32 px)", &sc_ind_rad),
+    ] {
+        let cp_s = cfg_path.clone(); let ddw = dd_w.clone(); let sf = suf.to_string();
+        sc.connect_value_changed(move |s| {
+            let k = w_keys.get(ddw.selected() as usize).copied().unwrap_or("mond");
+            set_kv(&cp_s, &format!("{}_{}", k, sf), &format!("{:.2}", s.value()));
+            spawn_sh(r#"pgrep -x niri-widgets >/dev/null || nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
+        });
+        ind_card.append(&make_action_row("zoom-in-symbolic", title, desc, sc));
+    }
+    root.append(&ind_card);
 
     let list_hdr = Label::new(Some("Enabled Widgets (12 Modules)"));
     list_hdr.add_css_class("ms-sec"); list_hdr.set_xalign(0.0); root.append(&list_hdr);
 
     let w_card = GtkBox::new(Orientation::Vertical, 6);
     w_card.add_css_class("ms-card");
-
     for (key, title, desc) in [
         ("mond", "Mond Clock & Weather", "Anurati weekday header, date, clock & live local weather"),
         ("media", "Now Playing & 32-Band Visualizer", "Live Bluetooth/PipeWire audio spectrum + active track"),
         ("sys", "System Telemetry Rings", "Circular CPU, RAM, Disk & Battery gauges"),
         ("net", "Network & Uptime", "Live download/upload speeds & session uptime"),
         ("cal", "Calendar & Events / Birthdays", "Month grid with saved birthdays & reminders"),
-        ("greet", "Animated Greeting Card", "Personalized greeting with Matrix / Dots / Pulse animations"),
+        ("greet", "Physics Particle Greeting Card", "42 interactive micro-dots that react to drag physics"),
         ("comp", "Compass Widget", "Animated directional compass rose"),
         ("trash", "Recycle Bin", "Live Trash item count with 1-click open"),
         ("note", "Scratchpad + Note History", "Auto-saving desktop note with timestamped snapshots"),
@@ -1026,17 +1018,15 @@ pub fn build_widgets_section() -> GtkBox {
         ("contacts", "Contacts & Mail Lister", "Quick phone/email list with 1-click clipboard copy"),
         ("calc", "Desktop Calculator", "Interactive keypad & expression evaluator"),
     ] {
-        let sw = Switch::new();
-        sw.set_active(get_kv(key, "1") != "0"); sw.set_valign(Align::Center); sw.set_can_focus(false);
+        let sw = Switch::new(); sw.set_active(get_kv(key, "1") != "0"); sw.set_valign(Align::Center); sw.set_can_focus(false);
         let cp = cfg_path.clone(); let ks = key.to_string();
         sw.connect_state_set(move |_, on| {
             set_kv(&cp, &ks, if on { "1" } else { "0" });
-            spawn_sh(r#"pkill -x niri-widgets || true; nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
+            spawn_sh(r#"pgrep -x niri-widgets >/dev/null || nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
             glib::Propagation::Proceed
         });
         w_card.append(&make_action_row("application-x-addon-symbolic", title, desc, &sw));
     }
-
     root.append(&w_card);
     root
 }

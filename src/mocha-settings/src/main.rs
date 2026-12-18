@@ -8,7 +8,6 @@ use gtk4::{
     EventControllerKey, Image as GtkImage, Revealer, RevealerTransitionType, Label, Orientation, PolicyType, Scale, ScrolledWindow, ListBox, ListBoxRow, SearchEntry, Stack, Switch,
     StackTransitionType, Window,
 };
-use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 use std::{
     cell::{Cell, RefCell},
     fs,

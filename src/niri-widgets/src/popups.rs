@@ -6,7 +6,7 @@ use std::{env, fs, process::Command};
 
 pub fn build_scratchpad(win: &Window) {
     let card = GtkBox::new(Orientation::Vertical, 6);
-    card.add_css_class("nw-card");
+    card.add_css_class("nw-card"); card.set_margin_top(24); card.set_margin_bottom(24); card.set_margin_start(24); card.set_margin_end(24);
     card.set_size_request(280, 175);
 
     let home = env::var("HOME").unwrap_or_default();
@@ -92,15 +92,14 @@ pub fn build_scratchpad(win: &Window) {
     }
 
     let sc = ScrolledWindow::builder().vexpand(true).hexpand(true).build();
-    sc.set_child(Some(&tv));
-    card.append(&sc);
+    sc.set_child(Some(&tv)); sc.add_css_class("nw-inner"); card.append(&sc);
     win.set_child(Some(&card));
 }
 
 pub fn build_contacts_and_calc(win_c: &Window, win_calc: &Window) {
     // 1. Contacts & Mail Lister
     let c_card = GtkBox::new(Orientation::Vertical, 6);
-    c_card.add_css_class("nw-card");
+    c_card.add_css_class("nw-card"); c_card.set_margin_top(20); c_card.set_margin_bottom(20); c_card.set_margin_start(20); c_card.set_margin_end(20);
     c_card.set_size_request(260, 175);
     let chdr = Label::new(Some("CONTACTS & MAIL"));
     chdr.add_css_class("nw-hdr"); chdr.set_xalign(0.0);
@@ -132,8 +131,7 @@ pub fn build_contacts_and_calc(win_c: &Window, win_calc: &Window) {
     reload_contacts();
 
     let sc = ScrolledWindow::builder().vexpand(true).hexpand(true).build();
-    sc.set_child(Some(&list_box));
-    c_card.append(&sc);
+    sc.set_child(Some(&list_box)); sc.add_css_class("nw-inner"); c_card.append(&sc);
 
     let add_row = GtkBox::new(Orientation::Horizontal, 4);
     let ent = Entry::new();
@@ -160,7 +158,7 @@ pub fn build_contacts_and_calc(win_c: &Window, win_calc: &Window) {
 
     // 2. Calculator Widget
     let k_card = GtkBox::new(Orientation::Vertical, 6);
-    k_card.add_css_class("nw-card");
+    k_card.add_css_class("nw-card"); k_card.set_margin_top(20); k_card.set_margin_bottom(20); k_card.set_margin_start(20); k_card.set_margin_end(20);
     k_card.set_size_request(210, 215);
     let disp = Label::new(Some("0"));
     disp.add_css_class("nw-calc-disp");
@@ -201,6 +199,6 @@ pub fn build_contacts_and_calc(win_c: &Window, win_calc: &Window) {
             grid.attach(&b, c as i32, r as i32, 1, 1);
         }
     }
-    k_card.append(&grid);
+    grid.add_css_class("nw-inner"); k_card.append(&grid);
     win_calc.set_child(Some(&k_card));
 }

@@ -1,11 +1,14 @@
 mod draw;
+mod particles;
 mod popups;
 mod telemetry;
 mod widgets_extra;
 
+use draw::{WidgetStyle, PAD};
 use gtk4::prelude::*;
-use gtk4::{Application, CssProvider, DrawingArea, EventControllerMotion, GestureClick, GestureDrag, Window};
+use gtk4::{gio::ApplicationFlags, Application, CssProvider, DrawingArea, EventControllerMotion, Fixed, GestureClick, GestureDrag, Window};
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
+use particles::ParticleField;
 use std::{cell::{Cell, RefCell}, env, fs, process::Command, rc::Rc, sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex}, thread, time::Duration};
 use telemetry::*;
 
@@ -26,6 +29,15 @@ fn set_kv(key: &str, val: &str) {
         .filter(|l| !l.trim_start().starts_with(&format!("{}=", key))).map(|s| s.to_string()).collect();
     lines.push(format!("{}={}", key, val));
     let _ = fs::write(&p, lines.join("\n") + "\n");
+}
+fn load_style(prefix: &str, g_op: f64, g_rad: f64, bw: f64, ba: f64) -> WidgetStyle {
+    WidgetStyle {
+        scale: get_kv(&format!("{}_scale", prefix), "1.0").parse().unwrap_or(1.0f64).clamp(0.65, 1.5),
+        opacity: get_kv(&format!("{}_op", prefix), &g_op.to_string()).parse().unwrap_or(g_op).clamp(0.1, 1.0),
+        radius: get_kv(&format!("{}_rad", prefix), &g_rad.to_string()).parse().unwrap_or(g_rad).clamp(0.0, 36.0),
+        border_w: bw,
+        border_a: ba,
+    }
 }
 fn load_pos(key: &str, dx: i32, dy: i32, sw: i32, sh: i32) -> (i32, i32) {
     if let Some((xs, ys)) = get_kv(key, "").split_once(',') {
@@ -62,15 +74,18 @@ fn read_palette() -> (String, String, String, (f64, f64, f64), (f64, f64, f64)) 
 
 fn main() {
     unsafe { env::set_var("GSK_RENDERER", "cairo"); libc::signal(libc::SIGUSR1, on_usr1 as *const () as usize); }
-    let app = Application::builder().application_id("org.niri.mocha.widgets").build();
+    let app = Application::builder().application_id("org.niri.mocha.widgets").flags(ApplicationFlags::NON_UNIQUE).build();
     app.connect_activate(|app| {
         let snap_flag = Rc::new(Cell::new(get_kv("snap", "1") != "0"));
+        let wobble_flag = Rc::new(Cell::new(get_kv("wobble", "1") != "0"));
         let anim_mode = Rc::new(Cell::new(get_kv("anim", "0").parse::<u8>().unwrap_or(0)));
+        let clock_24h = get_kv("clock_24h", "0") == "1";
+        let cg = Rc::new(RefCell::new(get_kv("greet_text", "")));
+        let ct = Rc::new(RefCell::new(get_kv("clock_tag", "UDAGAMA • HILL COUNTRY")));
         let op: f64 = get_kv("opacity", "0.86").parse().unwrap_or(0.86);
         let rad: f64 = get_kv("radius", "18").parse().unwrap_or(18.0);
         let bw: f64 = get_kv("border_w", "1.1").parse().unwrap_or(1.1);
         let ba: f64 = get_kv("border_a", "0.30").parse().unwrap_or(0.30);
-        let card_style = (rad, bw, ba);
         let (bg, fg, acc, bg_rgb, acc_rgb) = read_palette();
         let (mut sw, mut sh) = (1366, 768);
         if let Some(d) = gtk4::gdk::Display::default() {
@@ -78,7 +93,7 @@ fn main() {
                 let g = mon.geometry(); if g.width() > 0 && g.height() > 0 { sw = g.width(); sh = g.height(); }
             }
             let css = format!(
-                "window.nw-win, window.nw-win.background {{ background: transparent; }}
+                "window.nw-win, window.nw-win.background, window.nw-win:focus, drawingarea, drawingarea:focus {{ background: transparent; background-color: transparent; outline: none; box-shadow: none; }}
                  .nw-card {{ background-color: alpha({bg}, {op}); border: {bw}px solid alpha({acc}, {ba}); border-radius: {rad}px; padding: 12px 14px; }}
                  .nw-hdr {{ font-size: 8.8pt; font-weight: 700; color: {acc}; letter-spacing: 2px; }}
                  .nw-app-tile {{ background: alpha({acc}, 0.14); border: none; border-radius: 14px; padding: 4px; }}
@@ -88,11 +103,8 @@ fn main() {
                  .nw-calc-disp {{ background: alpha({bg}, 0.6); color: {fg}; border-radius: 10px; padding: 6px 10px; font-size: 13pt; font-weight: 700; }}
                  .nw-calc-btn {{ background: alpha({acc}, 0.16); color: {fg}; border: none; border-radius: 9px; font-weight: 700; }}
                  .nw-calc-btn:hover {{ background: alpha({acc}, 0.32); }}
-                 textview.nw-note, textview.nw-note text {{ background: transparent; color: {fg}; font-size: 9.2pt; }}
-                 popover.nw-pop, popover.nw-pop.background, popover.nw-pop > contents {{ background: none; background-color: transparent; border: none; box-shadow: none; outline: none; padding: 0; margin: 0; }}
-                 .nw-menu-box {{ background-color: alpha({bg}, 0.96); border: 1px solid alpha({acc}, 0.35); border-radius: 16px; padding: 8px; }}
-                 .nw-mitem {{ background: transparent; color: {fg}; border: none; border-radius: 8px; padding: 4px 10px; min-height: 24px; font-size: 8.6pt; }}
-                 .nw-mitem:hover {{ background: alpha({acc}, 0.22); }}",
+                 textview.nw-note, textview.nw-note text, textview.nw-note:focus {{ background: transparent; background-color: transparent; color: {fg}; font-size: 9.2pt; outline: none; }} textview.nw-note text selection {{ background-color: alpha({acc}, 0.35); color: {fg}; }}
+                 .nw-mitem {{ background: transparent; color: {fg}; border: none; border-radius: 8px; padding: 4px 10px; min-height: 24px; font-size: 8.6pt; }}",
                 bg = bg, fg = fg, acc = acc, op = op, bw = bw, ba = ba, rad = rad
             );
             let prov = CssProvider::new(); prov.load_from_data(&css);
@@ -105,31 +117,22 @@ fn main() {
         for e in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] { win.set_anchor(e, true); }
 
         let defaults = [
-            ("mond", "Mond Clock & Weather", ((sw / 2 - 210).max(20), 24), (420, 145)),
+            ("mond", "Mond Clock & Weather", ((sw / 2 - 210).max(20), 24), (420, 155)),
             ("media", "Now Playing & Spectrum", (20, (sh - 200).max(20)), (310, 140)),
             ("sys", "System Rings", ((sw - 280).max(20), 20), (260, 98)),
             ("net", "Network & Uptime", (20, 20), (225, 76)),
             ("cal", "Calendar & Events", ((sw - 290).max(20), 130), (270, 210)),
-            ("greet", "Animated Greeting", ((sw / 2 - 155).max(20), 180), (310, 84)),
+            ("greet", "Animated Greeting", ((sw / 2 - 155).max(20), 185), (310, 84)),
             ("comp", "Compass", (20, 108), (120, 120)),
             ("trash", "Recycle Bin", (150, 108), (130, 120)),
         ];
-        let vis_flags = Rc::new(RefCell::new([
-            get_kv("mond", "1") != "0", get_kv("media", "1") != "0", get_kv("sys", "1") != "0", get_kv("net", "1") != "0",
-            get_kv("cal", "1") != "0", get_kv("greet", "1") != "0", get_kv("comp", "1") != "0", get_kv("trash", "1") != "0",
-        ]));
-        let positions = Rc::new(RefCell::new([
-            load_pos("mond_pos", defaults[0].2 .0, defaults[0].2 .1, sw, sh),
-            load_pos("media_pos", defaults[1].2 .0, defaults[1].2 .1, sw, sh),
-            load_pos("sys_pos", defaults[2].2 .0, defaults[2].2 .1, sw, sh),
-            load_pos("net_pos", defaults[3].2 .0, defaults[3].2 .1, sw, sh),
-            load_pos("cal_pos", defaults[4].2 .0, defaults[4].2 .1, sw, sh),
-            load_pos("greet_pos", defaults[5].2 .0, defaults[5].2 .1, sw, sh),
-            load_pos("comp_pos", defaults[6].2 .0, defaults[6].2 .1, sw, sh),
-            load_pos("trash_pos", defaults[7].2 .0, defaults[7].2 .1, sw, sh),
+        let styles = Rc::new(RefCell::new([
+            load_style("mond", op, rad, bw, ba), load_style("media", op, rad, bw, ba),
+            load_style("sys", op, rad, bw, ba), load_style("net", op, rad, bw, ba),
+            load_style("cal", op, rad, bw, ba), load_style("greet", op, rad, bw, ba),
+            load_style("comp", op, rad, bw, ba), load_style("trash", op, rad, bw, ba),
         ]));
 
-        // Interactive Card Windows: Scratchpad + History, App Folder, Contacts, Calculator
         let (nx, ny) = load_pos("note_pos", (sw - 300).max(20), (sh - 230).max(20), sw, sh);
         let w_note = widgets_extra::make_card_win(app, "note_pos", nx, ny, sw, sh, 280, 175, snap_flag.clone(), true, set_kv, snap_v);
         popups::build_scratchpad(&w_note);
@@ -156,190 +159,222 @@ fn main() {
 
         let stats = Rc::new(RefCell::new((0.0f64, read_mem_pct(), read_disk_pct(), read_bat_pct())));
         let net_txt = Rc::new(RefCell::new((String::from("↓ 0 KB/s   ↑ 0 KB/s"), read_uptime())));
-        let time_txt = Rc::new(RefCell::new((String::from("F R I D A Y"), String::from("18 DECEMBER, 2026"), String::from("10:05:00 AM"), 18i32, String::from("DECEMBER 2026"), 1i32, 31i32)));
+        let time_txt = Rc::new(RefCell::new((String::from("F R I D A Y"), String::from("18 DECEMBER, 2026"), String::from("12:35:00 PM"), 18i32, String::from("DECEMBER 2026"), 1i32, 31i32)));
         let ev_path = format!("{}/.config/niri/calendar_events.txt", env::var("HOME").unwrap_or_default());
         let frame_cnt = Rc::new(Cell::new(0u64));
+        let pf = Rc::new(RefCell::new(ParticleField::new(310.0, 84.0)));
+        let wobble_idx: Rc<Cell<Option<usize>>> = Rc::new(Cell::new(None));
 
-        let menu_open = Rc::new(Cell::new(false));
-        let menu_xy = Rc::new(Cell::new((100.0f64, 100.0f64)));
-        let menu_hover = Rc::new(Cell::new(-1isize));
-        let menu_items: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(Vec::new()));
-        let da = DrawingArea::new(); da.set_content_width(sw); da.set_content_height(sh); da.set_hexpand(true); da.set_vexpand(true);
-        {
-            let (vf, pos_c, b_c, st_c, nt_c, tt_c, wx_c, md_c, fc, am, ep, mo_d, mxy_d, mh_d, mi_d) = (vis_flags.clone(), positions.clone(), bands.clone(), stats.clone(), net_txt.clone(), time_txt.clone(), wx_str.clone(), media_txt.clone(), frame_cnt.clone(), anim_mode.clone(), ev_path.clone(), menu_open.clone(), menu_xy.clone(), menu_hover.clone(), menu_items.clone());
-            da.set_draw_func(move |_, cr, w, h| {
-                let mut pos = *pos_c.borrow();
-                for i in 0..8 {
-                    if w > 350 { pos[i].0 = pos[i].0.clamp(0, (w - defaults[i].3 .0).max(0)); }
-                    if h > 250 { pos[i].1 = pos[i].1.clamp(0, (h - defaults[i].3 .1).max(0)); }
-                }
-                *pos_c.borrow_mut() = pos;
+        let fixed = Fixed::new();
+        let pad_i = PAD as i32;
+        let mut areas: Vec<DrawingArea> = Vec::with_capacity(8);
+        let cur_positions = Rc::new(RefCell::new([(0i32, 0i32); 8]));
+
+        for i in 0..8 {
+            let (ww, wh) = defaults[i].3;
+            let (px, py) = load_pos(&format!("{}_pos", defaults[i].0), defaults[i].2 .0, defaults[i].2 .1, sw, sh);
+            cur_positions.borrow_mut()[i] = (px, py);
+            let da = DrawingArea::new();
+            da.set_content_width(ww + pad_i * 2);
+            da.set_content_height(wh + pad_i * 2);
+            da.set_visible(get_kv(defaults[i].0, "1") != "0");
+
+            let (st_c, wi_c, b_c, s_c, nt_c, tt_c, wx_c, md_c, fc_c, pf_c, cg_c, ct_c, ep_c) = (
+                styles.clone(), wobble_idx.clone(), bands.clone(), stats.clone(), net_txt.clone(), time_txt.clone(),
+                wx_str.clone(), media_txt.clone(), frame_cnt.clone(), pf.clone(), cg.clone(), ct.clone(), ev_path.clone(),
+            );
+            da.set_draw_func(move |_, cr, _, _| {
                 let b = b_c.lock().map(|g| *g).unwrap_or([0.04; 32]);
                 let wx = wx_c.lock().map(|g| g.clone()).unwrap_or_default();
                 let md = md_c.lock().map(|g| g.clone()).unwrap_or_default();
-                let evs = fs::read_to_string(&ep).unwrap_or_default();
-                let trash_dir = format!("{}/.local/share/Trash/files", env::var("HOME").unwrap_or_default());
-                let t_cnt = fs::read_dir(trash_dir).map(|r| r.count()).unwrap_or(0);
+                let evs = fs::read_to_string(&ep_c).unwrap_or_default();
+                let t_cnt = fs::read_dir(format!("{}/.local/share/Trash/files", env::var("HOME").unwrap_or_default())).map(|r| r.count()).unwrap_or(0);
                 let user = env::var("USER").unwrap_or_else(|_| "User".into());
-                let greet = format!("Welcome back, {}", user);
-                draw::render_all(cr, *vf.borrow(), pos, bg_rgb, acc_rgb, op, card_style, &tt_c.borrow(), &wx, &md, &b, *st_c.borrow(), &nt_c.borrow(), fc.get(), am.get(), &greet, &evs, t_cnt);
-                draw::render_menu(cr, mo_d.get(), mxy_d.get().0, mxy_d.get().1, mh_d.get(), &mi_d.borrow(), bg_rgb, acc_rgb);
+                let cg_s = cg_c.borrow();
+                let greet = if cg_s.trim().is_empty() { format!("Welcome back, {}", user) } else { cg_s.clone() };
+                let wob = wi_c.get() == Some(i) && pf_c.borrow().is_wobbling();
+                draw::render_one(i, cr, st_c.borrow()[i], wob, bg_rgb, acc_rgb, &tt_c.borrow(), &ct_c.borrow(), &wx, &md, &b, *s_c.borrow(), &nt_c.borrow(), fc_c.get(), &greet, &pf_c.borrow(), &evs, t_cnt);
             });
+
+            fixed.put(&da, (px - pad_i) as f64, (py - pad_i) as f64);
+            areas.push(da);
         }
 
-        // Drag + Click Interactions on Canvas (Greeting animation cycle, Trash open/empty)
-        let active_drag: Rc<RefCell<Option<(usize, (i32, i32))>>> = Rc::new(RefCell::new(None));
+        // Attach GestureDrag to stationary `fixed` so long holds never jitter coordinates
+        let active_drag: Rc<RefCell<Option<(usize, (i32, i32), (f64, f64))>>> = Rc::new(RefCell::new(None));
         let drag = GestureDrag::new(); drag.set_button(1);
         {
-            let (vf, pos_c, ad) = (vis_flags.clone(), positions.clone(), active_drag.clone());
+            let (ar, cp, ad, wi) = (areas.clone(), cur_positions.clone(), active_drag.clone(), wobble_idx.clone());
             drag.connect_drag_begin(move |_, x, y| {
-                let vis = *vf.borrow(); let pos = *pos_c.borrow();
+                let pos = *cp.borrow();
                 for i in (0..8).rev() {
-                    if !vis[i] { continue; }
-                    let (wx, wy) = pos[i]; let (ww, wh) = defaults[i].3;
-                    if x >= wx as f64 && x <= (wx + ww) as f64 && y >= wy as f64 && y <= (wy + wh) as f64 { *ad.borrow_mut() = Some((i, (wx, wy))); break; }
-                }
-            });
-}
-{
-let (pos_c, ad, sn, da_c) = (positions.clone(), active_drag.clone(), snap_flag.clone(), da.clone());
-drag.connect_drag_update(move |_, dx, dy| {
-if let Some((idx, (sx, sy))) = *ad.borrow() {
-let (ww, wh) = defaults[idx].3;
-pos_c.borrow_mut()[idx] = (snap_v(sx + dx.round() as i32, sw - ww, sn.get()), snap_v(sy + dy.round() as i32, sh - wh, sn.get()));
-da_c.queue_draw();
-}
-});
-}
-{
-let (pos_c, ad, am, da_c) = (positions.clone(), active_drag.clone(), anim_mode.clone(), da.clone());
-drag.connect_drag_end(move |_, dx, dy| {
-if let Some((idx, _)) = ad.borrow_mut().take() {
-if dx.abs() < 4.0 && dy.abs() < 4.0 {
-if idx == 5 {
-let next = (am.get() + 1) % 3; am.set(next); set_kv("anim", &next.to_string()); da_c.queue_draw();
-} else if idx == 7 {
-let _ = Command::new("thunar").arg("trash:///").spawn();
-}
-} else {
-let (nx, ny) = pos_c.borrow()[idx];
-set_kv(&format!("{}_pos", defaults[idx].0), &format!("{},{}", nx, ny));
-}
-}
-});
-}
-da.add_controller(drag);
-// Right-Click Menu (including Add Calendar Event/Birthday + Empty Trash + Toggle All Widgets)
-let motion = EventControllerMotion::new();
-        {
-            let (mo, mxy, mh, mi, dac) = (menu_open.clone(), menu_xy.clone(), menu_hover.clone(), menu_items.clone(), da.clone());
-            motion.connect_motion(move |_, x, y| {
-                if !mo.get() { return; }
-                let (mx, my) = mxy.get();
-                let cnt = mi.borrow().len() as isize;
-                let idx = if x >= mx && x <= mx + 235.0 && y >= my + 7.0 && y <= my + 7.0 + cnt as f64 * 26.0 {
-                    ((y - (my + 7.0)) / 26.0).floor() as isize
-                } else { -1 };
-                if idx != mh.get() { mh.set(idx); dac.queue_draw(); }
-            });
-        }
-        da.add_controller(motion);
-
-        let lc = GestureClick::new(); lc.set_button(1);
-        {
-            let (mo, mxy, mi, vf, sn, dac, wn, wa, wc, wk) = (menu_open.clone(), menu_xy.clone(), menu_items.clone(), vis_flags.clone(), snap_flag.clone(), da.clone(), w_note.clone(), w_apps.clone(), w_contacts.clone(), w_calc.clone());
-            lc.connect_pressed(move |_, _, x, y| {
-                if !mo.get() { return; }
-                let (mx, my) = mxy.get();
-                let cnt = mi.borrow().len() as isize;
-                if x >= mx && x <= mx + 235.0 && y >= my + 7.0 && y <= my + 7.0 + cnt as f64 * 26.0 {
-                    let idx = ((y - (my + 7.0)) / 26.0).floor() as usize;
-                    if idx < 8 {
-                        let next = !vf.borrow()[idx]; vf.borrow_mut()[idx] = next; set_kv(defaults[idx].0, if next { "1" } else { "0" });
-                    } else if idx == 8 {
-                        let next = !wn.is_visible(); wn.set_visible(next); set_kv("note", if next { "1" } else { "0" });
-                    } else if idx == 9 {
-                        let next = !wa.is_visible(); wa.set_visible(next); set_kv("apps", if next { "1" } else { "0" });
-                    } else if idx == 10 {
-                        let next = !wc.is_visible(); wc.set_visible(next); set_kv("contacts", if next { "1" } else { "0" });
-                    } else if idx == 11 {
-                        let next = !wk.is_visible(); wk.set_visible(next); set_kv("calc", if next { "1" } else { "0" });
-                    } else if idx == 12 {
-                        let _ = Command::new("rm").args(["-rf", &format!("{}/.local/share/Trash/files/*", env::var("HOME").unwrap_or_default())]).spawn();
-                    } else if idx == 13 {
-                        let n = !sn.get(); sn.set(n); set_kv("snap", if n { "1" } else { "0" });
-                    } else if idx == 14 {
-                        let _ = Command::new("sh").args(["-c", r#"echo widgets > "$HOME/.cache/mocha-settings-tab"; pkill -x mocha-settings || true; MOCHA_TAB=widgets nohup mocha-settings >/dev/null 2>&1 &"#]).spawn();
+                    if !ar[i].is_visible() { continue; }
+                    let (wx, wy) = pos[i];
+                    let (ww, wh) = defaults[i].3;
+                    if x >= wx as f64 && x <= (wx + ww) as f64 && y >= wy as f64 && y <= (wy + wh) as f64 {
+                        *ad.borrow_mut() = Some((i, (wx, wy), (0.0, 0.0)));
+                        wi.set(Some(i));
+                        break;
                     }
                 }
-                mo.set(false); dac.queue_draw();
             });
         }
-        da.add_controller(lc);
+        {
+            let (fx, ar, cp, ad, pf_c, wb) = (fixed.clone(), areas.clone(), cur_positions.clone(), active_drag.clone(), pf.clone(), wobble_flag.clone());
+            drag.connect_drag_update(move |_, dx, dy| {
+                let cur_ad = *ad.borrow(); if let Some((idx, (sx, sy), (lx, ly))) = cur_ad {
+                    pf_c.borrow_mut().inject_drag(dx - lx, dy - ly, wb.get());
+                    *ad.borrow_mut() = Some((idx, (sx, sy), (dx, dy)));
+                    let (ww, wh) = defaults[idx].3;
+                    let nx = (sx + dx.round() as i32).clamp(0, (sw - ww).max(0));
+                    let ny = (sy + dy.round() as i32).clamp(0, (sh - wh).max(0));
+                    cp.borrow_mut()[idx] = (nx, ny);
+                    fx.move_(&ar[idx], (nx - pad_i) as f64, (ny - pad_i) as f64);
+                    ar[idx].queue_draw();
+                }
+            });
+        }
+        {
+            let (fx, ar, cp, ad, sn, am) = (fixed.clone(), areas.clone(), cur_positions.clone(), active_drag.clone(), snap_flag.clone(), anim_mode.clone());
+            drag.connect_drag_end(move |_, dx, dy| {
+                if let Some((idx, _, _)) = ad.borrow_mut().take() {
+                    if dx.abs() < 4.0 && dy.abs() < 4.0 {
+                        if idx == 5 { let next = (am.get() + 1) % 3; am.set(next); set_kv("anim", &next.to_string()); ar[idx].queue_draw(); }
+                        else if idx == 7 { let _ = Command::new("thunar").arg("trash:///").spawn(); }
+                    } else {
+                        let (cx, cy) = cp.borrow()[idx];
+                        let (ww, wh) = defaults[idx].3;
+                        let nx = snap_v(cx, sw - ww, sn.get());
+                        let ny = snap_v(cy, sh - wh, sn.get());
+                        cp.borrow_mut()[idx] = (nx, ny);
+                        fx.move_(&ar[idx], (nx - pad_i) as f64, (ny - pad_i) as f64);
+                        set_kv(&format!("{}_pos", defaults[idx].0), &format!("{},{}", nx, ny));
+                    }
+                }
+            });
+        }
+        fixed.add_controller(drag);
+
+        let menu_open = Rc::new(Cell::new(false));
+        let menu_hover = Rc::new(Cell::new(-1isize));
+        let menu_items: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(Vec::new()));
+        let menu_da = DrawingArea::new();
+        menu_da.set_content_width(250); menu_da.set_content_height(340); menu_da.set_visible(false);
+        {
+            let (mo, mh, mi) = (menu_open.clone(), menu_hover.clone(), menu_items.clone());
+            menu_da.set_draw_func(move |_, cr, _, _| {
+                draw::render_menu(cr, mo.get(), 4.0, 4.0, mh.get(), &mi.borrow(), bg_rgb, acc_rgb);
+            });
+        }
+        let mot = EventControllerMotion::new();
+        {
+            let (mh, mi, mda) = (menu_hover.clone(), menu_items.clone(), menu_da.clone());
+            mot.connect_motion(move |_, _, y| {
+                let cnt = mi.borrow().len() as isize;
+                let idx = if y >= 11.0 && y <= 11.0 + cnt as f64 * 26.0 { ((y - 11.0) / 26.0).floor() as isize } else { -1 };
+                if idx != mh.get() { mh.set(idx); mda.queue_draw(); }
+            });
+        }
+        menu_da.add_controller(mot);
+
+        let mlc = GestureClick::new(); mlc.set_button(1);
+        {
+            let (mo, mi, ar, sn, mda) = (menu_open.clone(), menu_items.clone(), areas.clone(), snap_flag.clone(), menu_da.clone());
+            mlc.connect_pressed(move |_, _, _, y| {
+                let cnt = mi.borrow().len() as usize;
+                if y >= 11.0 && y <= 11.0 + cnt as f64 * 26.0 {
+                    let idx = ((y - 11.0) / 26.0).floor() as usize;
+                    if idx < 8 { let next = !ar[idx].is_visible(); ar[idx].set_visible(next); set_kv(defaults[idx].0, if next { "1" } else { "0" }); }
+                    else if idx == 8 { let _ = Command::new("rm").args(["-rf", &format!("{}/.local/share/Trash/files/*", env::var("HOME").unwrap_or_default())]).spawn(); }
+                    else if idx == 9 { let n = !sn.get(); sn.set(n); set_kv("snap", if n { "1" } else { "0" }); }
+                    else if idx == 10 { let _ = Command::new("sh").args(["-c", r#"echo widgets > "$HOME/.cache/mocha-settings-tab"; pkill -x mocha-settings || true; MOCHA_TAB=widgets setsid -f mocha-settings >/dev/null 2>&1"#]).spawn(); }
+                }
+                mo.set(false); mda.set_visible(false);
+            });
+        }
+        menu_da.add_controller(mlc);
+        fixed.put(&menu_da, 100.0, 100.0);
 
         let gc = GestureClick::new(); gc.set_button(3);
         {
-            let (mo, mxy, mh, mi, vf, sn, dac, wn, wa, wc, wk) = (menu_open.clone(), menu_xy.clone(), menu_hover.clone(), menu_items.clone(), vis_flags.clone(), snap_flag.clone(), da.clone(), w_note.clone(), w_apps.clone(), w_contacts.clone(), w_calc.clone());
+            let (mo, mh, mi, ar, sn, fx, mda) = (menu_open.clone(), menu_hover.clone(), menu_items.clone(), areas.clone(), snap_flag.clone(), fixed.clone(), menu_da.clone());
             gc.connect_pressed(move |_, _, x, y| {
                 let mut list = Vec::new();
-                for i in 0..8 { list.push(format!("{}{}", if vf.borrow()[i] { "✓ " } else { "   " }, defaults[i].1)); }
-                list.push(format!("{}Scratchpad + History", if wn.is_visible() { "✓ " } else { "   " }));
-                list.push(format!("{}Apps Folder", if wa.is_visible() { "✓ " } else { "   " }));
-                list.push(format!("{}Contacts & Mail", if wc.is_visible() { "✓ " } else { "   " }));
-                list.push(format!("{}Calculator", if wk.is_visible() { "✓ " } else { "   " }));
+                for i in 0..8 { list.push(format!("{}{}", if ar[i].is_visible() { "✓ " } else { "   " }, defaults[i].1)); }
                 list.push("Empty Recycle Bin".to_string());
                 list.push(if sn.get() { "Snap to Grid (20px): ON".into() } else { "Snap to Grid (20px): OFF".into() });
                 list.push("Desktop & Widgets Settings...".to_string());
                 *mi.borrow_mut() = list;
-                let max_x = (sw as f64 - 245.0).max(10.0);
-                let max_y = (sh as f64 - 415.0).max(10.0);
-                mxy.set((x.min(max_x), y.min(max_y)));
-                mh.set(-1);
-                mo.set(true);
-                dac.queue_draw();
+                let mx = x.min((sw as f64 - 255.0).max(10.0));
+                let my = y.min((sh as f64 - 335.0).max(10.0));
+                mh.set(-1); mo.set(true); fx.move_(&mda, mx, my); mda.set_visible(true); mda.queue_draw();
             });
         }
-        da.add_controller(gc); win.set_child(Some(&da)); win.present();
-// 33ms loop for Visualizer, Greeting Animations, Compass & Mod+D Overlay Toggle (Exclusive Keyboard on Scratchpad)
-let (da_viz, vf_viz, fc_tick, w_lay, wn_lay, wa_lay, wc_lay, wk_lay) = (da.clone(), vis_flags.clone(), frame_cnt.clone(), win.clone(), w_note.clone(), w_apps.clone(), w_contacts.clone(), w_calc.clone());
-let is_top = Rc::new(Cell::new(false));
-glib::timeout_add_local(Duration::from_millis(33), move || {
-if TOGGLE_LAYER.swap(false, Ordering::Relaxed) {
-    let next = !is_top.get();
-    is_top.set(next);
-    let lay = if next { Layer::Top } else { Layer::Bottom };
-    let kb = if next { KeyboardMode::OnDemand } else { KeyboardMode::None };
+        fixed.add_controller(gc);
+        win.set_child(Some(&fixed)); win.present();
 
-    w_lay.set_visible(false);
-    w_lay.set_layer(lay);
-    w_lay.present();
-
-    for (w, can_type) in [(&wn_lay, true), (&wc_lay, true), (&wa_lay, false), (&wk_lay, false)] {
-        if w.is_visible() {
-            w.set_visible(false);
-            w.set_layer(lay);
-            if can_type { w.set_keyboard_mode(kb); }
-            w.present();
-        } else {
-            w.set_layer(lay);
-            if can_type { w.set_keyboard_mode(kb); }
-        }
-    }
+        let (ar_t, fc_t, pf_t, am_t, wi_t, w_lay, wn_lay, wa_lay, wc_lay, wk_lay) = (
+            areas.clone(), frame_cnt.clone(), pf.clone(), anim_mode.clone(), wobble_idx.clone(),
+            win.clone(), w_note.clone(), w_apps.clone(), w_contacts.clone(), w_calc.clone(),
+        );
+        let is_top = Rc::new(Cell::new(false));
+        let last_mtime = Rc::new(Cell::new(fs::metadata(cfg_path()).and_then(|m| m.modified()).ok()));
+        glib::timeout_add_local(Duration::from_millis(33), move || {
+            if TOGGLE_LAYER.swap(false, Ordering::Relaxed) {
+                let next = !is_top.get(); is_top.set(next);
+                let lay = if next { Layer::Top } else { Layer::Bottom };
+let kb = if next { KeyboardMode::OnDemand } else { KeyboardMode::None };
+w_lay.set_visible(false); w_lay.set_layer(lay); w_lay.present();
+for (w, can_type) in [(&wn_lay, true), (&wc_lay, true), (&wa_lay, false), (&wk_lay, false)] {
+if w.is_visible() { w.set_visible(false); w.set_layer(lay); if can_type { w.set_keyboard_mode(kb); } w.present(); }
 }
-let f = fc_tick.get().wrapping_add(1); fc_tick.set(f);
-if vf_viz.borrow()[5] || vf_viz.borrow()[6] || (vf_viz.borrow()[1] && AUDIO_RUNNING.load(Ordering::Relaxed)) {
-da_viz.queue_draw();
 }
+let f = fc_t.get().wrapping_add(1); fc_t.set(f);
+if f % 8 == 0 {
+let cur_mtime = fs::metadata(cfg_path()).and_then(|m| m.modified()).ok();
+if cur_mtime != last_mtime.get() {
+last_mtime.set(cur_mtime);
+for i in 0..8 { ar_t[i].set_visible(get_kv(defaults[i].0, "1") != "0"); ar_t[i].queue_draw(); }
+let nop: f64 = get_kv("opacity", "0.86").parse().unwrap_or(0.86);
+let nrad: f64 = get_kv("radius", "18").parse().unwrap_or(18.0);
+let nbw: f64 = get_kv("border_w", "1.1").parse().unwrap_or(1.1);
+let nba: f64 = get_kv("border_a", "0.30").parse().unwrap_or(0.30);
+*styles.borrow_mut() = [
+load_style("mond", nop, nrad, nbw, nba), load_style("media", nop, nrad, nbw, nba),
+load_style("sys", nop, nrad, nbw, nba), load_style("net", nop, nrad, nbw, nba),
+load_style("cal", nop, nrad, nbw, nba), load_style("greet", nop, nrad, nbw, nba),
+load_style("comp", nop, nrad, nbw, nba), load_style("trash", nop, nrad, nbw, nba),
+];
+*cg.borrow_mut() = get_kv("greet_text", "");
+*ct.borrow_mut() = get_kv("clock_tag", "UDAGAMA • HILL COUNTRY");
+snap_flag.set(get_kv("snap", "1") != "0");
+wobble_flag.set(get_kv("wobble", "1") != "0");
+am_t.set(get_kv("anim", "0").parse::<u8>().unwrap_or(0));
+wn_lay.set_visible(get_kv("note", "1") != "0");
+wa_lay.set_visible(get_kv("apps", "1") != "0");
+wc_lay.set_visible(get_kv("contacts", "1") != "0");
+wk_lay.set_visible(get_kv("calc", "1") != "0");
+}
+}
+let wob = pf_t.borrow().is_wobbling();
+if ar_t[5].is_visible() || wob {
+pf_t.borrow_mut().step(310.0, 84.0, f, am_t.get());
+if ar_t[5].is_visible() { ar_t[5].queue_draw(); }
+if let Some(wi) = wi_t.get() { if wob && wi != 5 { ar_t[wi].queue_draw(); } }
+}
+if ar_t[1].is_visible() && AUDIO_RUNNING.load(Ordering::Relaxed) { ar_t[1].queue_draw(); }
+if ar_t[6].is_visible() { ar_t[6].queue_draw(); }
 glib::ControlFlow::Continue
 });
 let prev_cpu = Rc::new(RefCell::new(read_cpu_times()));
 let prev_net = Rc::new(RefCell::new(read_net_bytes()));
 let tick_n = Rc::new(Cell::new(0u32));
+let fmt_time = if clock_24h { "%H:%M:%S" } else { "%I:%M:%S %p" };
 glib::timeout_add_local(Duration::from_secs(1), move || {
 if let Ok(dt) = glib::DateTime::now_local() {
 let day_s = dt.format("%A").map(|d| d.to_uppercase().chars().map(|c| c.to_string()).collect::<Vec<_>>().join(" ")).unwrap_or_default();
 let date_s = dt.format("%d %B, %Y").map(|d| d.to_uppercase()).unwrap_or_default();
-let tm_s = dt.format("%I:%M:%S %p").map(|d| d.to_string()).unwrap_or_default();
+let tm_s = dt.format(fmt_time).map(|d| d.to_string()).unwrap_or_default();
 let mo_hdr = dt.format("%B %Y").map(|d| d.to_uppercase()).unwrap_or_default();
 let today = dt.day_of_month(); let (yr, mo) = (dt.year(), dt.month());
 let start_col = glib::DateTime::from_local(yr, mo, 1, 12, 0, 0.0).map(|f| (f.day_of_week() - 1).max(0)).unwrap_or(0);
@@ -351,9 +386,9 @@ let cpu = (1.0 - (i2.saturating_sub(i1) as f64 / t2.saturating_sub(t1).max(1) as
 *stats.borrow_mut() = (cpu, read_mem_pct(), read_disk_pct(), read_bat_pct());
 let (rx1, tx1) = *prev_net.borrow(); let (rx2, tx2) = read_net_bytes(); *prev_net.borrow_mut() = (rx2, tx2);
 *net_txt.borrow_mut() = (format!("↓ {}   ↑ {}", fmt_rate(rx2.saturating_sub(rx1)), fmt_rate(tx2.saturating_sub(tx1))), read_uptime());
+for i in [0, 2, 3, 4, 7] { if areas[i].is_visible() { areas[i].queue_draw(); } }
 let n = tick_n.get().wrapping_add(1); tick_n.set(n);
 if n % 15 == 0 { unsafe { libc::malloc_trim(0); } }
-da.queue_draw();
 glib::ControlFlow::Continue
 });
 });
