@@ -132,6 +132,7 @@ spawn-at-startup "pipewire-pulse"
 spawn-at-startup "niri-notify"
 spawn-at-startup "xhost" "+si:localuser:root"
 spawn-at-startup "niri-bar"
+spawn-at-startup "niri-widgets"
 spawn-at-startup "niri-ime"
 spawn-at-startup "niri-super"
 

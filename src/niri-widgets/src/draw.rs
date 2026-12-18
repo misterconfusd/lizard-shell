@@ -13,6 +13,7 @@ pub struct WidgetStyle {
 
 #[derive(Clone)]
 pub struct ClockCfg {
+    pub extra_flags: u32,
     pub day_font: String,
     pub body_font: String,
     pub bold: bool,
@@ -113,14 +114,14 @@ pub fn render_one(
             cr.set_source_rgba(acc_rgb.0, acc_rgb.1, acc_rgb.2, 0.95); cr.set_font_size(10.0);
             cr.move_to(x + 16.0, y + 20.0);
             let _ = cr.show_text(if AUDIO_RUNNING.load(Ordering::Relaxed) { "NOW PLAYING  •  LIVE" } else { "NOW PLAYING  •  IDLE" });
-            let title: String = media_info.0.chars().take(27).collect();
+            if (clk.extra_flags & 1) == 0 { let title: String = media_info.0.chars().take(27).collect();
             cr.set_source_rgba(0.94, 0.95, 0.99, 0.96); cr.set_font_size(11.0);
-            cr.move_to(x + 16.0, y + 38.0); let _ = cr.show_text(&title);
-            let bw = (278.0 - 2.5 * 31.0) / 32.0;
+            cr.move_to(x + 16.0, y + 38.0); let _ = cr.show_text(&title); }
+            if (clk.extra_flags & 2) == 0 { let bw = (278.0 - 2.5 * 31.0) / 32.0;
             for (i, &v) in bands.iter().enumerate() {
                 let bh = (v * 68.0).max(4.0);
                 cr.set_source_rgba(acc_rgb.0, acc_rgb.1, acc_rgb.2, 0.35 + 0.65 * v);
-                cr.rectangle(x + 16.0 + i as f64 * (bw + 2.5), y + 126.0 - bh, bw, bh); let _ = cr.fill();
+                cr.rectangle(x + 16.0 + i as f64 * (bw + 2.5), y + 126.0 - bh, bw, bh); let _ = cr.fill(); }
             }
         }
         2 => {
@@ -171,10 +172,10 @@ pub fn render_one(
                 cr.move_to(cx + if day < 10 { 4.0 } else { 1.0 }, cy); let _ = cr.show_text(&day.to_string());
                 if has_ev { cr.set_source_rgba(acc_rgb.0, acc_rgb.1, acc_rgb.2, 0.95); cr.new_sub_path(); cr.arc(cx + 8.0, cy + 4.0, 2.0, 0.0, 2.0 * PI); let _ = cr.fill(); }
             }
-            let next_ev = events_txt.lines().find(|l| !l.trim().is_empty()).unwrap_or("Add DD|Event in Desktop & Widgets");
+            if (clk.extra_flags & 4) == 0 { let next_ev = events_txt.lines().find(|l| !l.trim().is_empty()).unwrap_or("Add DD|Event in Desktop & Widgets");
             cr.set_source_rgba(acc_rgb.0, acc_rgb.1, acc_rgb.2, 0.90); cr.set_font_size(9.2);
             cr.move_to(x + 16.0, y + 195.0);
-            let short_ev: String = next_ev.chars().take(32).collect(); let _ = cr.show_text(&format!("★ {}", short_ev));
+            let short_ev: String = next_ev.chars().take(32).collect(); let _ = cr.show_text(&format!("★ {}", short_ev)); }
         }
         5 => {
             draw_card(cr, x, y, w, h, bg_rgb, acc_rgb, st); cr.translate(ix, iy);
