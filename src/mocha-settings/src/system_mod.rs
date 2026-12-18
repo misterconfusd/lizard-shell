@@ -924,7 +924,7 @@ pub fn build_widgets_section() -> GtkBox {
     let hdr = Label::new(Some("Desktop & Widgets Studio"));
     hdr.add_css_class("ms-sec"); hdr.set_xalign(0.0); root.append(&hdr);
 
-    let sub = Label::new(Some("All 12 desktop widgets are optional. Customize scale, opacity, radius, borders, typography, and visible elements live."));
+    let sub = Label::new(Some("Unified Matugen-reactive desktop widgets. Every module is optional and shares live scale, opacity, radius, border & physics settings."));
     sub.add_css_class("ms-sub"); sub.set_xalign(0.0); sub.set_wrap(true); root.append(&sub);
 
     let home = std::env::var("HOME").unwrap_or_default();
@@ -960,31 +960,6 @@ pub fn build_widgets_section() -> GtkBox {
     });
     srv_card.append(&make_action_row("preferences-desktop-display-symbolic", "Enable Desktop Widgets Service", "Run niri-widgets Wayland layer-shell suite at login", &sw_srv));
 
-    for (key, title, desc, def) in [
-        ("snap", "Snap to Grid (20px)", "Magnetic alignment to 20px grid and screen edges", "1"),
-        ("wobble", "Drag Spring Wobble", "Fluid spring tilt & inertial follow-through on drag", "1"),
-    ] {
-        let sw = Switch::new(); sw.set_active(get_kv(key, def) != "0"); sw.set_valign(Align::Center); sw.set_can_focus(false);
-        let cp = cfg_path.clone(); let ks = key.to_string();
-        sw.connect_state_set(move |_, on| { set_kv(&cp, &ks, if on { "1" } else { "0" }); glib::Propagation::Proceed });
-        srv_card.append(&make_action_row("view-grid-symbolic", title, desc, &sw));
-    }
-
-    for (key, title, desc, min_v, max_v, step_v, def_v) in [
-        ("wobble_strength", "Global Drag Wobble Strength", "Spring inertia multiplier across all widgets (0 = rigid, 2 = bouncy)", 0.0, 2.0, 0.1, 1.0),
-        ("radius", "Global Default Radius (px)", "Default corner roundness across widget cards", 0.0, 36.0, 1.0, 18.0),
-        ("border_w", "Global Default Border Width (px)", "Default outline thickness around widget cards", 0.0, 4.0, 0.2, 1.1),
-        ("border_a", "Global Default Border Opacity", "Default accent border visibility around widget cards", 0.0, 1.0, 0.05, 0.30),
-        ("opacity", "Global Default Background Opacity", "Default frosted glass transparency of widget cards", 0.10, 1.0, 0.05, 0.86),
-    ] {
-        let sc = Scale::with_range(Orientation::Horizontal, min_v, max_v, step_v);
-        sc.set_width_request(150); sc.set_valign(Align::Center); sc.set_draw_value(true);
-        sc.set_value(get_kv(key, &def_v.to_string()).parse::<f64>().unwrap_or(def_v));
-        let cp = cfg_path.clone(); let ks = key.to_string();
-        sc.connect_value_changed(move |s| { set_kv(&cp, &ks, &format!("{:.2}", s.value())); });
-        srv_card.append(&make_action_row("preferences-desktop-appearance-symbolic", title, desc, &sc));
-    }
-
     let act_row = GtkBox::new(Orientation::Horizontal, 8);
     let btn_front = Button::with_label("Toggle Overlay (Mod+D)"); btn_front.add_css_class("ms-btn");
     btn_front.connect_clicked(|_| { spawn_sh("pkill -USR1 -x niri-widgets || true"); });
@@ -996,25 +971,59 @@ pub fn build_widgets_section() -> GtkBox {
             let _ = fs::write(&cp, kept.join("\n") + "\n");
         });
     }
-    act_row.append(&btn_front); act_row.append(&btn_reset);
+    let btn_def = Button::with_label("Reset Everything to Default"); btn_def.add_css_class("ms-btn");
+    {
+        let cp = cfg_path.clone();
+        btn_def.connect_clicked(move |_| {
+            let _ = fs::remove_file(&cp);
+            spawn_sh(r#"pkill -9 -x niri-widgets 2>/dev/null || true; setsid -f "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1"#);
+            spawn_sh(r#"pkill -x mocha-settings || true; MOCHA_TAB=widgets setsid -f mocha-settings >/dev/null 2>&1"#);
+        });
+    }
+    act_row.append(&btn_front); act_row.append(&btn_reset); act_row.append(&btn_def);
     srv_card.append(&act_row);
+
+    for (key, title, desc, def) in [
+        ("snap", "Snap to Grid (20px)", "Magnetic alignment to 20px grid and screen edges", "1"),
+        ("wobble", "Drag Spring Wobble", "Elastic tilt & spring physics while dragging widgets", "1"),
+    ] {
+        let sw = Switch::new(); sw.set_active(get_kv(key, def) != "0"); sw.set_valign(Align::Center); sw.set_can_focus(false);
+        let cp = cfg_path.clone(); let ks = key.to_string();
+        sw.connect_state_set(move |_, on| { set_kv(&cp, &ks, if on { "1" } else { "0" }); glib::Propagation::Proceed });
+        srv_card.append(&make_action_row("view-grid-symbolic", title, desc, &sw));
+    }
+
+    for (key, title, desc, min_v, max_v, step_v, def_v) in [
+        ("wobble_strength", "Drag Wobble Strength", "Spring inertia multiplier across all widgets (0 = rigid, 2 = bouncy)", 0.0, 2.0, 0.1, 1.0),
+        ("radius", "Global Default Radius (px)", "Default corner roundness across widget cards", 0.0, 36.0, 1.0, 18.0),
+        ("border_w", "Global Default Border Width (px)", "Default outline thickness around widget cards", 0.0, 4.0, 0.2, 1.1),
+        ("border_a", "Global Default Border Opacity", "Default accent border visibility around widget cards", 0.0, 1.0, 0.05, 0.30),
+        ("opacity", "Global Default Background Opacity", "Default Matugen glass transparency of widget cards", 0.10, 1.0, 0.05, 0.86),
+    ] {
+        let sc = Scale::with_range(Orientation::Horizontal, min_v, max_v, step_v);
+        sc.set_width_request(150); sc.set_valign(Align::Center); sc.set_draw_value(true);
+        sc.set_value(get_kv(key, &def_v.to_string()).parse::<f64>().unwrap_or(def_v));
+        let cp = cfg_path.clone(); let ks = key.to_string();
+        sc.connect_value_changed(move |s| { set_kv(&cp, &ks, &format!("{:.2}", s.value())); });
+        srv_card.append(&make_action_row("preferences-desktop-appearance-symbolic", title, desc, &sc));
+    }
     root.append(&srv_card);
 
-    let st_hdr = Label::new(Some("Per-Widget Customizer (All 12 Optional Widgets)"));
+    let st_hdr = Label::new(Some("Per-Widget Customizer (All 15 Optional Widgets)"));
     st_hdr.add_css_class("ms-sec"); st_hdr.set_xalign(0.0); root.append(&st_hdr);
 
     let st_card = GtkBox::new(Orientation::Vertical, 8);
     st_card.add_css_class("ms-card");
 
-    let w_keys = ["mond", "media", "sys", "net", "cal", "greet", "comp", "trash", "note", "apps", "contacts", "calc"];
+    let w_keys = ["mond", "media", "sys", "net", "cal", "greet", "trash", "pomo", "analog", "quote", "thermals", "note", "apps", "contacts", "calc"];
     let w_names = [
         "Mond Clock & Weather", "Now Playing & Spectrum", "System Telemetry Rings", "Network & Uptime",
-        "Calendar & Events", "Particle Greeting Card", "Compass Rose", "Recycle Bin",
-        "Scratchpad & History", "Android App Folder", "Contacts & Mail", "Desktop Calculator",
+        "Calendar & Events", "Welcome Greeting Card", "Recycle Bin", "Pomodoro Focus Timer",
+        "Analog Clock", "Daily Quote Card", "Thermals & Power", "Scratchpad",
+        "Android App Folder", "Contacts & Mail", "Desktop Calculator",
     ];
-    let dd_w = DropDown::from_strings(&w_names);
-    dd_w.set_valign(Align::Center);
-    st_card.append(&make_action_row("preferences-other-symbolic", "Select Widget", "Choose any of the 12 widgets to configure individually", &dd_w));
+    let dd_w = DropDown::from_strings(&w_names); dd_w.set_valign(Align::Center);
+    st_card.append(&make_action_row("preferences-other-symbolic", "Select Widget", "Choose any of the 15 widgets to configure individually", &dd_w));
 
     let sw_w_en = Switch::new(); sw_w_en.set_active(get_kv("mond", "1") != "0"); sw_w_en.set_valign(Align::Center); sw_w_en.set_can_focus(false);
     st_card.append(&make_action_row("object-select-symbolic", "Show This Widget (Optional)", "Toggle visibility of the selected widget on your desktop", &sw_w_en));
@@ -1041,21 +1050,15 @@ pub fn build_widgets_section() -> GtkBox {
     }
     root.append(&st_card);
 
-    let c_hdr = Label::new(Some("Clock Typography, Weather & Widget Content"));
+    let c_hdr = Label::new(Some("Clock Typography, Weather & Content"));
     c_hdr.add_css_class("ms-sec"); c_hdr.set_xalign(0.0); root.append(&c_hdr);
 
     let c_card = GtkBox::new(Orientation::Vertical, 8);
     c_card.add_css_class("ms-card");
 
-    let mut font_list = vec!["Anurati".to_string(), "JetBrainsMono Nerd Font".to_string()];
-    if let Ok(out) = Command::new("fc-list").args([":", "family"]).output() {
-        let raw = String::from_utf8_lossy(&out.stdout);
-        let mut extra: Vec<String> = raw.lines()
-            .filter_map(|l| l.split(',').next().map(|s| s.trim().to_string()))
-            .filter(|s| !s.is_empty() && s != "Anurati" && s != "JetBrainsMono Nerd Font")
-            .collect();
-        extra.sort(); extra.dedup();
-        font_list.extend(extra);
+    let mut font_list = vec!["Anurati".into(), "JetBrainsMono Nerd Font".into(), "JetBrainsMonoNL Nerd Font".into(), "Noto Sans".into(), "Sans".into(), "Monospace".into()];
+    for extra_f in [get_kv("clock_day_font", "Anurati"), get_kv("clock_body_font", "JetBrainsMono Nerd Font")] {
+        if !extra_f.is_empty() && !font_list.contains(&extra_f) { font_list.push(extra_f); }
     }
     let font_refs: Vec<&str> = font_list.iter().map(|s| s.as_str()).collect();
 
@@ -1063,58 +1066,53 @@ pub fn build_widgets_section() -> GtkBox {
     if let Some(idx) = font_list.iter().position(|x| x == &get_kv("clock_day_font", "Anurati")) { dd_day_f.set_selected(idx as u32); }
     dd_day_f.set_valign(Align::Center);
     { let cp = cfg_path.clone(); dd_day_f.connect_selected_notify(move |d| { if let Some(it) = d.selected_item().and_downcast::<gtk4::StringObject>() { set_kv(&cp, "clock_day_font", &it.string()); } }); }
-    c_card.append(&make_action_row("font-x-generic-symbolic", "Clock Weekday Font", "Installed system font for the large weekday title", &dd_day_f));
+    c_card.append(&make_action_row("font-x-generic-symbolic", "Clock Weekday Font", "Font for the large weekday header", &dd_day_f));
 
     let dd_body_f = DropDown::from_strings(&font_refs);
     if let Some(idx) = font_list.iter().position(|x| x == &get_kv("clock_body_font", "JetBrainsMono Nerd Font")) { dd_body_f.set_selected(idx as u32); }
     dd_body_f.set_valign(Align::Center);
     { let cp = cfg_path.clone(); dd_body_f.connect_selected_notify(move |d| { if let Some(it) = d.selected_item().and_downcast::<gtk4::StringObject>() { set_kv(&cp, "clock_body_font", &it.string()); } }); }
-    c_card.append(&make_action_row("font-x-generic-symbolic", "Clock Time & Weather Font", "Installed system font for clock digits, date & weather", &dd_body_f));
+    c_card.append(&make_action_row("font-x-generic-symbolic", "Clock Time & Date Font", "Font for clock digits, date & weather", &dd_body_f));
 
     let dd_wt = DropDown::from_strings(&["Bold", "Normal"]);
     dd_wt.set_selected(if get_kv("clock_weight", "bold") == "normal" { 1 } else { 0 }); dd_wt.set_valign(Align::Center);
     { let cp = cfg_path.clone(); dd_wt.connect_selected_notify(move |d| { set_kv(&cp, "clock_weight", if d.selected() == 1 { "normal" } else { "bold" }); }); }
-    c_card.append(&make_action_row("format-text-bold-symbolic", "Clock Font Weight", "Switch clock typography between Bold and Regular", &dd_wt));
+    c_card.append(&make_action_row("format-text-bold-symbolic", "Clock Font Weight", "Bold or Regular typography", &dd_wt));
 
     let sc_sp = Scale::with_range(Orientation::Horizontal, 0.0, 14.0, 0.5);
     sc_sp.set_width_request(150); sc_sp.set_draw_value(true); sc_sp.set_value(get_kv("clock_spacing", "4.0").parse().unwrap_or(4.0));
     { let cp = cfg_path.clone(); sc_sp.connect_value_changed(move |s| { set_kv(&cp, "clock_spacing", &format!("{:.2}", s.value())); }); }
     c_card.append(&make_action_row("format-justify-fill-symbolic", "Clock Letter Spacing (px)", "Horizontal spacing between weekday letters", &sc_sp));
 
-    let dd_anim = DropDown::from_strings(&["Micro-Dot Swarm", "Tiny Dots Wave", "Drifting Sparks"]);
-    dd_anim.set_selected(get_kv("anim", "0").parse::<u32>().unwrap_or(0).min(2)); dd_anim.set_valign(Align::Center);
-    { let cp = cfg_path.clone(); dd_anim.connect_selected_notify(move |d| { set_kv(&cp, "anim", &d.selected().to_string()); }); }
-    c_card.append(&make_action_row("applications-graphics-symbolic", "Greeting Card Particle Style", "Physics dot animation inside the Greeting Card", &dd_anim));
-
     let txt_row = GtkBox::new(Orientation::Horizontal, 6);
     let ent_gr = Entry::new(); ent_gr.set_placeholder_text(Some("Custom Greeting (blank = auto)")); ent_gr.set_text(&get_kv("greet_text", "")); ent_gr.set_hexpand(true);
-    let ent_tg = Entry::new(); ent_tg.set_placeholder_text(Some("Clock Subtitle Tag")); ent_tg.set_text(&get_kv("clock_tag", "UDAGAMA • HILL COUNTRY")); ent_tg.set_hexpand(true);
+    let ent_tg = Entry::new(); ent_tg.set_placeholder_text(Some("Clock Subtitle Tag")); ent_tg.set_text(&get_kv("clock_tag", "COLOMBO • SRI LANKA")); ent_tg.set_hexpand(true);
     let btn_tx = Button::with_label("Apply"); btn_tx.add_css_class("ms-btn");
     { let cp = cfg_path.clone(); let (eg, et) = (ent_gr.clone(), ent_tg.clone()); btn_tx.connect_clicked(move |_| { set_kv(&cp, "greet_text", eg.text().trim()); set_kv(&cp, "clock_tag", et.text().trim()); }); }
     txt_row.append(&ent_gr); txt_row.append(&ent_tg); txt_row.append(&btn_tx);
-    c_card.append(&make_action_row("insert-text-symbolic", "Greeting & Clock Tagline", "Customize text on the Greeting Card & Clock", &txt_row));
+    c_card.append(&make_action_row("insert-text-symbolic", "Greeting & Clock Tagline", "Customize text on Greeting & Clock", &txt_row));
 
     let wx_row = GtkBox::new(Orientation::Horizontal, 6);
-    let ent_city = Entry::new(); ent_city.set_text(&get_kv("wx_city", "Udagama, Gampola")); ent_city.set_hexpand(true);
-    let ent_lat = Entry::new(); ent_lat.set_text(&get_kv("wx_lat", "7.1643")); ent_lat.set_width_chars(8);
-    let ent_lon = Entry::new(); ent_lon.set_text(&get_kv("wx_lon", "80.5696")); ent_lon.set_width_chars(8);
+    let ent_city = Entry::new(); ent_city.set_text(&get_kv("wx_city", "Colombo")); ent_city.set_hexpand(true);
+    let ent_lat = Entry::new(); ent_lat.set_text(&get_kv("wx_lat", "6.9271")); ent_lat.set_width_chars(8);
+    let ent_lon = Entry::new(); ent_lon.set_text(&get_kv("wx_lon", "79.8612")); ent_lon.set_width_chars(8);
     let btn_wx = Button::with_label("Save"); btn_wx.add_css_class("ms-btn");
     { let cp = cfg_path.clone(); let (ec, ela, elo) = (ent_city.clone(), ent_lat.clone(), ent_lon.clone()); btn_wx.connect_clicked(move |_| { set_kv(&cp, "wx_city", ec.text().trim()); set_kv(&cp, "wx_lat", ela.text().trim()); set_kv(&cp, "wx_lon", elo.text().trim()); }); }
     wx_row.append(&ent_city); wx_row.append(&ent_lat); wx_row.append(&ent_lon); wx_row.append(&btn_wx);
-    c_card.append(&make_action_row("weather-clear-symbolic", "Weather City, Latitude & Longitude", "Live Open-Meteo location for Mond Clock", &wx_row));
+    c_card.append(&make_action_row("weather-clear-symbolic", "Weather City, Lat & Lon", "Live Open-Meteo location", &wx_row));
 
     for (key, title, desc, def_on) in [
-        ("clock_card", "Clock: Show Frosted Card & Border", "Draw background card & border behind Mond Clock", false),
-        ("clock_show_day", "Clock: Show Weekday Header", "Display large weekday title (e.g. FRIDAY)", true),
-        ("clock_show_bar", "Clock: Show Accent Divider Bar", "Display horizontal accent bar under weekday", true),
-        ("clock_show_date", "Clock: Show Calendar Date", "Display date line (e.g. 18 DECEMBER, 2026)", true),
-        ("clock_show_time", "Clock: Show Digital Clock", "Display live hours, minutes & seconds", true),
-        ("clock_24h", "Clock: 24-Hour Time Format", "Use 24-hour clock instead of AM/PM", false),
-        ("clock_show_wx", "Clock: Show Live Weather", "Display local temperature & sky condition", true),
-        ("clock_show_tag", "Clock: Show Location Subtitle", "Display bottom subtitle tag", true),
-        ("media_show_title", "Now Playing: Show Track Title", "Display active song/media title", true),
-        ("media_show_bars", "Now Playing: Show 32-Band Spectrum", "Display live audio frequency visualizer", true),
-        ("cal_show_events", "Calendar: Show Upcoming Event Footer", "Display next saved birthday/event at bottom", true),
+        ("clock_card", "Clock: Show Card & Border", "Draw frosted background behind Mond Clock", false),
+        ("clock_show_day", "Clock: Show Weekday", "Display weekday header", true),
+        ("clock_show_bar", "Clock: Show Accent Bar", "Display horizontal accent bar", true),
+        ("clock_show_date", "Clock: Show Date", "Display calendar date line", true),
+        ("clock_show_time", "Clock: Show Digital Time", "Display hours, minutes & seconds", true),
+        ("clock_24h", "Clock: 24-Hour Format", "Use 24-hour clock", false),
+        ("clock_show_wx", "Clock: Show Weather", "Display temperature & condition", true),
+        ("clock_show_tag", "Clock: Show Subtitle Tag", "Display bottom subtitle tag", true),
+        ("media_show_title", "Now Playing: Show Title", "Display active track title", true),
+        ("media_show_bars", "Now Playing: Show Visualizer", "Display 32-band audio spectrum", true),
+        ("cal_show_events", "Calendar: Show Event Footer", "Display upcoming event at bottom", true),
     ] {
         let sw = Switch::new();
         let cur = get_kv(key, if def_on { "1" } else { "0" });
@@ -1126,13 +1124,13 @@ pub fn build_widgets_section() -> GtkBox {
     }
     root.append(&c_card);
 
-    let list_hdr = Label::new(Some("All 12 Optional Widgets (Quick Enable / Disable)"));
+    let list_hdr = Label::new(Some("All 15 Optional Widgets (Quick Enable / Disable)"));
     list_hdr.add_css_class("ms-sec"); list_hdr.set_xalign(0.0); root.append(&list_hdr);
 
     let w_card = GtkBox::new(Orientation::Vertical, 6);
     w_card.add_css_class("ms-card");
-    let mut all_switches: Vec<Switch> = Vec::new();
-    for i in 0..12 {
+    let mut all_sw: Vec<Switch> = Vec::new();
+    for i in 0..15 {
         let sw = Switch::new(); sw.set_active(get_kv(w_keys[i], "1") != "0"); sw.set_valign(Align::Center); sw.set_can_focus(false);
         let cp = cfg_path.clone(); let ks = w_keys[i].to_string();
         let ddw = dd_w.clone(); let swe = sw_w_en.clone();
@@ -1142,11 +1140,11 @@ pub fn build_widgets_section() -> GtkBox {
             glib::Propagation::Proceed
         });
         w_card.append(&make_action_row("application-x-addon-symbolic", w_names[i], "Optional desktop widget module", &sw));
-        all_switches.push(sw);
+        all_sw.push(sw);
     }
 
     {
-        let cp = cfg_path.clone(); let ddw = dd_w.clone(); let sws = all_switches.clone();
+        let cp = cfg_path.clone(); let ddw = dd_w.clone(); let sws = all_sw;
         sw_w_en.connect_state_set(move |_, on| {
             let idx = ddw.selected() as usize;
             let k = w_keys.get(idx).copied().unwrap_or("mond");
@@ -1177,3 +1175,4 @@ pub fn build_widgets_section() -> GtkBox {
     root.append(&w_card);
     root
 }
+
