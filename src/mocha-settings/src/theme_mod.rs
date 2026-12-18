@@ -180,7 +180,7 @@ pub fn build_appearance_page(p_dy: &CssProvider) -> GtkBox {
         let thumb_dir = PathBuf::from(format!("{}/.cache/theme-studio-thumbs", home));
         let _ = fs::create_dir_all(&wall_dir);
         let _ = fs::create_dir_all(&thumb_dir);
-        let p_dy = p_dy.clone();
+        let p_dy = CssProvider::new(); if let Some(d) = gtk4::gdk::Display::default() { gtk4::style_context_add_provider_for_display(&d, &p_dy, gtk4::STYLE_PROVIDER_PRIORITY_USER + 3); }
         let (pri, bg, surf, txt, brd) = read_waybar_colors();
         let drawer = GtkBox::new(Orientation::Vertical, 10);
         drawer.set_hexpand(true);
