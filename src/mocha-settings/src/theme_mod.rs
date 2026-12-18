@@ -143,9 +143,9 @@ fn apply_live_css(prov: &CssProvider, pri: &str, bg: &str, surf: &str, txt: &str
         "window, window.background, .ms-win, .ms-root {{ background-color: {bg}; color: {txt}; }}
          .ms-side, .ms-card, .ms-row {{ background-color: {surf}; color: {txt}; border-color: {brd}; }}
          .ts-drawer {{ background-color: {bg}; color: {txt}; border: 2px solid {brd}; }}
-         scale trough {{ background-color: alpha({txt}, 0.18); min-height: 6px; border-radius: 99px; }}
-         scale highlight {{ background-color: {pri}; min-height: 6px; border-radius: 99px; }}
-         scale slider {{ opacity: 1; background-image: none; background-color: {txt}; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); border: 2px solid {pri}; min-width: 14px; min-height: 14px; border-radius: 99px; margin: -5px 0; }}
+         scale > trough {{ background-color: alpha({txt}, 0.18); min-height: 6px; border-radius: 99px; }}
+         scale > trough > highlight {{ background-color: {pri}; min-height: 6px; border-radius: 99px; }}
+         scale > trough > slider {{ opacity: 1; padding: 6px; min-width: 6px; min-height: 6px; background-image: none; background-color: {txt}; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55); border: 2px solid {pri}; border-radius: 99px; margin: -6px 0; }}
          .ts-btn {{ color: {txt}; }}
          .ts-input {{ background-color: {surf}; color: {txt}; }}
          .ts-btn.accent, stackswitcher button:checked {{ background-color: {pri}; color: {bg}; }}
