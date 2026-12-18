@@ -1001,7 +1001,7 @@ pub fn build_widgets_section() -> GtkBox {
         ("opacity", "Global Default Background Opacity", "Default Matugen glass transparency of widget cards", 0.10, 1.0, 0.05, 0.86),
     ] {
         let sc = Scale::with_range(Orientation::Horizontal, min_v, max_v, step_v);
-        sc.set_width_request(150); sc.set_valign(Align::Center); sc.set_draw_value(true);
+        sc.set_width_request(150); sc.set_valign(Align::Center); sc.set_draw_value(true); sc.set_value_pos(gtk4::PositionType::Left);
         sc.set_value(get_kv(key, &def_v.to_string()).parse::<f64>().unwrap_or(def_v));
         let cp = cfg_path.clone(); let ks = key.to_string();
         sc.connect_value_changed(move |s| { set_kv(&cp, &ks, &format!("{:.2}", s.value())); });
@@ -1028,11 +1028,11 @@ pub fn build_widgets_section() -> GtkBox {
     let sw_w_en = Switch::new(); sw_w_en.set_active(get_kv("mond", "1") != "0"); sw_w_en.set_valign(Align::Center); sw_w_en.set_can_focus(false);
     st_card.append(&make_action_row("object-select-symbolic", "Show This Widget (Optional)", "Toggle visibility of the selected widget on your desktop", &sw_w_en));
 
-    let sc_scale = Scale::with_range(Orientation::Horizontal, 0.65, 1.50, 0.05); sc_scale.set_width_request(150); sc_scale.set_draw_value(true); sc_scale.set_value(get_kv("mond_scale", "1.0").parse().unwrap_or(1.0));
-    let sc_op = Scale::with_range(Orientation::Horizontal, 0.10, 1.00, 0.05); sc_op.set_width_request(150); sc_op.set_draw_value(true); sc_op.set_value(get_kv("mond_op", "0.86").parse().unwrap_or(0.86));
-    let sc_rad = Scale::with_range(Orientation::Horizontal, 0.0, 36.0, 1.0); sc_rad.set_width_request(150); sc_rad.set_draw_value(true); sc_rad.set_value(get_kv("mond_rad", "18.0").parse().unwrap_or(18.0));
-    let sc_bw = Scale::with_range(Orientation::Horizontal, 0.0, 4.0, 0.2); sc_bw.set_width_request(150); sc_bw.set_draw_value(true); sc_bw.set_value(get_kv("mond_bw", "1.1").parse().unwrap_or(1.1));
-    let sc_ba = Scale::with_range(Orientation::Horizontal, 0.0, 1.0, 0.05); sc_ba.set_width_request(150); sc_ba.set_draw_value(true); sc_ba.set_value(get_kv("mond_ba", "0.30").parse().unwrap_or(0.30));
+    let sc_scale = Scale::with_range(Orientation::Horizontal, 0.65, 1.50, 0.05); sc_scale.set_width_request(150); sc_scale.set_draw_value(true); sc_scale.set_value_pos(gtk4::PositionType::Left); sc_scale.set_value(get_kv("mond_scale", "1.0").parse().unwrap_or(1.0));
+    let sc_op = Scale::with_range(Orientation::Horizontal, 0.10, 1.00, 0.05); sc_op.set_width_request(150); sc_op.set_draw_value(true); sc_op.set_value_pos(gtk4::PositionType::Left); sc_op.set_value(get_kv("mond_op", "0.86").parse().unwrap_or(0.86));
+    let sc_rad = Scale::with_range(Orientation::Horizontal, 0.0, 36.0, 1.0); sc_rad.set_width_request(150); sc_rad.set_draw_value(true); sc_rad.set_value_pos(gtk4::PositionType::Left); sc_rad.set_value(get_kv("mond_rad", "18.0").parse().unwrap_or(18.0));
+    let sc_bw = Scale::with_range(Orientation::Horizontal, 0.0, 4.0, 0.2); sc_bw.set_width_request(150); sc_bw.set_draw_value(true); sc_bw.set_value_pos(gtk4::PositionType::Left); sc_bw.set_value(get_kv("mond_bw", "1.1").parse().unwrap_or(1.1));
+    let sc_ba = Scale::with_range(Orientation::Horizontal, 0.0, 1.0, 0.05); sc_ba.set_width_request(150); sc_ba.set_draw_value(true); sc_ba.set_value_pos(gtk4::PositionType::Left); sc_ba.set_value(get_kv("mond_ba", "0.30").parse().unwrap_or(0.30));
 
     for (suf, title, desc, sc) in [
         ("scale", "Widget Scale", "Size multiplier for this widget (0.65x - 1.50x)", &sc_scale),
@@ -1080,7 +1080,7 @@ pub fn build_widgets_section() -> GtkBox {
     c_card.append(&make_action_row("format-text-bold-symbolic", "Clock Font Weight", "Bold or Regular typography", &dd_wt));
 
     let sc_sp = Scale::with_range(Orientation::Horizontal, 0.0, 14.0, 0.5);
-    sc_sp.set_width_request(150); sc_sp.set_draw_value(true); sc_sp.set_value(get_kv("clock_spacing", "4.0").parse().unwrap_or(4.0));
+    sc_sp.set_width_request(150); sc_sp.set_draw_value(true); sc_sp.set_value_pos(gtk4::PositionType::Left); sc_sp.set_value(get_kv("clock_spacing", "4.0").parse().unwrap_or(4.0));
     { let cp = cfg_path.clone(); sc_sp.connect_value_changed(move |s| { set_kv(&cp, "clock_spacing", &format!("{:.2}", s.value())); }); }
     c_card.append(&make_action_row("format-justify-fill-symbolic", "Clock Letter Spacing (px)", "Horizontal spacing between weekday letters", &sc_sp));
 
