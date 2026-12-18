@@ -177,6 +177,151 @@ fn list_wallpapers(wall_dir: &Path) -> Vec<PathBuf> {
 pub fn build_appearance_page(_p_dy: &CssProvider) -> GtkBox {
         let home = std::env::var("HOME").unwrap_or_default();
         let wall_dir = PathBuf::from(format!("{}/Pictures/Wallpapers", home));
+        let thumb_dir = PathBuf::from(format!("{}/.cache/theme-studio-thumbs-hd", home));
+        let _ = fs::create_dir_all(&wall_dir);
+        let _ = fs::create_dir_all(&thumb_dir);
+        let p_dy = CssProvider::new(); if let Some(d) = gtk4::gdk::Display::default() { gtk4::style_context_add_provider_for_display(&d, &p_dy, gtk4::STYLE_PROVIDER_PRIORITY_USER + 3); }
+        let (pri, bg, surf, txt, brd) = read_waybar_colors();
+        let drawer = GtkBox::new(Orientation::Vertical, 10);
+        drawer.set_hexpand(true);
+        drawer.set_vexpand(true);
+        let header = GtkBox::new(Orientation::Horizontal, 8);
+        let title_col = GtkBox::new(Orientation::Vertical, 4);
+        title_col.set_hexpand(true);
+        let title = Label::new(Some("Wallpapers & Color Grade")); title.add_css_class("ts-title"); title.set_xalign(0.0);
+        let swatch_row = GtkBox::new(Orientation::Horizontal, 5);
+        for cls in ["sw-pri", "sw-bg", "sw-surf", "sw-txt", "sw-brd"] {
+            let d = GtkBox::new(Orientation::Horizontal, 0);
+            d.add_css_class("ts-swatch-dot"); d.add_css_class(cls);
+            swatch_row.append(&d);
+        }
+        title_col.append(&title); title_col.append(&swatch_row);
+
+        let stack = Stack::builder().transition_type(StackTransitionType::SlideLeftRight).transition_duration(180).vexpand(true).hexpand(false).build();
+        let switcher = StackSwitcher::builder().stack(&stack).build(); switcher.set_valign(Align::Center);
+        header.append(&title_col); header.append(&switcher); drawer.append(&header);
+
+        let w_box = GtkBox::new(Orientation::Vertical, 8); w_box.set_hexpand(false);
+        let top_bar = GtkBox::new(Orientation::Horizontal, 6);
+        let filter_entry = Entry::new(); filter_entry.add_css_class("ts-input"); filter_entry.set_placeholder_text(Some("Search wallpapers...")); filter_entry.set_hexpand(true);
+        let btn_rand = Button::with_label("Random"); btn_rand.add_css_class("ts-btn");
+        let btn_dir = Button::with_label("Folder"); btn_dir.add_css_class("ts-btn");
+        {
+            let wd = wall_dir.to_string_lossy().to_string();
+            btn_dir.connect_clicked(move |_| { spawn_sh(&format!("setsid -f thunar \"{}\" >/dev/null 2>&1", wd)); });
+        }
+        top_bar.append(&filter_entry); top_bar.append(&btn_rand); top_bar.append(&btn_dir);
+        w_box.append(&top_bar);
+
+        let sc = ScrolledWindow::builder().vexpand(true).hexpand(false).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic).build();
+        let flow = FlowBox::builder().valign(Align::Start).max_children_per_line(2).min_children_per_line(2).selection_mode(SelectionMode::Single).row_spacing(10).column_spacing(10).homogeneous(true).build();
+        sc.set_child(Some(&flow)); w_box.append(&sc);
+
+        let filter_c = filter_entry.clone();
+        flow.set_filter_func(move |child| {
+            let q = filter_c.text().trim().to_lowercase();
+            q.is_empty() || child.widget_name().to_string().to_lowercase().contains(&q)
+        });
+        let flow_f = flow.clone();
+        filter_entry.connect_changed(move |_| flow_f.invalidate_filter());
+
+        let ctrl_card = GtkBox::new(Orientation::Vertical, 8); ctrl_card.add_css_class("ts-card");
+        let opts_row = GtkBox::new(Orientation::Horizontal, 6);
+        let scheme_dd = DropDown::from_strings(&["Vibrant", "Expressive", "Tonal Spot", "Fidelity", "Neutral", "Monochrome"]);
+        scheme_dd.set_selected(0); scheme_dd.set_hexpand(true);
+        let tone_dd = DropDown::from_strings(&["Dark", "Light"]);
+        tone_dd.set_selected(0);
+        let mode_dd = DropDown::from_strings(&["Fill", "Fit", "Center", "Tile", "Stretch"]);
+        mode_dd.set_selected(0);
+        opts_row.append(&scheme_dd); opts_row.append(&tone_dd); opts_row.append(&mode_dd); ctrl_card.append(&opts_row);
+
+        let act_row = GtkBox::new(Orientation::Horizontal, 8);
+        let auto_matugen = CheckButton::with_label("Matugen"); auto_matugen.set_active(true);
+        let wall_lbl = Label::new(Some("Pick a wallpaper")); wall_lbl.add_css_class("ts-sub");
+        wall_lbl.set_xalign(0.0); wall_lbl.set_width_chars(14); wall_lbl.set_max_width_chars(14);
+        wall_lbl.set_ellipsize(gtk4::pango::EllipsizeMode::Middle); wall_lbl.set_hexpand(true);
+        let apply_wall_btn = Button::with_label("Apply"); apply_wall_btn.add_css_class("ts-btn"); apply_wall_btn.add_css_class("accent");
+        act_row.append(&wall_lbl); act_row.append(&auto_matugen); act_row.append(&apply_wall_btn);
+        ctrl_card.append(&act_row); w_box.append(&ctrl_card);
+
+        let selected_wall: Rc<RefCell<Option<PathBuf>>> = Rc::new(RefCell::new(None));
+        let idx_to_path: Rc<RefCell<Vec<PathBuf>>> = Rc::new(RefCell::new(Vec::new()));
+        let (sel_c, idx_c, lbl_c) = (selected_wall.clone(), idx_to_path.clone(), wall_lbl.clone());
+        flow.connect_selected_children_changed(move |fb| {
+            if let Some(child) = fb.selected_children().first() {
+                if let Some(p) = idx_c.borrow().get(child.index() as usize) {
+                    *sel_c.borrow_mut() = Some(p.clone());
+                    lbl_c.set_text(&p.file_name().unwrap_or_default().to_string_lossy());
+                }
+            }
+        });
+        let do_apply_wall = {
+            let (sel_w, md, sd, td, am, dy_prov) = (selected_wall.clone(), mode_dd.clone(), scheme_dd.clone(), tone_dd.clone(), auto_matugen.clone(), p_dy.clone());
+            move || {
+                let Some(path) = sel_w.borrow().clone() else { return; };
+                let p_str = path.to_string_lossy().to_string();
+                let idx = md.selected() as usize;
+                let smode = ["fill", "fit", "center", "tile", "stretch"].get(idx).unwrap_or(&"fill");
+                let xmode = [5, 4, 1, 2, 3].get(idx).unwrap_or(&5);
+                let sch = ["scheme-vibrant", "scheme-expressive", "scheme-tonal-spot", "scheme-fidelity", "scheme-neutral", "scheme-monochrome"].get(sd.selected() as usize).unwrap_or(&"scheme-vibrant");
+                let tmode = if td.selected() == 1 { "light" } else { "dark" };
+                spawn_sh(&format!("sed -i 's|^wallpaper =.*|wallpaper = {}|' ~/.config/waypaper/config.ini; pkill -9 swaybg 2>/dev/null || true; swaybg -i \"{}\" -m {} &", p_str, p_str, smode));
+                spawn_sh(&format!("for p in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep 'last-image'); do xfconf-query -c xfce4-desktop -p \"$p\" -s \"{}\"; done; for p in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep 'image-style'); do xfconf-query -c xfce4-desktop -p \"$p\" -s {}; done", p_str, xmode));
+                if am.is_active() {
+                    let cmd = format!("matugen image -m {} --type {} --source-color-index 0 \"{}\"", tmode, sch, p_str);
+                    spawn_sh(&format!("{} && echo '{}' > ~/.config/matugen/last-theme.sh", cmd, cmd));
+                    let d2 = dy_prov.clone();
+                    glib::timeout_add_local_once(Duration::from_millis(900), move || {
+                        let (p, b, s, t, r) = read_waybar_colors();
+                        apply_live_css(&d2, &p, &b, &s, &t, &r);
+                    });
+                }
+            }
+        };
+        let daw1 = do_apply_wall.clone(); apply_wall_btn.connect_clicked(move |_| daw1());
+        let daw2 = do_apply_wall.clone(); flow.connect_child_activated(move |_, _| daw2());
+        {
+            let (fl, idx_r, sel_r, lbl_r, daw_r) = (flow.clone(), idx_to_path.clone(), selected_wall.clone(), wall_lbl.clone(), do_apply_wall.clone());
+            btn_rand.connect_clicked(move |_| {
+                let len = idx_r.borrow().len();
+                if len > 0 {
+                    let pick = (glib::monotonic_time() as usize) % len;
+                    if let Some(ch) = fl.child_at_index(pick as i32) { fl.select_child(&ch); }
+                    if let Some(p) = idx_r.borrow().get(pick).cloned() {
+                        lbl_r.set_text(&p.file_name().unwrap_or_default().to_string_lossy());
+                        *sel_r.borrow_mut() = Some(p);
+                        daw_r();
+                    }
+                }
+            });
+        }
+
+        let (tx, rx) = mpsc::channel::<(PathBuf, PathBuf)>();
+        let _ = thread::Builder::new().stack_size(256 * 1024).spawn(move || {
+            for path in list_wallpapers(&wall_dir) {
+                let thumb = thumb_dir.join(format!("{}.jpg", path.file_name().unwrap_or_default().to_string_lossy()));
+                if !thumb.exists() {
+                    if let Ok(pb) = Pixbuf::from_file_at_scale(&path, 480, 270, true) {
+                        let _ = pb.savev(&thumb, "jpeg", &[("quality", "92")]);
+                    }
+                }
+                if thumb.exists() { let _ = tx.send((path, thumb)); }
+            }
+        });
+
+        let (flow_c, idx_add) = (flow.clone(), idx_to_path.clone());
+        glib::timeout_add_local(Duration::from_millis(35), move || {
+            for _ in 0..4 {
+                let Ok((path, thumb)) = rx.try_recv() else { break; };
+                let fname = path.file_name().unwrap_or_default().to_string_lossy().to_string();
+                idx_add.borrow_mut().push(path);
+                let item = GtkBox::new(Orientation::Vertical, 6); item.add_css_class("ts-wall-item");
+                let pic = Picture::for_filename(&thumb); pic.set_can_shrink(true); pic.set_size_request(220, 124); pic.set_content_fit(gtk4::ContentFit::Cover);
+                let lbl = Label::new(Some(&fname)); lbl.add_css_class("ts-sub"); lbl.set_width_chars(18); lbl.set_max_width_chars(18); lbl.set_ellipsize(gtk4::pango::EllipsizeMode::Middle);
+                item.append(&pic); item.append(&lbl);
+                let child = FlowBoxChild::new(); child.set_widget_name(&fname); child.set_child(Some(&item));
+                flow_c.append(&child);
+            }
             glib::ControlFlow::Continue
         });
         stack.add_titled(&w_box, Some("wall"), "Wallpapers");
