@@ -1102,6 +1102,101 @@ pub fn build_widgets_section() -> GtkBox {
     }
     root.append(&ind_card);
 
+    let c_hdr = Label::new(Some("Mond Clock & Typography Studio"));
+    c_hdr.add_css_class("ms-sec"); c_hdr.set_xalign(0.0); root.append(&c_hdr);
+
+    let c_card = GtkBox::new(Orientation::Vertical, 8);
+    c_card.add_css_class("ms-card");
+
+    let mut font_list = vec!["Anurati".to_string(), "JetBrainsMono Nerd Font".to_string()];
+    if let Ok(out) = Command::new("fc-list").args([":", "family"]).output() {
+        let raw = String::from_utf8_lossy(&out.stdout);
+        let mut extra: Vec<String> = raw.lines()
+            .filter_map(|l| l.split(',').next().map(|s| s.trim().to_string()))
+            .filter(|s| !s.is_empty() && s != "Anurati" && s != "JetBrainsMono Nerd Font")
+            .collect();
+        extra.sort(); extra.dedup();
+        font_list.extend(extra);
+    }
+    let font_refs: Vec<&str> = font_list.iter().map(|s| s.as_str()).collect();
+
+    let dd_day_f = DropDown::from_strings(&font_refs);
+    let cur_df = get_kv("clock_day_font", "Anurati");
+    if let Some(idx) = font_list.iter().position(|x| x == &cur_df) { dd_day_f.set_selected(idx as u32); }
+    dd_day_f.set_valign(Align::Center);
+    {
+        let cp = cfg_path.clone();
+        dd_day_f.connect_selected_notify(move |d| {
+            if let Some(item) = d.selected_item().and_downcast::<gtk4::StringObject>() {
+                set_kv(&cp, "clock_day_font", &item.string());
+            }
+        });
+    }
+    c_card.append(&make_action_row("font-x-generic-symbolic", "Day Title Font", "Installed system font for the large weekday header", &dd_day_f));
+
+    let dd_body_f = DropDown::from_strings(&font_refs);
+    let cur_bf = get_kv("clock_body_font", "JetBrainsMono Nerd Font");
+    if let Some(idx) = font_list.iter().position(|x| x == &cur_bf) { dd_body_f.set_selected(idx as u32); }
+    dd_body_f.set_valign(Align::Center);
+    {
+        let cp = cfg_path.clone();
+        dd_body_f.connect_selected_notify(move |d| {
+            if let Some(item) = d.selected_item().and_downcast::<gtk4::StringObject>() {
+                set_kv(&cp, "clock_body_font", &item.string());
+            }
+        });
+    }
+    c_card.append(&make_action_row("font-x-generic-symbolic", "Date, Time & Weather Font", "Installed system font for clock digits and weather", &dd_body_f));
+
+    let dd_wt = DropDown::from_strings(&["Bold", "Normal"]);
+    dd_wt.set_selected(if get_kv("clock_weight", "bold") == "normal" { 1 } else { 0 });
+    dd_wt.set_valign(Align::Center);
+    {
+        let cp = cfg_path.clone();
+        dd_wt.connect_selected_notify(move |d| {
+            set_kv(&cp, "clock_weight", if d.selected() == 1 { "normal" } else { "bold" });
+        });
+    }
+    c_card.append(&make_action_row("format-text-bold-symbolic", "Font Weight", "Switch clock typography between Bold and Regular", &dd_wt));
+
+    for (key, title, desc, min_v, max_v, step_v, def_v) in [
+        ("clock_spacing", "Day Letter Spacing (px)", "Horizontal spacing between weekday characters", 0.0, 14.0, 0.5, 4.0),
+        ("mond_scale", "Clock Scale", "Overall size multiplier for the Mond Clock widget", 0.70, 1.45, 0.05, 1.0),
+        ("mond_op", "Clock Background Opacity", "Transparency when Clock Card Background is enabled", 0.10, 1.0, 0.05, 0.86),
+        ("mond_rad", "Clock Corner Radius (px)", "Rounded corner radius of the clock card", 0.0, 36.0, 1.0, 18.0),
+        ("mond_bw", "Clock Border Width (px)", "Outline thickness around the clock card", 0.0, 4.0, 0.2, 1.1),
+        ("mond_ba", "Clock Border Opacity", "Accent border visibility around the clock card", 0.0, 1.0, 0.05, 0.30),
+        ("wobble_strength", "Drag Wobble Strength", "Spring inertia flex across all widgets (0 = rigid, 2 = bouncy)", 0.0, 2.0, 0.1, 1.0),
+    ] {
+        let sc = Scale::with_range(Orientation::Horizontal, min_v, max_v, step_v);
+        sc.set_value(get_kv(key, &def_v.to_string()).parse().unwrap_or(def_v));
+        sc.set_size_request(150, -1); sc.set_valign(Align::Center);
+        let cp = cfg_path.clone(); let ks = key.to_string();
+        sc.connect_value_changed(move |s| { set_kv(&cp, &ks, &format!("{:.2}", s.value())); });
+        c_card.append(&make_action_row("preferences-desktop-theme-symbolic", title, desc, &sc));
+    }
+
+    for (key, title, desc, def_on) in [
+        ("clock_card", "Show Clock Card Background", "Draw a frosted card & border behind the Mond Clock", false),
+        ("clock_show_day", "Show Weekday Title", "Display large spaced weekday header (e.g. FRIDAY)", true),
+        ("clock_show_bar", "Show Accent Divider Bar", "Display colored horizontal accent bar under weekday", true),
+        ("clock_show_date", "Show Calendar Date", "Display full date line (e.g. 18 DECEMBER, 2026)", true),
+        ("clock_show_time", "Show Digital Time", "Display live hours, minutes & seconds", true),
+        ("clock_24h", "Use 24-Hour Time Format", "Display 24-hour clock instead of AM/PM", false),
+        ("clock_show_wx", "Show Live Weather Line", "Display local temperature & sky condition", true),
+        ("clock_show_tag", "Show Location Subtitle Tag", "Display custom location/subtitle line at bottom", true),
+    ] {
+        let sw = Switch::new();
+        let cur = get_kv(key, if def_on { "1" } else { "0" });
+        sw.set_active(if def_on { cur != "0" } else { cur == "1" });
+        sw.set_valign(Align::Center); sw.set_can_focus(false);
+        let cp = cfg_path.clone(); let ks = key.to_string();
+        sw.connect_state_set(move |_, on| { set_kv(&cp, &ks, if on { "1" } else { "0" }); glib::Propagation::Proceed });
+        c_card.append(&make_action_row("preferences-system-time-symbolic", title, desc, &sw));
+    }
+
+    root.append(&c_card);
+
     let list_hdr = Label::new(Some("Enabled Widgets (12 Modules)"));
     list_hdr.add_css_class("ms-sec"); list_hdr.set_xalign(0.0); root.append(&list_hdr);
 
