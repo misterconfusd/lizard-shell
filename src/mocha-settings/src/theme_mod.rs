@@ -143,6 +143,8 @@ fn apply_live_css(prov: &CssProvider, pri: &str, bg: &str, surf: &str, txt: &str
         "window, window.background, .ms-win, .ms-root {{ background-color: {bg}; color: {txt}; }}
          .ms-side, .ms-card, .ms-row {{ background-color: {surf}; color: {txt}; border-color: {brd}; }}
          .ts-drawer {{ background-color: {bg}; color: {txt}; border: 2px solid {brd}; }}
+         .ts-wall-item {{ border-radius: 14px; padding: 4px; }}
+         .ts-wall-sq {{ border-radius: 12px; }}
          scale > trough {{ background-color: alpha({txt}, 0.18); min-height: 6px; border-radius: 99px; }}
          scale > trough > highlight {{ background-color: {pri}; min-height: 6px; border-radius: 99px; }}
          scale > trough > slider {{ opacity: 1; padding: 6px; min-width: 6px; min-height: 6px; background-image: none; background-color: {txt}; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55); border: 2px solid {pri}; border-radius: 99px; margin: -6px 0; }}
@@ -177,7 +179,7 @@ fn list_wallpapers(wall_dir: &Path) -> Vec<PathBuf> {
 pub fn build_appearance_page(_p_dy: &CssProvider) -> GtkBox {
         let home = std::env::var("HOME").unwrap_or_default();
         let wall_dir = PathBuf::from(format!("{}/Pictures/Wallpapers", home));
-        let thumb_dir = PathBuf::from(format!("{}/.cache/theme-studio-thumbs-hd", home));
+        let thumb_dir = PathBuf::from(format!("{}/.cache/theme-studio-thumbs-sq", home));
         let _ = fs::create_dir_all(&wall_dir);
         let _ = fs::create_dir_all(&thumb_dir);
         let p_dy = CssProvider::new(); if let Some(d) = gtk4::gdk::Display::default() { gtk4::style_context_add_provider_for_display(&d, &p_dy, gtk4::STYLE_PROVIDER_PRIORITY_USER + 3); }
@@ -214,7 +216,7 @@ pub fn build_appearance_page(_p_dy: &CssProvider) -> GtkBox {
         w_box.append(&top_bar);
 
         let sc = ScrolledWindow::builder().vexpand(true).hexpand(false).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic).build();
-        let flow = FlowBox::builder().valign(Align::Start).max_children_per_line(2).min_children_per_line(2).selection_mode(SelectionMode::Single).row_spacing(10).column_spacing(10).homogeneous(true).build();
+        let flow = FlowBox::builder().valign(Align::Start).max_children_per_line(3).min_children_per_line(3).selection_mode(SelectionMode::Single).row_spacing(10).column_spacing(10).homogeneous(true).build();
         sc.set_child(Some(&flow)); w_box.append(&sc);
 
         let filter_c = filter_entry.clone();
@@ -299,10 +301,15 @@ pub fn build_appearance_page(_p_dy: &CssProvider) -> GtkBox {
         let (tx, rx) = mpsc::channel::<(PathBuf, PathBuf)>();
         let _ = thread::Builder::new().stack_size(256 * 1024).spawn(move || {
             for path in list_wallpapers(&wall_dir) {
-                let thumb = thumb_dir.join(format!("{}.jpg", path.file_name().unwrap_or_default().to_string_lossy()));
+                let thumb = thumb_dir.join(format!("{}.png", path.file_name().unwrap_or_default().to_string_lossy()));
                 if !thumb.exists() {
-                    if let Ok(pb) = Pixbuf::from_file_at_scale(&path, 480, 270, true) {
-                        let _ = pb.savev(&thumb, "jpeg", &[("quality", "92")]);
+                    if let Ok(pb) = Pixbuf::from_file(&path) {
+                        let (w, h) = (pb.width(), pb.height());
+                        let side = w.min(h).max(1);
+                        let sub = pb.new_subpixbuf((w - side) / 2, (h - side) / 2, side, side);
+                        if let Some(sq) = sub.scale_simple(300, 300, gtk4::gdk_pixbuf::InterpType::Bilinear) {
+                            let _ = sq.savev(&thumb, "png", &[]);
+                        }
                     }
                 }
                 if thumb.exists() { let _ = tx.send((path, thumb)); }
@@ -316,8 +323,8 @@ pub fn build_appearance_page(_p_dy: &CssProvider) -> GtkBox {
                 let fname = path.file_name().unwrap_or_default().to_string_lossy().to_string();
                 idx_add.borrow_mut().push(path);
                 let item = GtkBox::new(Orientation::Vertical, 6); item.add_css_class("ts-wall-item");
-                let pic = Picture::for_filename(&thumb); pic.set_can_shrink(true); pic.set_size_request(220, 124); pic.set_content_fit(gtk4::ContentFit::Cover);
-                let lbl = Label::new(Some(&fname)); lbl.add_css_class("ts-sub"); lbl.set_width_chars(18); lbl.set_max_width_chars(18); lbl.set_ellipsize(gtk4::pango::EllipsizeMode::Middle);
+                let pic = Picture::for_filename(&thumb); pic.add_css_class("ts-wall-sq"); pic.set_can_shrink(true); pic.set_size_request(136, 136); pic.set_content_fit(gtk4::ContentFit::Cover);
+                let lbl = Label::new(Some(&fname)); lbl.add_css_class("ts-sub"); lbl.set_width_chars(13); lbl.set_max_width_chars(13); lbl.set_ellipsize(gtk4::pango::EllipsizeMode::Middle);
                 item.append(&pic); item.append(&lbl);
                 let child = FlowBoxChild::new(); child.set_widget_name(&fname); child.set_child(Some(&item));
                 flow_c.append(&child);
