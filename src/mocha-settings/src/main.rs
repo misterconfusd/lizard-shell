@@ -1443,7 +1443,7 @@ fi"#,
         let sc_wdg = ScrolledWindow::builder().vexpand(true).hexpand(false).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic).build();
         let pg_wdg = system_mod::build_widgets_section();
         sc_wdg.set_child(Some(&pg_wdg));
-        stack.add_titled(&sc_wdg, Some("widgets"), "Desktop Widgets");
+        stack.add_titled(&sc_wdg, Some("widgets"), "Desktop & Widgets");
         let pg_abt = system_mod::build_about_page();
         stack.add_titled(&pg_abt, Some("about"), "About");
 
@@ -1459,7 +1459,7 @@ fi"#,
 
         let nav_items: [(&str, &str, &str); 13] = [
             ("ime", "Input & IME", "preferences-desktop-locale-symbolic"),
-            ("widgets", "Desktop Widgets", "view-grid-symbolic"),
+            ("widgets", "Desktop & Widgets", "view-grid-symbolic"),
             ("bar", "Bar & Modules", "view-continuous-symbolic"),
             ("appearance", "Personalization", "preferences-desktop-theme-symbolic"),
             ("win", "Windows & Niri", "preferences-system-windows-symbolic"),
