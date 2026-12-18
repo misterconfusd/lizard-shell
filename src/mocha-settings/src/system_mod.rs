@@ -660,65 +660,120 @@ pub fn build_updates_page() -> ScrolledWindow {
 }
 
 pub fn build_about_page() -> ScrolledWindow {
-    let root = GtkBox::new(Orientation::Vertical, 10);
-    root.set_margin_top(2); root.set_margin_bottom(4); root.set_margin_start(2); root.set_margin_end(2);
+    let root = GtkBox::new(Orientation::Vertical, 12);
+    root.set_margin_top(4); root.set_margin_bottom(8); root.set_margin_start(4); root.set_margin_end(4);
 
-    let title = Label::new(Some("About This System"));
-    title.add_css_class("ms-page-title"); title.set_xalign(0.0); root.append(&title);
-
-    let card = GtkBox::new(Orientation::Vertical, 8);
-    card.add_css_class("ms-card");
-
-    let host = run_out("hostname");
+    let host = fs::read_to_string("/etc/hostname").map(|s| s.trim().to_string()).ok()
+        .filter(|s| !s.is_empty()).unwrap_or_else(|| run_out("uname -n"));
+    let user = std::env::var("USER").unwrap_or_else(|_| "user".into());
     let os_name = run_out("awk -F= '/^PRETTY_NAME=/{gsub(/\"/,\"\",$2); print $2}' /etc/os-release");
     let kernel = run_out("uname -r");
-    let niri_ver = "Niri Wayland".to_string();
-    let cpu = run_out("awk -F: '/model name/{gsub(/^ +/,\"\",$2); print $2; exit}' /proc/cpuinfo");
+    let arch = run_out("uname -m");
+    let cpu = run_out("awk -F: '/model name/{gsub(/^ +/,\"\",$2); gsub(/ with Radeon.*/,\"\",$2); print $2; exit}' /proc/cpuinfo");
     let cores = run_out("nproc");
-    let mem = run_out("free -h | awk '/^Mem:/{print $3 \" used / \" $2 \" total\"}'");
-    let gpu = run_out("lspci 2>/dev/null | awk -F': ' '/VGA|3D|Display/{print $2; exit}'");
+    let mem = run_out("free -h | awk '/^Mem:/{print $3 \" / \" $2}'");
+    let disk = run_out("df -h / | awk 'NR==2{print $3 \" / \" $2 \" (\" $5 \")\"}'");
+    let gpu = run_out("lspci 2>/dev/null | awk -F': ' '/VGA|3D|Display/{gsub(/Advanced Micro Devices, Inc\\. \\[AMD\\/ATI\\] /,\"AMD \",$2); print $2; exit}'");
     let shell = run_out("basename \"$SHELL\"");
     let uptime = run_out("uptime -p | sed 's/^up //'");
+    let init_sys = if std::path::Path::new("/run/runit").exists() { "runit" }
+        else if std::path::Path::new("/run/dinit").exists() { "dinit" }
+        else if std::path::Path::new("/run/openrc").exists() { "OpenRC" }
+        else { "Linux Init" };
 
-    let specs = [
-        ("Device Name", host.clone()),
-        ("Operating System", os_name.clone()),
-        ("Desktop Shell", format!("Niri Mocha Edition ({})", if niri_ver.is_empty() { "Wayland" } else { &niri_ver })),
-        ("Linux Kernel", kernel.clone()),
-        ("Processor", format!("{} ({} Threads)", cpu, cores)),
-        ("Graphics", gpu.clone()),
-        ("Memory", mem.clone()),
-        ("Shell", shell.clone()),
-        ("Uptime", uptime.clone()),
-    ];
+    // 1. Sleek Hero Banner
+    let hero = GtkBox::new(Orientation::Horizontal, 14);
+    hero.add_css_class("ms-hero-card");
+    let logo = Image::from_icon_name("computer-symbolic");
+    logo.set_pixel_size(44);
+    let badge = GtkBox::new(Orientation::Vertical, 0);
+    badge.add_css_class("ms-ico-badge");
+    badge.set_valign(Align::Center);
+    badge.set_halign(Align::Center);
+    let ico = Image::from_icon_name("preferences-desktop-display-symbolic");
+    ico.set_pixel_size(22); ico.set_vexpand(true); ico.set_halign(Align::Center);
+    badge.append(&ico);
+    hero.append(&badge);
 
-    let mut summary_lines = Vec::new();
-    for (k, v) in specs {
-        let val = if v.is_empty() { "N/A".to_string() } else { v };
-        summary_lines.push(format!("{}: {}", k, val));
-        let row = GtkBox::new(Orientation::Horizontal, 12);
+    let h_col = GtkBox::new(Orientation::Vertical, 4);
+    h_col.set_hexpand(true);
+    let h_title = Label::new(Some("Niri Mocha Edition"));
+    h_title.add_css_class("ms-page-title"); h_title.set_xalign(0.0);
+    let h_sub = Label::new(Some(&format!("{}  •  {} ({})  •  Wayland Compositor",
+        if os_name.is_empty() { "Artix Linux" } else { &os_name },
+        init_sys,
+        if arch.is_empty() { "x86_64" } else { &arch }
+    )));
+    h_sub.add_css_class("ms-sub"); h_sub.set_xalign(0.0); h_sub.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+    h_col.append(&h_title); h_col.append(&h_sub);
+    hero.append(&h_col);
+
+    let pill = Label::new(Some(&format!("{}@{}", user, if host.is_empty() { "workstation" } else { &host })));
+    pill.add_css_class("ms-hero-pill"); pill.set_valign(Align::Center);
+    hero.append(&pill);
+    root.append(&hero);
+
+    let mk_spec_row = |icon: &str, k: &str, v: &str| -> GtkBox {
+        let row = GtkBox::new(Orientation::Horizontal, 10);
         row.add_css_class("ms-row");
-        let kl = Label::new(Some(k));
-        kl.add_css_class("ms-sub"); kl.set_xalign(0.0); kl.set_width_chars(20);
-        let vl = Label::new(Some(&val));
-        vl.add_css_class("ms-lbl"); vl.set_xalign(0.0); vl.set_hexpand(true);
-        vl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-        row.append(&kl); row.append(&vl);
-        card.append(&row);
-    }
-    root.append(&card);
+        let ic = Image::from_icon_name(icon); ic.set_pixel_size(16);
+        let kl = Label::new(Some(k)); kl.add_css_class("ms-sub"); kl.set_xalign(0.0); kl.set_width_chars(15);
+        let vl = Label::new(Some(if v.is_empty() { "N/A" } else { v }));
+        vl.add_css_class("ms-lbl"); vl.set_xalign(1.0); vl.set_hexpand(true);
+        vl.set_max_width_chars(38); vl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+        row.append(&ic); row.append(&kl); row.append(&vl);
+        row
+    };
 
-    let clip_txt = summary_lines.join("\n");
-    let btn_copy = Button::with_label("Copy System Specs to Clipboard");
-    btn_copy.add_css_class("ms-btn");
-    let bc_c = btn_copy.clone();
-    btn_copy.connect_clicked(move |_| {
-        spawn_sh(&format!("printf '%s' '{}' | wl-copy", clip_txt.replace('\'', "")));
-        bc_c.set_label("Copied to Clipboard ✓");
-        let bc_r = bc_c.clone();
-        glib::timeout_add_local_once(Duration::from_millis(1600), move || bc_r.set_label("Copy System Specs to Clipboard"));
-    });
-    root.append(&btn_copy);
+    // 2. Hardware Card
+    let hw_hdr = Label::new(Some("Hardware"));
+    hw_hdr.add_css_class("ms-sec"); hw_hdr.set_xalign(0.0); root.append(&hw_hdr);
+    let hw_card = GtkBox::new(Orientation::Vertical, 4);
+    hw_card.add_css_class("ms-card");
+    hw_card.append(&mk_spec_row("cpu-symbolic", "Processor", &format!("{} ({} Threads)", cpu, cores)));
+    hw_card.append(&mk_spec_row("video-display-symbolic", "Graphics", &gpu));
+    hw_card.append(&mk_spec_row("media-memory-symbolic", "Memory", &mem));
+    hw_card.append(&mk_spec_row("drive-harddisk-symbolic", "Root Storage", &disk));
+    root.append(&hw_card);
+
+    // 3. Software & Session Card
+    let sw_hdr = Label::new(Some("Software & Session"));
+    sw_hdr.add_css_class("ms-sec"); sw_hdr.set_xalign(0.0); root.append(&sw_hdr);
+    let sw_card = GtkBox::new(Orientation::Vertical, 4);
+    sw_card.add_css_class("ms-card");
+    sw_card.append(&mk_spec_row("computer-symbolic", "Operating System", &os_name));
+    sw_card.append(&mk_spec_row("applications-system-symbolic", "Linux Kernel", &kernel));
+    sw_card.append(&mk_spec_row("utilities-terminal-symbolic", "Default Shell", &shell));
+    sw_card.append(&mk_spec_row("preferences-system-time-symbolic", "System Uptime", &uptime));
+    root.append(&sw_card);
+
+    // 4. Quick Actions Bar
+    let act_bar = GtkBox::new(Orientation::Horizontal, 8);
+    let summary = format!(
+        "Host: {}@{}\nOS: {} ({})\nDesktop: Niri Mocha Edition (Wayland)\nKernel: {}\nCPU: {} ({} Threads)\nGPU: {}\nMemory: {}\nStorage: {}\nShell: {}\nUptime: {}",
+        user, host, os_name, init_sys, kernel, cpu, cores, gpu, mem, disk, shell, uptime
+    );
+    let btn_copy = Button::with_label("Copy System Specs");
+    btn_copy.add_css_class("ms-btn"); btn_copy.add_css_class("ms-accent"); btn_copy.set_hexpand(true);
+    {
+        let bc = btn_copy.clone();
+        btn_copy.connect_clicked(move |_| {
+            spawn_sh(&format!("printf '%s' '{}' | wl-copy", summary.replace('\'', "")));
+            bc.set_label("Copied Specs to Clipboard ✓");
+            let bcr = bc.clone();
+            glib::timeout_add_local_once(Duration::from_millis(1600), move || bcr.set_label("Copy System Specs"));
+        });
+    }
+    let btn_btop = Button::with_label("System Monitor (btop)");
+    btn_btop.add_css_class("ms-btn");
+    btn_btop.connect_clicked(|_| { spawn_sh("setsid -f foot -e btop >/dev/null 2>&1"); });
+
+    let btn_repo = Button::with_label("Dotfiles Folder");
+    btn_repo.add_css_class("ms-btn");
+    btn_repo.connect_clicked(|_| { spawn_sh(r#"setsid -f thunar "$HOME/niri-mocha-dotfiles" >/dev/null 2>&1"#); });
+
+    act_bar.append(&btn_copy); act_bar.append(&btn_btop); act_bar.append(&btn_repo);
+    root.append(&act_bar);
 
     let sc = ScrolledWindow::builder().vexpand(true).hscrollbar_policy(PolicyType::Never).build();
     sc.set_child(Some(&root));
