@@ -140,7 +140,9 @@ fn read_waybar_colors() -> (String, String, String, String, String) {
 
 fn apply_live_css(prov: &CssProvider, pri: &str, bg: &str, surf: &str, txt: &str, brd: &str) {
     let live = format!(
-        ".ts-drawer {{ background-color: {bg}; color: {txt}; border: 2px solid {brd}; }}
+        "window, window.background, .ms-win, .ms-root {{ background-color: {bg}; color: {txt}; }}
+         .ms-side, .ms-card, .ms-row {{ background-color: {surf}; color: {txt}; border-color: {brd}; }}
+         .ts-drawer {{ background-color: {bg}; color: {txt}; border: 2px solid {brd}; }}
          .ts-btn {{ color: {txt}; }}
          .ts-input {{ background-color: {surf}; color: {txt}; }}
          .ts-btn.accent, stackswitcher button:checked {{ background-color: {pri}; color: {bg}; }}

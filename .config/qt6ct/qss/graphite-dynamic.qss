@@ -21,16 +21,16 @@ QHeaderView::section {
 /* Clean Waybar-style Text-Only QMenu (Aligned Columns & No Clipping) */
 QMenu {
     icon-size: 0px;
-    background-color: #06100b;
-    color: #d9e6dc;
-    border: 2px solid #00e2a0;
+    background-color: #0c0e17;
+    color: #e2e1ef;
+    border: 2px solid #bbc3ff;
     border-radius: 10px;
     padding: 6px;
 }
 
 QMenu::item {
     background-color: transparent;
-    color: #d9e6dc;
+    color: #e2e1ef;
     padding: 6px 26px 6px 12px;
     margin: 2px 0px;
     border-radius: 6px;
@@ -47,25 +47,25 @@ QMenu::indicator {
 }
 
 QMenu::item:selected {
-    background-color: #212c26;
-    color: #00e2a0;
+    background-color: #282934;
+    color: #bbc3ff;
 }
 
 QMenu::item:disabled {
     background-color: transparent;
-    color: #87948b;
+    color: #90909c;
 }
 
 QMenu::separator {
     height: 1px;
-    background: #3e4942;
+    background: #454651;
     margin: 4px 8px;
 }
 
 /* Properties Dialog, Tabs & Button Spacing */
 QDialog {
-    background-color: #06100b;
-    color: #d9e6dc;
+    background-color: #0c0e17;
+    color: #e2e1ef;
 }
 
 QDialog > QTabWidget {
@@ -73,24 +73,24 @@ QDialog > QTabWidget {
 }
 
 QTabWidget::pane {
-    background-color: #131e18;
-    border: 1px solid #3e4942;
+    background-color: #1a1b25;
+    border: 1px solid #454651;
     border-radius: 10px;
     padding: 12px;
     margin-top: 6px;
 }
 
 QTabBar::tab {
-    background-color: #17221c;
-    color: #bdcac0;
+    background-color: #1e1f29;
+    color: #c6c5d3;
     padding: 6px 14px;
     margin-right: 6px;
     border-radius: 8px;
 }
 
 QTabBar::tab:selected {
-    background-color: #00e2a0;
-    color: #003825;
+    background-color: #bbc3ff;
+    color: #001c95;
 }
 
 QDialogButtonBox {
@@ -98,41 +98,41 @@ QDialogButtonBox {
 }
 
 QDialogButtonBox QPushButton {
-    background-color: #17221c;
-    color: #d9e6dc;
-    border: 1px solid #3e4942;
+    background-color: #1e1f29;
+    color: #e2e1ef;
+    border: 1px solid #454651;
     padding: 6px 18px;
     margin-left: 8px;
     border-radius: 8px;
 }
 
 QDialogButtonBox QPushButton:hover {
-    background-color: #212c26;
-    border: 1px solid #00e2a0;
-    color: #00e2a0;
+    background-color: #282934;
+    border: 1px solid #bbc3ff;
+    color: #bbc3ff;
 }
 
 /* Selected Desktop Icon Label */
 Fm--DesktopWindow QListView::item:selected {
-    background-color: #00e2a0;
-    color: #003825;
+    background-color: #bbc3ff;
+    color: #001c95;
     border-radius: 6px;
 }
 
 /* Clean Matte QToolTip matching Waybar */
 QToolTip {
-    background-color: #06100b;
-    color: #d9e6dc;
-    border: 2px solid #00e2a0;
+    background-color: #0c0e17;
+    color: #e2e1ef;
+    border: 2px solid #bbc3ff;
     border-radius: 10px;
     padding: 8px 12px;
 }
 
 /* Theme QTreeView / QListView selections inside dialogs (Open With, Preferences, etc.) */
 QDialog QTreeView, QDialog QListView {
-    background-color: #131e18;
-    color: #d9e6dc;
-    border: 1px solid #3e4942;
+    background-color: #1a1b25;
+    color: #e2e1ef;
+    border: 1px solid #454651;
     border-radius: 8px;
     padding: 4px;
     outline: 0px;
@@ -144,8 +144,8 @@ QDialog QTreeView::item, QDialog QListView::item {
 }
 
 QDialog QTreeView::item:selected, QDialog QListView::item:selected {
-    background-color: #00e2a0;
-    color: #003825;
+    background-color: #bbc3ff;
+    color: #001c95;
 }
 
 QDialog > QVBoxLayout, QDialog > QGridLayout {
