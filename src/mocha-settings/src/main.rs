@@ -822,9 +822,11 @@ fn main() {
              .ms-hero-card {{ background-color: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 10px; padding: 11px 16px; }}
              .ms-hero-pill {{ background-color: alpha({acc}, 0.20); color: {acc}; border-radius: 999px; padding: 4px 12px; font-size: 8.5pt; font-weight: 600; }}
              progressbar progress {{ background-color: {acc}; }}
-             scale trough {{ min-height: 10px; border-radius: 5px; background-color: rgba(255, 255, 255, 0.14); border: none; }}
-             scale highlight {{ min-height: 10px; border-radius: 5px; background-color: {acc}; border: none; }}
-             scale slider {{ min-width: 0px; min-height: 0px; margin: 0; padding: 0; background: transparent; border: none; box-shadow: none; }}
+             scale {{ min-height: 24px; padding: 2px 0; }}
+             scale trough {{ min-height: 6px; border-radius: 99px; background-image: none; background-color: alpha({fg}, 0.22); border: none; }}
+             scale highlight {{ min-height: 6px; border-radius: 99px; background-image: none; background-color: {acc}; border: none; }}
+             scale slider {{ opacity: 1; min-width: 14px; min-height: 14px; margin: -4px 0; padding: 0; background-image: none; background-color: {fg}; border: 2px solid {acc}; border-radius: 99px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55); }}
+             scale value {{ color: {fg}; font-size: 8.5pt; padding-right: 6px; }}
              popover.background {{ background: transparent; border: none; box-shadow: none; }}
              popover.background > contents {{ background-color: {bg}; color: {fg}; border: 1.5px solid {brd}; border-radius: 10px; }}
              .ts-btn.accent, .ms-btn.ms-accent {{ background-color: {acc}; color: {bg}; }}
@@ -833,7 +835,6 @@ fn main() {
              .ts-wall-item.selected {{ border-color: {acc}; }}",
             bg = bg, fg = fg, acc = acc, brd = brd,
         );
-        let dyn_css = format!("{}\nscale {{ min-height: 24px; }}\nscale trough {{ background-image: none; background-color: alpha(@theme_fg_color, 0.22); min-height: 6px; border-radius: 99px; }}\nscale highlight {{ background-image: none; background-color: @theme_selected_bg_color; min-height: 6px; border-radius: 99px; }}\nscale slider {{ opacity: 1; padding: 6px; min-width: 6px; min-height: 6px; background-image: none; background-color: @theme_fg_color; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55); border: 2px solid @theme_selected_bg_color; border-radius: 99px; margin: -6px 0; }}\nscale value {{ color: @theme_fg_color; font-size: 8.5pt; margin-right: 6px; }}", dyn_css);
         let p_dy = CssProvider::new(); p_dy.load_from_data(&dyn_css);
         gtk4::style_context_add_provider_for_display(&display, &p_dy, gtk4::STYLE_PROVIDER_PRIORITY_USER + 2);
 
