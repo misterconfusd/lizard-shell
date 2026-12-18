@@ -2,7 +2,6 @@ use std::{
     f64::consts::PI,
     fs,
     io::Read,
-    path::Path,
     process::{Command, Stdio},
     sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex},
     thread,
@@ -170,32 +169,7 @@ pub fn read_uptime() -> String {
     }
     "Up 0m".into()
 }
-pub fn read_trash_info() -> (usize, String) {
-    let home = std::env::var("HOME").unwrap_or_default();
-    let dir = format!("{}/.local/share/Trash/files", home);
-    let mut count = 0usize;
-    let mut bytes = 0u64;
-    if let Ok(rd) = fs::read_dir(&dir) {
-        for e in rd.flatten() {
-            count += 1;
-            if let Ok(m) = e.metadata() { bytes += m.len(); }
-        }
-    }
-    let sz = if bytes >= 1_073_741_824 { format!("{:.1} GB", bytes as f64 / 1_073_741_824.0) }
-             else if bytes >= 1_048_576 { format!("{:.1} MB", bytes as f64 / 1_048_576.0) }
-             else { format!("{} KB", bytes / 1024) };
-    (count, sz)
-}
-pub fn empty_trash() {
-    let home = std::env::var("HOME").unwrap_or_default();
-    for sub in ["files", "info"] {
-        let p = format!("{}/.local/share/Trash/{}", home, sub);
-        if Path::new(&p).exists() {
-            let _ = fs::remove_dir_all(&p);
-            let _ = fs::create_dir_all(&p);
-        }
-    }
-}
+
 pub fn fetch_colombo_weather() -> String {
     let mut city = "UDAGAMA, GAMPOLA".to_string();
     let mut lat = "7.1643".to_string();

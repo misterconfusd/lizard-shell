@@ -1,14 +1,10 @@
 use gtk4::gdk_pixbuf::Pixbuf;
-use gtk4::gdk::{self, Display};
-use gtk4::gio::ApplicationFlags;
 use gtk4::prelude::*;
 use gtk4::{
-    Align, Application, Box as GtkBox, Button, CheckButton, DrawingArea, GestureDrag, Scale, ToggleButton,
-    CssProvider, DropDown, Entry, EventControllerKey, FlowBox, FlowBoxChild, Grid, Label,
-    Orientation, Picture, PolicyType, ScrolledWindow, SelectionMode, Stack, StackSwitcher,
-    GestureClick, StackTransitionType, Window,
+    Align, Box as GtkBox, Button, CheckButton, DrawingArea, GestureDrag, Scale, ToggleButton,
+    CssProvider, DropDown, Entry, FlowBox, FlowBoxChild, Grid, Label,
+    Orientation, Picture, PolicyType, ScrolledWindow, SelectionMode, Stack, StackSwitcher, StackTransitionType,
 };
-use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
@@ -21,51 +17,6 @@ use std::{
     time::Duration,
 };
 
-const STATIC_CSS: &str = "
-/* Smooth GTK4 transitions across widgets */
-button, .sm-place-chip, .sm-pin-btn, .sm-dock-btn, .sm-ctx-btn, .sm-clear-btn {
-    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
-                color 160ms cubic-bezier(0.22, 1, 0.36, 1),
-                border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
-                opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-row, list row, .sm-row {
-    transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
-                color 150ms cubic-bezier(0.22, 1, 0.36, 1),
-                border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
-                opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-entry, .sm-search-pill {
-    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
-                border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
-                opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-revealer > * {
-    transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-* { font-family: 'JetBrainsMono Nerd Font', 'DejaVu Sans Mono'; }
-window.ts-win, window.ts-win.background { background: transparent; border: none; box-shadow: none; }
-.ts-drawer { border-radius: 14px; padding: 14px; }
-.ts-title { font-weight: 800; font-size: 9; }
-.ts-sub { font-size: 9; opacity: 0.78; }
-dropdown button { background: rgba(128,128,128,0.14); border: 1px solid rgba(128,128,128,0.22); border-radius: 8px; padding: 4px 8px; min-height: 28px; font-size: 9; }
-.ts-card { background: rgba(128,128,128,0.10); border: 1px solid rgba(128,128,128,0.18); border-radius: 11px; padding: 10px 12px; }
-.ts-input { border-radius: 9px; padding: 4px 10px; min-height: 30px; border: 1px solid rgba(128,128,128,0.22); outline: none; }
-.ts-btn { background: rgba(128,128,128,0.15); border-radius: 8px; padding: 7px 10px; border: 1px solid rgba(128,128,128,0.14); font-weight: 600; font-size: 9; }
-.ts-btn:hover { background: rgba(128,128,128,0.25); }
-.ts-btn.accent { font-weight: 800; border: none; }
-.ts-wall-item { border-radius: 9px; padding: 4px; background: rgba(128,128,128,0.08); border: 2px solid transparent; }
-.ts-wall-item picture { border-radius: 6px; }
-.ts-swatch-dot { min-width: 13px; min-height: 13px; border-radius: 999px; border: 1px solid rgba(128,128,128,0.35); }
-.ts-role-btn { border-radius: 8px; padding: 5px 7px; background: rgba(128,128,128,0.12); border: 1.5px solid transparent; font-size: 9; font-weight: 700; }
-.ts-role-btn:checked { background: rgba(128,128,128,0.26); border-color: currentColor; }
-stackswitcher { background: rgba(128,128,128,0.12); border-radius: 9px; padding: 3px; }
-stackswitcher button { border-radius: 7px; padding: 4px 10px; background: transparent; border: none; }
-stackswitcher button:checked { font-weight: 800; }
-popover.background > contents { border-radius: 10px; padding: 6px; }
-scrollbar, scrollbar trough, scrollbar slider { min-width: 0; min-height: 0; opacity: 0; }
-";
 
 const PRESETS: [(&str, &str, &str, &str, &str, &str); 8] = [
     ("Catppuccin Mocha", "#cba6f7", "#11111b", "#1e1e2e", "#f4f6fb", "#cba6f7"),
