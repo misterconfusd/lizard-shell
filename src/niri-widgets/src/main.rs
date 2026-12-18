@@ -31,7 +31,12 @@ fn set_kv(key: &str, val: &str) {
     let _ = fs::write(&p, lines.join("\n") + "\n");
 }
 fn load_clock_cfg() -> ClockCfg {
+    let mut ef = 0u32;
+    if get_kv("media_show_title", "1") == "0" { ef |= 1; }
+    if get_kv("media_show_bars", "1") == "0" { ef |= 2; }
+    if get_kv("cal_show_events", "1") == "0" { ef |= 4; }
     ClockCfg {
+        extra_flags: ef,
         day_font: get_kv("clock_day_font", "Anurati"),
         body_font: get_kv("clock_body_font", "JetBrainsMono Nerd Font"),
         bold: get_kv("clock_weight", "bold") != "normal",
