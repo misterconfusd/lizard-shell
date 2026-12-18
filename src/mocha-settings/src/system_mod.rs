@@ -681,23 +681,48 @@ pub fn build_about_page() -> ScrolledWindow {
         else if std::path::Path::new("/run/openrc").exists() { "OpenRC" }
         else { "Linux Init" };
 
-    // 1. Sleek Hero Banner
+    // 1. Compact, Balanced Hero Identity Banner
     let hero = GtkBox::new(Orientation::Horizontal, 14);
     hero.add_css_class("ms-hero-card");
-    let badge = GtkBox::new(Orientation::Vertical, 0);
-    badge.add_css_class("ms-ico-badge");
-    badge.set_valign(Align::Center);
-    badge.set_halign(Align::Center);
-    let ico = GtkImage::from_icon_name("preferences-desktop-display-symbolic");
-    ico.set_pixel_size(22); ico.set_vexpand(true); ico.set_halign(Align::Center);
-    badge.append(&ico);
-    hero.append(&badge);
+    hero.set_valign(Align::Start);
 
-    let h_col = GtkBox::new(Orientation::Vertical, 4);
+    let emblem = gtk4::DrawingArea::new();
+    emblem.set_content_width(48);
+    emblem.set_content_height(48);
+    emblem.set_valign(Align::Center);
+    emblem.set_draw_func(|_, cr, w, h| {
+        let (wf, hf, r) = (w as f64, h as f64, 12.0);
+        let pi = std::f64::consts::PI;
+        cr.new_sub_path();
+        cr.arc(wf - r, r, r, -pi / 2.0, 0.0);
+        cr.arc(wf - r, hf - r, r, 0.0, pi / 2.0);
+        cr.arc(r, hf - r, r, pi / 2.0, pi);
+        cr.arc(r, r, r, pi, 1.5 * pi);
+        cr.close_path();
+        cr.set_source_rgba(0.65, 0.55, 0.98, 0.18);
+        let _ = cr.fill_preserve();
+        cr.set_source_rgba(0.65, 0.55, 0.98, 0.55);
+        cr.set_line_width(1.4);
+        let _ = cr.stroke();
+        // Layered tiling window emblem
+        cr.set_source_rgba(0.85, 0.82, 1.0, 0.92);
+        cr.rectangle(12.0, 14.0, 10.0, 20.0);
+        let _ = cr.fill();
+        cr.set_source_rgba(0.65, 0.55, 0.98, 0.95);
+        cr.rectangle(25.0, 14.0, 11.0, 9.0);
+        let _ = cr.fill();
+        cr.set_source_rgba(0.85, 0.82, 1.0, 0.65);
+        cr.rectangle(25.0, 25.0, 11.0, 9.0);
+        let _ = cr.fill();
+    });
+    hero.append(&emblem);
+
+    let h_col = GtkBox::new(Orientation::Vertical, 3);
     h_col.set_hexpand(true);
+    h_col.set_valign(Align::Center);
     let h_title = Label::new(Some("Niri Mocha Edition"));
     h_title.add_css_class("ms-page-title"); h_title.set_xalign(0.0);
-    let h_sub = Label::new(Some(&format!("{}  •  {} ({})  •  Wayland Compositor",
+    let h_sub = Label::new(Some(&format!("{}  •  {} ({})  •  Wayland",
         if os_name.is_empty() { "Artix Linux" } else { &os_name },
         init_sys,
         if arch.is_empty() { "x86_64" } else { &arch }
@@ -706,9 +731,15 @@ pub fn build_about_page() -> ScrolledWindow {
     h_col.append(&h_title); h_col.append(&h_sub);
     hero.append(&h_col);
 
+    let right_col = GtkBox::new(Orientation::Vertical, 4);
+    right_col.set_valign(Align::Center);
+    right_col.set_halign(Align::End);
     let pill = Label::new(Some(&format!("{}@{}", user, if host.is_empty() { "workstation" } else { &host })));
-    pill.add_css_class("ms-hero-pill"); pill.set_valign(Align::Center);
-    hero.append(&pill);
+    pill.add_css_class("ms-hero-pill"); pill.set_halign(Align::End);
+    let k_lbl = Label::new(Some(&format!("Linux {}", kernel.split('-').next().unwrap_or(&kernel))));
+    k_lbl.add_css_class("ms-sub"); k_lbl.set_halign(Align::End);
+    right_col.append(&pill); right_col.append(&k_lbl);
+    hero.append(&right_col);
     root.append(&hero);
 
     let mk_spec_row = |icon: &str, k: &str, v: &str| -> GtkBox {
