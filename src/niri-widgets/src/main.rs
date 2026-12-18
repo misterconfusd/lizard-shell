@@ -30,6 +30,37 @@ fn set_kv(key: &str, val: &str) {
     lines.push(format!("{}={}", key, val));
     let _ = fs::write(&p, lines.join("\n") + "\n");
 }
+fn build_extra_css(bg: &str, fg: &str, acc: &str) -> String {
+    let op: f64 = get_kv("opacity", "0.86").parse().unwrap_or(0.86);
+    let rad: f64 = get_kv("radius", "18").parse().unwrap_or(18.0);
+    let bw: f64 = get_kv("border_w", "1.1").parse().unwrap_or(1.1);
+    let ba: f64 = get_kv("border_a", "0.30").parse().unwrap_or(0.30);
+    let mut out = format!(
+        "window.nw-win, window.nw-win.background, window.nw-win:focus, drawingarea, drawingarea:focus {{ background: transparent; background-color: transparent; outline: none; box-shadow: none; }}
+         .nw-card {{ background-color: alpha({bg}, {op}); border: {bw}px solid alpha({acc}, {ba}); border-radius: {rad}px; padding: 12px 14px; }}
+         .nw-hdr {{ font-size: 8.8pt; font-weight: 700; color: {acc}; letter-spacing: 2px; }}
+         .nw-app-tile {{ background: alpha({acc}, 0.14); border: none; border-radius: 14px; padding: 4px; }}
+         .nw-app-tile:hover {{ background: alpha({acc}, 0.30); }}
+         .nw-app-lbl {{ font-size: 7.8pt; color: {fg}; }}
+         .nw-pill-btn {{ background: alpha({acc}, 0.20); color: {fg}; border: none; border-radius: 8px; padding: 2px 8px; min-height: 22px; font-size: 8.2pt; }}
+         .nw-calc-disp {{ background: alpha({bg}, 0.6); color: {fg}; border-radius: 10px; padding: 6px 10px; font-size: 13pt; font-weight: 700; }}
+         .nw-calc-btn {{ background: alpha({acc}, 0.16); color: {fg}; border: none; border-radius: 9px; font-weight: 700; }}
+         .nw-calc-btn:hover {{ background: alpha({acc}, 0.32); }}
+         textview.nw-note, textview.nw-note text, textview.nw-note:focus {{ background: transparent; background-color: transparent; color: {fg}; font-size: 9.2pt; outline: none; }}
+         textview.nw-note text selection {{ background-color: alpha({acc}, 0.35); color: {fg}; }}
+         .nw-mitem {{ background: transparent; color: {fg}; border: none; border-radius: 8px; padding: 4px 10px; min-height: 24px; font-size: 8.6pt; }}",
+        bg = bg, fg = fg, acc = acc, op = op, bw = bw, ba = ba, rad = rad
+    );
+    for k in ["note", "apps", "contacts", "calc"] {
+        let st = load_style(k, op, rad, bw, ba);
+        out.push_str(&format!(
+            " window.nw-wob-{k} .nw-card {{ --w-scale: {sc:.2}; transform: scale({sc:.2}); background-color: alpha({bg}, {op:.2}); border: {bw:.2}px solid alpha({acc}, {ba:.2}); border-radius: {rad:.0}px; padding: 12px 14px; }}",
+            k = k, sc = st.scale, bg = bg, op = st.opacity, bw = st.border_w, ba = st.border_a, rad = st.radius
+        ));
+    }
+    out
+}
+
 fn load_clock_cfg() -> ClockCfg {
     let mut ef = 0u32;
     if get_kv("media_show_title", "1") == "0" { ef |= 1; }
@@ -114,26 +145,11 @@ fn main() {
             if let Some(mon) = d.monitors().item(0).and_downcast::<gtk4::gdk::Monitor>() {
                 let g = mon.geometry(); if g.width() > 0 && g.height() > 0 { sw = g.width(); sh = g.height(); }
             }
-            let css = format!(
-                "window.nw-win, window.nw-win.background, window.nw-win:focus, drawingarea, drawingarea:focus {{ background: transparent; background-color: transparent; outline: none; box-shadow: none; }}
-                 .nw-card {{ background-color: alpha({bg}, {op}); border: {bw}px solid alpha({acc}, {ba}); border-radius: {rad}px; padding: 12px 14px; }}
-                 .nw-hdr {{ font-size: 8.8pt; font-weight: 700; color: {acc}; letter-spacing: 2px; }}
-                 .nw-app-tile {{ background: alpha({acc}, 0.14); border: none; border-radius: 14px; padding: 4px; }}
-                 .nw-app-tile:hover {{ background: alpha({acc}, 0.30); }}
-                 .nw-app-lbl {{ font-size: 7.8pt; color: {fg}; }}
-                 .nw-pill-btn {{ background: alpha({acc}, 0.20); color: {fg}; border: none; border-radius: 8px; padding: 2px 8px; min-height: 22px; font-size: 8.2pt; }}
-                 .nw-calc-disp {{ background: alpha({bg}, 0.6); color: {fg}; border-radius: 10px; padding: 6px 10px; font-size: 13pt; font-weight: 700; }}
-                 .nw-calc-btn {{ background: alpha({acc}, 0.16); color: {fg}; border: none; border-radius: 9px; font-weight: 700; }}
-                 .nw-calc-btn:hover {{ background: alpha({acc}, 0.32); }}
-                 textview.nw-note, textview.nw-note text, textview.nw-note:focus {{ background: transparent; background-color: transparent; color: {fg}; font-size: 9.2pt; outline: none; }} textview.nw-note text selection {{ background-color: alpha({acc}, 0.35); color: {fg}; }}
-                 .nw-mitem {{ background: transparent; color: {fg}; border: none; border-radius: 8px; padding: 4px 10px; min-height: 24px; font-size: 8.6pt; }}",
-                bg = bg, fg = fg, acc = acc, op = op, bw = bw, ba = ba, rad = rad
-            );
-            let prov = CssProvider::new(); prov.load_from_data(&css);
+            let prov = CssProvider::new();
+            prov.load_from_data(&build_extra_css(&bg, &fg, &acc));
             gtk4::style_context_add_provider_for_display(&d, &prov, gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION);
         }
-
-        let win = Window::builder().application(app).decorated(false).resizable(false).build();
+                let win = Window::builder().application(app).decorated(false).resizable(false).build();
         win.add_css_class("nw-win"); win.init_layer_shell(); win.set_layer(Layer::Bottom);
         win.set_namespace("niri-widgets"); win.set_keyboard_mode(KeyboardMode::None);
         for e in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] { win.set_anchor(e, true); }
@@ -336,7 +352,10 @@ fn main() {
         fixed.add_controller(gc);
         win.set_child(Some(&fixed)); win.present();
 
-        let (ar_t, fc_t, pf_t, am_t, wi_t, w_lay, wn_lay, wa_lay, wc_lay, wk_lay) = (
+        let live_prov = CssProvider::new();
+        if let Some(d) = gtk4::gdk::Display::default() { gtk4::style_context_add_provider_for_display(&d, &live_prov, gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION + 1); }
+        let (lp_t, bg_t, fg_t, acc_t, ar_t, fc_t, pf_t, am_t, wi_t, w_lay, wn_lay, wa_lay, wc_lay, wk_lay) = (
+            live_prov.clone(), bg.clone(), fg.clone(), acc.clone(),
             areas.clone(), frame_cnt.clone(), pf.clone(), anim_mode.clone(), wobble_idx.clone(),
             win.clone(), w_note.clone(), w_apps.clone(), w_contacts.clone(), w_calc.clone(),
         );
@@ -376,6 +395,7 @@ wobble_flag.set(get_kv("wobble", "1") != "0");
                     wobble_str.set(get_kv("wobble_strength", "1.0").parse().unwrap_or(1.0));
                     *clock_cfg.borrow_mut() = load_clock_cfg();
                     c24_fast.set(get_kv("clock_24h", "0") == "1");
+                    lp_t.load_from_data(&build_extra_css(&bg_t, &fg_t, &acc_t));
 am_t.set(get_kv("anim", "0").parse::<u8>().unwrap_or(0));
 wn_lay.set_visible(get_kv("note", "1") != "0");
 wa_lay.set_visible(get_kv("apps", "1") != "0");

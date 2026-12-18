@@ -172,10 +172,10 @@ pub fn render_one(
                 cr.move_to(cx + if day < 10 { 4.0 } else { 1.0 }, cy); let _ = cr.show_text(&day.to_string());
                 if has_ev { cr.set_source_rgba(acc_rgb.0, acc_rgb.1, acc_rgb.2, 0.95); cr.new_sub_path(); cr.arc(cx + 8.0, cy + 4.0, 2.0, 0.0, 2.0 * PI); let _ = cr.fill(); }
             }
-            if (clk.extra_flags & 4) == 0 { let next_ev = events_txt.lines().find(|l| !l.trim().is_empty()).unwrap_or("Add DD|Event in Desktop & Widgets");
+            if (clk.extra_flags & 4) == 0 { let next_ev = events_txt.lines().find(|l| !l.trim().is_empty()).unwrap_or("Add DD|Event in Settings");
             cr.set_source_rgba(acc_rgb.0, acc_rgb.1, acc_rgb.2, 0.90); cr.set_font_size(9.2);
             cr.move_to(x + 16.0, y + 195.0);
-            let short_ev: String = next_ev.chars().take(32).collect(); let _ = cr.show_text(&format!("★ {}", short_ev)); }
+            let short_ev: String = next_ev.chars().take(26).collect(); let _ = cr.show_text(&format!("★ {}", short_ev)); }
         }
         5 => {
             draw_card(cr, x, y, w, h, bg_rgb, acc_rgb, st); cr.translate(ix, iy);

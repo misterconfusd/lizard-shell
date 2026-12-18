@@ -46,7 +46,7 @@ pub fn make_card_win(
                 wx.set(nx);
                 wvx.set(nv);
                 pr.load_from_data(&format!(
-                    "window.{} .nw-card {{ transform: rotate({:.2}deg) scale({:.3}, {:.3}); }} window.{} .nw-inner {{ transform: translate({:.2}px, {:.2}px) rotate({:.2}deg); }}",
+                    "window.{} .nw-card {{ transform: rotate({:.2}deg) scale(calc(var(--w-scale, 1.0) * {:.3}), calc(var(--w-scale, 1.0) * {:.3})); }} window.{} .nw-inner {{ transform: translate({:.2}px, {:.2}px) rotate({:.2}deg); }}",
                     cl, nx * 0.55, 1.0 + nx.abs() * 0.003, 1.0 - nx.abs() * 0.002,
                     cl, -nx * 0.75, nx.abs() * 0.25, -nx * 0.22
                 ));
@@ -100,7 +100,7 @@ pub fn make_card_win(
 
 pub fn build_app_folder(win: &Window) {
     let card = GtkBox::new(Orientation::Vertical, 8);
-    card.add_css_class("nw-card"); card.set_margin_top(20); card.set_margin_bottom(20); card.set_margin_start(20); card.set_margin_end(20);
+    card.add_css_class("nw-card"); card.set_margin_top(28); card.set_margin_bottom(28); card.set_margin_start(28); card.set_margin_end(28);
     card.set_size_request(234, 240);
 
     let hdr = Label::new(Some("APPS FOLDER"));
