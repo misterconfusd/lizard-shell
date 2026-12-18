@@ -833,7 +833,7 @@ fn main() {
              .ts-wall-item.selected {{ border-color: {acc}; }}",
             bg = bg, fg = fg, acc = acc, brd = brd,
         );
-        let dyn_css = format!("{}\nscale > trough {{ background-color: alpha(@theme_fg_color, 0.18); min-height: 6px; border-radius: 99px; }}\nscale > trough > highlight {{ background-color: @theme_selected_bg_color; min-height: 6px; border-radius: 99px; }}\nscale > trough > slider {{ opacity: 1; padding: 6px; min-width: 6px; min-height: 6px; background-image: none; background-color: @theme_fg_color; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55); border: 2px solid @theme_selected_bg_color; border-radius: 99px; margin: -6px 0; }}", dyn_css);
+        let dyn_css = format!("{}\nscale {{ min-height: 24px; }}\nscale trough {{ background-image: none; background-color: alpha(@theme_fg_color, 0.22); min-height: 6px; border-radius: 99px; }}\nscale highlight {{ background-image: none; background-color: @theme_selected_bg_color; min-height: 6px; border-radius: 99px; }}\nscale slider {{ opacity: 1; padding: 6px; min-width: 6px; min-height: 6px; background-image: none; background-color: @theme_fg_color; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55); border: 2px solid @theme_selected_bg_color; border-radius: 99px; margin: -6px 0; }}\nscale value {{ color: @theme_fg_color; font-size: 8.5pt; margin-right: 6px; }}", dyn_css);
         let p_dy = CssProvider::new(); p_dy.load_from_data(&dyn_css);
         gtk4::style_context_add_provider_for_display(&display, &p_dy, gtk4::STYLE_PROVIDER_PRIORITY_USER + 2);
 
