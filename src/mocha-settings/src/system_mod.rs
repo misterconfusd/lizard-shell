@@ -770,47 +770,152 @@ pub fn build_ime_section() -> GtkBox {
     });
     card.append(&make_action_row("input-keyboard-symbolic", "Enable Native Rust IME Service", "Lightweight Wayland input method daemon (< 1.2 MB RAM)", &sw_srv));
 
-    let mut layouts = vec!["sinhala-phonetic".to_string()];
-    if let Ok(rd) = fs::read_dir(&custom_dir) {
-        for ent in rd.flatten() {
-            let p = ent.path();
-            if p.extension().and_then(|e| e.to_str()) == Some("conf") {
-                if let Some(stem) = p.file_stem().and_then(|s| s.to_str()) {
-                    layouts.push(stem.to_string());
+    let list_layouts = {
+        let cd = custom_dir.clone();
+        move || -> Vec<String> {
+            let mut v = vec!["sinhala-phonetic".to_string()];
+            if let Ok(rd) = fs::read_dir(&cd) {
+                for ent in rd.flatten() {
+                    let p = ent.path();
+                    if p.extension().and_then(|e| e.to_str()) == Some("conf") {
+                        if let Some(stem) = p.file_stem().and_then(|s| s.to_str()) { v.push(stem.to_string()); }
+                    }
                 }
             }
+            v
         }
-    }
+    };
+
+    let layouts = list_layouts();
     let refs: Vec<&str> = layouts.iter().map(|s| s.as_str()).collect();
     let dd = DropDown::from_strings(&refs);
     if let Some(idx) = layouts.iter().position(|x| x == &init_lay) { dd.set_selected(idx as u32); }
     dd.set_valign(Align::Center);
-    {
-        let lays_c = layouts.clone();
-        dd.connect_selected_notify(move |d| {
-            if let Some(sel) = lays_c.get(d.selected() as usize) {
-                spawn_sh(&format!(r#"pgrep -x niri-ime >/dev/null || setsid -f "$HOME/.local/bin/niri-ime" >/dev/null 2>&1; sleep 0.05; "$HOME/.local/bin/niri-ime" set "{}""#, sel));
-            }
-        });
-    }
-    card.append(&make_action_row("preferences-desktop-locale-symbolic", "Active Input Layout", "Built-in Sinhala Phonetic or custom .conf rules", &dd));
+    dd.connect_selected_notify(move |d| {
+        if let Some(item) = d.selected_item().and_downcast::<gtk4::StringObject>() {
+            let sel = item.string();
+            spawn_sh(&format!(r#"pgrep -x niri-ime >/dev/null || setsid -f "$HOME/.local/bin/niri-ime" >/dev/null 2>&1; sleep 0.05; "$HOME/.local/bin/niri-ime" set "{}""#, sel));
+        }
+    });
+    card.append(&make_action_row("preferences-desktop-locale-symbolic", "Active Input Layout", "Built-in Helakuru Sinhala Phonetic or custom layout", &dd));
 
     let btn_row = GtkBox::new(Orientation::Horizontal, 8);
     let btn_tog = Button::with_label("Toggle On / Off (Ctrl+Space)"); btn_tog.add_css_class("ms-btn");
     btn_tog.connect_clicked(|_| {
         spawn_sh(r#"pgrep -x niri-ime >/dev/null || setsid -f "$HOME/.local/bin/niri-ime" >/dev/null 2>&1; sleep 0.05; "$HOME/.local/bin/niri-ime" toggle"#);
     });
-    let btn_dir = Button::with_label("Open Custom Layouts Folder"); btn_dir.add_css_class("ms-btn");
+    let btn_imp = Button::with_label("Import .mim / .conf File..."); btn_imp.add_css_class("ms-btn");
     {
-        let cd = custom_dir.clone();
-        btn_dir.connect_clicked(move |_| {
-            spawn_sh(&format!(r#"setsid -f xdg-open "{}" >/dev/null 2>&1"#, cd));
+        let (cd, dd_i, ll) = (custom_dir.clone(), dd.clone(), list_layouts.clone());
+        btn_imp.connect_clicked(move |_| {
+            let dlg = gtk4::FileChooserNative::new(Some("Select .mim or .conf Layout"), None::<&Window>, gtk4::FileChooserAction::Open, Some("Import"), Some("Cancel"));
+            let (cd2, dd2, ll2) = (cd.clone(), dd_i.clone(), ll.clone());
+            dlg.connect_response(move |d, resp| {
+                if resp == gtk4::ResponseType::Accept {
+                    if let Some(p) = d.file().and_then(|f| f.path()) {
+                        let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("custom-layout").to_string();
+                        if let Ok(raw) = fs::read_to_string(&p) {
+                            let mut out = String::new();
+                            if p.extension().and_then(|e| e.to_str()) == Some("mim") {
+                                for line in raw.lines() {
+                                    let t = line.trim();
+                                    if t.starts_with("(\"") {
+                                        let parts: Vec<&str> = t.split('"').collect();
+                                        if parts.len() >= 4 && !parts[1].is_empty() && !parts[3].is_empty() {
+                                            out.push_str(&format!("{}={}\n", parts[1], parts[3]));
+                                        }
+                                    }
+                                }
+                            } else { out = raw; }
+                            let _ = fs::write(format!("{}/{}.conf", cd2, stem), out);
+                            let nl = ll2();
+                            let sr: Vec<&str> = nl.iter().map(|s| s.as_str()).collect();
+                            dd2.set_model(Some(&gtk4::StringList::new(&sr)));
+                            if let Some(idx) = nl.iter().position(|x| x == &stem) { dd2.set_selected(idx as u32); }
+                        }
+                    }
+                }
+                d.destroy();
+            });
+            dlg.show();
         });
     }
-    btn_row.append(&btn_tog); btn_row.append(&btn_dir);
+    btn_row.append(&btn_tog); btn_row.append(&btn_imp);
     card.append(&btn_row);
-
     root.append(&card);
+
+    let b_hdr = Label::new(Some("Visual Custom Layout Builder"));
+    b_hdr.add_css_class("ms-sec"); b_hdr.set_xalign(0.0); root.append(&b_hdr);
+
+    let b_card = GtkBox::new(Orientation::Vertical, 8);
+    b_card.add_css_class("ms-card");
+
+    let name_row = GtkBox::new(Orientation::Horizontal, 8);
+    let ent_name = Entry::new(); ent_name.set_placeholder_text(Some("Layout name (e.g. tamil-phonetic)")); ent_name.set_hexpand(true);
+    let btn_new = Button::with_label("Create / Load"); btn_new.add_css_class("ms-btn");
+    name_row.append(&ent_name); name_row.append(&btn_new);
+    b_card.append(&name_row);
+
+    let rule_row = GtkBox::new(Orientation::Horizontal, 8);
+    let ent_key = Entry::new(); ent_key.set_placeholder_text(Some("Keys (e.g. ka)")); ent_key.set_width_chars(14);
+    let ent_val = Entry::new(); ent_val.set_placeholder_text(Some("Output (e.g. ක)")); ent_val.set_hexpand(true);
+    let btn_add = Button::with_label("Add / Update Rule"); btn_add.add_css_class("ms-btn");
+    rule_row.append(&ent_key); rule_row.append(&ent_val); rule_row.append(&btn_add);
+    b_card.append(&rule_row);
+
+    let tv = gtk4::TextView::new(); tv.set_editable(true); tv.set_monospace(true);
+    let sc = ScrolledWindow::new(); sc.set_min_content_height(130); sc.set_child(Some(&tv));
+    b_card.append(&sc);
+
+    let save_row = GtkBox::new(Orientation::Horizontal, 8);
+    let btn_save = Button::with_label("Save & Activate Layout"); btn_save.add_css_class("ms-btn");
+    let lbl_stat = Label::new(Some("Tip: Type key=output per line or use Add / Update Rule above."));
+    lbl_stat.add_css_class("ms-sub"); lbl_stat.set_hexpand(true); lbl_stat.set_xalign(0.0);
+    save_row.append(&btn_save); save_row.append(&lbl_stat);
+    b_card.append(&save_row);
+
+    {
+        let (cd, en, tv_c, st_c) = (custom_dir.clone(), ent_name.clone(), tv.clone(), lbl_stat.clone());
+        btn_new.connect_clicked(move |_| {
+            let nm = en.text().trim().replace(' ', "-").to_lowercase();
+            if nm.is_empty() || nm == "sinhala-phonetic" { st_c.set_text("Enter a custom layout name (e.g. my-layout)."); return; }
+            let p = format!("{}/{}.conf", cd, nm);
+            let content = fs::read_to_string(&p).unwrap_or_else(|_| "# key=output rules\nka=ක\naa=ආ\n".to_string());
+            let _ = fs::write(&p, &content);
+            tv_c.buffer().set_text(&content);
+            st_c.set_text(&format!("Loaded {}.conf", nm));
+        });
+    }
+    {
+        let (ek, ev, tv_c) = (ent_key.clone(), ent_val.clone(), tv.clone());
+        btn_add.connect_clicked(move |_| {
+            let k = ek.text().trim().to_string(); let v = ev.text().trim().to_string();
+            if k.is_empty() || v.is_empty() { return; }
+            let buf = tv_c.buffer();
+            let cur = buf.text(&buf.start_iter(), &buf.end_iter(), false).to_string();
+            let mut lines: Vec<String> = cur.lines().filter(|l| !l.trim_start().starts_with(&format!("{}=", k))).map(|s| s.to_string()).collect();
+            lines.push(format!("{}={}", k, v));
+            buf.set_text(&(lines.join("\n") + "\n"));
+            ek.set_text(""); ev.set_text("");
+        });
+    }
+    {
+        let (cd, en, tv_c, dd_s, ll_s, st_c) = (custom_dir.clone(), ent_name.clone(), tv.clone(), dd.clone(), list_layouts.clone(), lbl_stat.clone());
+        btn_save.connect_clicked(move |_| {
+            let nm = en.text().trim().replace(' ', "-").to_lowercase();
+            if nm.is_empty() || nm == "sinhala-phonetic" { st_c.set_text("Enter a custom layout name before saving."); return; }
+            let buf = tv_c.buffer();
+            let txt = buf.text(&buf.start_iter(), &buf.end_iter(), false).to_string();
+            let _ = fs::write(format!("{}/{}.conf", cd, nm), &txt);
+            let nl = ll_s();
+            let sr: Vec<&str> = nl.iter().map(|s| s.as_str()).collect();
+            dd_s.set_model(Some(&gtk4::StringList::new(&sr)));
+            if let Some(idx) = nl.iter().position(|x| x == &nm) { dd_s.set_selected(idx as u32); }
+            st_c.set_text(&format!("Saved & activated {}.conf!", nm));
+        });
+    }
+
+    root.append(&b_card);
     root
 }
 
