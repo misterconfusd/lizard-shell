@@ -155,7 +155,7 @@ pub fn build_app_folder(win: &Window) {
         btn.connect_clicked(move |_| {
             let _ = Command::new("sh").args(["-c", &format!("setsid -f {} >/dev/null 2>&1", cmd)]).spawn();
         });
-        flow.append(&btn);
+        flow.insert(&btn, -1);
     }
     let inner = GtkBox::new(Orientation::Vertical, 0);
     inner.add_css_class("nw-inner");

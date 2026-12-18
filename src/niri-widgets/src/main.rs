@@ -12,8 +12,8 @@ use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 use particles::ParticleField;
 use std::{
     cell::{Cell, RefCell}, env, fs,
-    os::raw::{c_char, c_int},
-    process::Command, rc::Rc,
+    os::raw::c_int,
+    process::Command, rc::Rc, thread,
     sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex},
     time::{Duration, SystemTime},
 };
@@ -54,6 +54,16 @@ fn build_base_css(pal: &MatugenPalette) -> String {
          .nw-mitem {{ background: transparent; color: {fg}; border: none; border-radius: 8px; padding: 4px 10px; min-height: 24px; font-size: 8.6pt; }}",
         bg = pal.bg_hex, fg = pal.fg_hex, acc = pal.acc_hex, op = op, bw = bw, ba = ba, rad = rad
     )
+}
+
+fn count_trash_items() -> usize {
+    let p = format!("{}/.local/share/Trash/files", env::var("HOME").unwrap_or_default());
+    fs::read_dir(p).map(|rd| rd.count()).unwrap_or(0)
+}
+
+fn default_greeting() -> String {
+    let h = glib::DateTime::now_local().map(|d| d.hour()).unwrap_or(12);
+    if h < 12 { "GOOD MORNING!".into() } else if h < 18 { "GOOD AFTERNOON!".into() } else { "GOOD EVENING!".into() }
 }
 
 fn main() {
@@ -306,7 +316,7 @@ else if u == 10 { let v = !wc.is_visible(); wc.set_visible(v); set_kv("contacts"
 else if u == 11 { let v = !wk.is_visible(); wk.set_visible(v); set_kv("calc", if v { "1" } else { "0" }); }
 else if u == 12 { let _ = Command::new("sh").args(["-c", "MOCHA_TAB=widgets setsid -f mocha-settings >/dev/null 2>&1"]).spawn(); }
 else if u == 13 {
-let kept: Vec = fs::read_to_string(cfg_path()).unwrap_or_default().lines().filter(|l| !l.contains("_pos=")).map(|s| s.to_string()).collect();
+let kept: Vec<String> = fs::read_to_string(cfg_path()).unwrap_or_default().lines().filter(|l| !l.contains("_pos=")).map(|s| s.to_string()).collect();
 let _ = fs::write(cfg_path(), kept.join("\n") + "\n");
 }
 });
@@ -352,7 +362,7 @@ wobble_flag.set(get_kv("wobble", "1") != "0");
 wobble_str.set(get_kv("wobble_strength", "1.0").parse().unwrap_or(1.0));
 *clock_cfg.borrow_mut() = load_clock_cfg();
 c24_fast.set(get_kv("clock_24h", "0") == "1");
-am_t.set(get_kv("anim", "0").parse::().unwrap_or(0));
+am_t.set(get_kv("anim", "0").parse::<u8>().unwrap_or(0));
 wn_lay.set_visible(get_kv("note", "1") != "0");
 wa_lay.set_visible(get_kv("apps", "1") != "0");
 wc_lay.set_visible(get_kv("contacts", "1") != "0");
@@ -401,4 +411,3 @@ ControlFlow::Continue
 });
 app.run();
 }
-unsafe fn keep_c_char(: *const c_char) {}

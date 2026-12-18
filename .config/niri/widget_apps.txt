@@ -1,0 +1,9 @@
+Term|utilities-terminal|foot
+Brave|brave-browser|brave
+Files|system-file-manager|thunar
+Settings|preferences-system|mocha-settings
+Btop|utilities-system-monitor|foot -e btop
+Code|visual-studio-code|code
+Audio|multimedia-volume-control|pavucontrol
+Wi-Fi|network-wireless|control-center
+Shots|applets-screenshooter|niri-shot
