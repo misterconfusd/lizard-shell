@@ -808,11 +808,11 @@ pub fn build_ime_section() -> GtkBox {
     {
         let (cd, dd_i, ll) = (custom_dir.clone(), dd.clone(), list_layouts.clone());
         btn_imp.connect_clicked(move |_| {
-            let dlg = gtk4::FileChooserNative::new(Some("Select .mim or .conf Layout"), None::<&Window>, gtk4::FileChooserAction::Open, Some("Import"), Some("Cancel"));
+            let dlg = gtk4::FileDialog::builder().title("Select .mim or .conf Layout").build();
             let (cd2, dd2, ll2) = (cd.clone(), dd_i.clone(), ll.clone());
-            dlg.connect_response(move |d, resp| {
-                if resp == gtk4::ResponseType::Accept {
-                    if let Some(p) = d.file().and_then(|f| f.path()) {
+            dlg.open(None::<&gtk4::Window>, None::<&gtk4::gio::Cancellable>, move |res| {
+                if let Ok(file) = res {
+                    if let Some(p) = file.path() {
                         let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("custom-layout").to_string();
                         if let Ok(raw) = fs::read_to_string(&p) {
                             let mut out = String::new();
@@ -835,9 +835,7 @@ pub fn build_ime_section() -> GtkBox {
                         }
                     }
                 }
-                d.destroy();
             });
-            dlg.show();
         });
     }
     btn_row.append(&btn_tog); btn_row.append(&btn_imp);
