@@ -5,24 +5,24 @@ popover,
 popover.background,
 tooltip,
 tooltip.background {
-    background-color: #221b0d;
+    background-color: #1d1a24;
     background-image: none;
-    color: #f0e1ca;
-    border: 1px solid #3c3424;
+    color: #e6e0ef;
+    border: 1px solid #36333e;
 }
 
 menu menuitem:hover,
 .menu menuitem:hover,
 .context-menu menuitem:hover,
 popover modelbutton:hover {
-    background-color: #31291a;
-    color: #febb00;
+    background-color: #2b2833;
+    color: #cdbdff;
 }
 
 menu separator,
 .menu separator,
 popover separator {
-    background-color: #31291a;
+    background-color: #2b2833;
 }
 menu,
 .menu,
@@ -31,24 +31,24 @@ popover,
 popover.background,
 tooltip,
 tooltip.background {
-    background-color: #221b0d;
+    background-color: #1d1a24;
     background-image: none;
-    color: #f0e1ca;
-    border: 1px solid #3c3424;
+    color: #e6e0ef;
+    border: 1px solid #36333e;
 }
 
 menu menuitem:hover,
 .menu menuitem:hover,
 .context-menu menuitem:hover,
 popover modelbutton:hover {
-    background-color: #31291a;
-    color: #febb00;
+    background-color: #2b2833;
+    color: #cdbdff;
 }
 
 menu separator,
 .menu separator,
 popover separator {
-    background-color: #31291a;
+    background-color: #2b2833;
 }
 menu,
 .menu,
@@ -57,24 +57,24 @@ popover,
 popover.background,
 tooltip,
 tooltip.background {
-    background-color: #221b0d;
+    background-color: #1d1a24;
     background-image: none;
-    color: #f0e1ca;
-    border: 1px solid #3c3424;
+    color: #e6e0ef;
+    border: 1px solid #36333e;
 }
 
 menu menuitem:hover,
 .menu menuitem:hover,
 .context-menu menuitem:hover,
 popover modelbutton:hover {
-    background-color: #31291a;
-    color: #febb00;
+    background-color: #2b2833;
+    color: #cdbdff;
 }
 
 menu separator,
 .menu separator,
 popover separator {
-    background-color: #31291a;
+    background-color: #2b2833;
 }
 
 /* Dialogs, Confirmation Boxes & Action Bars */
@@ -86,30 +86,30 @@ messagedialog.background,
 .dialog-action-area,
 headerbar,
 actionbar {
-    background-color: #130d03;
+    background-color: #0f0d17;
     background-image: none;
-    color: #f0e1ca;
+    color: #e6e0ef;
 }
 
 messagedialog .dialog-action-area button,
 dialog .dialog-action-area button {
-    background-color: #31291a;
+    background-color: #2b2833;
     background-image: none;
-    color: #f0e1ca;
-    border: 1px solid #3c3424;
+    color: #e6e0ef;
+    border: 1px solid #36333e;
     border-radius: 6px;
 }
 
 messagedialog .dialog-action-area button:hover,
 dialog .dialog-action-area button:hover {
-    background-color: #3c3424;
-    border-color: #febb00;
-    color: #febb00;
+    background-color: #36333e;
+    border-color: #cdbdff;
+    color: #cdbdff;
 }
 
 messagedialog .dialog-action-area button.destructive-action {
     background-color: #ffb4ab;
-    color: #130d03;
+    color: #0f0d17;
     border-color: #ffb4ab;
 }
 menu,
@@ -119,24 +119,24 @@ popover,
 popover.background,
 tooltip,
 tooltip.background {
-    background-color: #221b0d;
+    background-color: #1d1a24;
     background-image: none;
-    color: #f0e1ca;
-    border: 1px solid #3c3424;
+    color: #e6e0ef;
+    border: 1px solid #36333e;
 }
 
 menu menuitem:hover,
 .menu menuitem:hover,
 .context-menu menuitem:hover,
 popover modelbutton:hover {
-    background-color: #31291a;
-    color: #febb00;
+    background-color: #2b2833;
+    color: #cdbdff;
 }
 
 menu separator,
 .menu separator,
 popover separator {
-    background-color: #31291a;
+    background-color: #2b2833;
 }
 
 /* Dialogs, Confirmation Boxes & Action Bars */
@@ -148,30 +148,30 @@ messagedialog.background,
 .dialog-action-area,
 headerbar,
 actionbar {
-    background-color: #130d03;
+    background-color: #0f0d17;
     background-image: none;
-    color: #f0e1ca;
+    color: #e6e0ef;
 }
 
 messagedialog .dialog-action-area button,
 dialog .dialog-action-area button {
-    background-color: #31291a;
+    background-color: #2b2833;
     background-image: none;
-    color: #f0e1ca;
-    border: 1px solid #3c3424;
+    color: #e6e0ef;
+    border: 1px solid #36333e;
     border-radius: 6px;
 }
 
 messagedialog .dialog-action-area button:hover,
 dialog .dialog-action-area button:hover {
-    background-color: #3c3424;
-    border-color: #febb00;
-    color: #febb00;
+    background-color: #36333e;
+    border-color: #cdbdff;
+    color: #cdbdff;
 }
 
 messagedialog .dialog-action-area button.destructive-action {
     background-color: #ffb4ab;
-    color: #130d03;
+    color: #0f0d17;
     border-color: #ffb4ab;
 }
 
@@ -181,10 +181,10 @@ messagedialog.csd > headerbar.titlebar,
 dialog.csd > headerbar.titlebar,
 .titlebar,
 headerbar.titlebar {
-    background-color: #221b0d;
+    background-color: #1d1a24;
     background-image: none;
-    color: #f0e1ca;
-    border-bottom: 1px solid #31291a;
+    color: #e6e0ef;
+    border-bottom: 1px solid #2b2833;
     box-shadow: none;
 }
 menu,
@@ -194,24 +194,24 @@ popover,
 popover.background,
 tooltip,
 tooltip.background {
-    background-color: #221b0d;
+    background-color: #1d1a24;
     background-image: none;
-    color: #f0e1ca;
-    border: 1px solid #3c3424;
+    color: #e6e0ef;
+    border: 1px solid #36333e;
 }
 
 menu menuitem:hover,
 .menu menuitem:hover,
 .context-menu menuitem:hover,
 popover modelbutton:hover {
-    background-color: #31291a;
-    color: #febb00;
+    background-color: #2b2833;
+    color: #cdbdff;
 }
 
 menu separator,
 .menu separator,
 popover separator {
-    background-color: #31291a;
+    background-color: #2b2833;
 }
 
 /* Dialogs, Confirmation Boxes & Action Bars */
@@ -223,30 +223,30 @@ messagedialog.background,
 .dialog-action-area,
 headerbar,
 actionbar {
-    background-color: #130d03;
+    background-color: #0f0d17;
     background-image: none;
-    color: #f0e1ca;
+    color: #e6e0ef;
 }
 
 messagedialog .dialog-action-area button,
 dialog .dialog-action-area button {
-    background-color: #31291a;
+    background-color: #2b2833;
     background-image: none;
-    color: #f0e1ca;
-    border: 1px solid #3c3424;
+    color: #e6e0ef;
+    border: 1px solid #36333e;
     border-radius: 6px;
 }
 
 messagedialog .dialog-action-area button:hover,
 dialog .dialog-action-area button:hover {
-    background-color: #3c3424;
-    border-color: #febb00;
-    color: #febb00;
+    background-color: #36333e;
+    border-color: #cdbdff;
+    color: #cdbdff;
 }
 
 messagedialog .dialog-action-area button.destructive-action {
     background-color: #ffb4ab;
-    color: #130d03;
+    color: #0f0d17;
     border-color: #ffb4ab;
 }
 
@@ -256,29 +256,29 @@ messagedialog.csd > headerbar.titlebar,
 dialog.csd > headerbar.titlebar,
 .titlebar,
 headerbar.titlebar {
-    background-color: #221b0d;
+    background-color: #1d1a24;
     background-image: none;
-    color: #f0e1ca;
-    border-bottom: 1px solid #31291a;
+    color: #e6e0ef;
+    border-bottom: 1px solid #2b2833;
     box-shadow: none;
 }
 
 menu, .menu, .context-menu, popover, popover.background, tooltip, tooltip.background {
-    background-color: #221b0d;
+    background-color: #1d1a24;
     background-image: none;
-    color: #f0e1ca;
-    border: 1px solid #4f4635;
+    color: #e6e0ef;
+    border: 1px solid #484551;
 }
 menu menuitem:hover, .menu menuitem:hover, .context-menu menuitem:hover, popover modelbutton:hover {
-    background-color: #31291a;
-    color: #febb00;
+    background-color: #2b2833;
+    color: #cdbdff;
 }
 XfdesktopWindow, XfdesktopWindow > *, .xfdesktop-icon-view {
     background-color: transparent;
     background-image: none;
 }
 menu separator, .menu separator, popover separator {
-    background-color: #31291a;
+    background-color: #2b2833;
 }
 NemoDesktopWindow,
 NemoDesktopWindow > *,
@@ -290,24 +290,3 @@ NemoDesktopWindow > *,
     background-image: none;
 }
 
-
-
-
-
-/* CUSTOM_GRADE_OVERRIDE */
-
-@define-color theme_bg_color #131413;
-@define-color theme_base_color #131413;
-@define-color theme_fg_color #dff5dc;
-@define-color theme_text_color #dff5dc;
-@define-color theme_selected_bg_color #cbfac5;
-@define-color theme_selected_fg_color #131413;
-@define-color insensitive_bg_color #1f211f;
-@define-color borders #cbfac5;
-/* LAYOUT_TUNER_OVERRIDE */
-decoration, window.csd, window.background:not(.nb-win), headerbar, popover > contents, .sm-card, .ts-win, .lt-win { border-radius: 10px; border-width: 1px; }
-window.popup decoration, popover.background > contents, menu, .menu, .context-menu { border-radius: 14px; border-width: 2px; margin: 2px; }
-frame > border, .card, .ts-card, .lt-card { border-radius: 10px; padding: 12px; border-width: 1px; }
-button, entry, combobox, spinbutton, row, .ts-btn, .lt-btn { border-radius: 8px; padding: 4px 10px; }
-scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 3px; }
-* { font-family: 'JetBrains Mono', sans-serif; font-weight: 600; }
