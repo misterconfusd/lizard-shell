@@ -6,6 +6,12 @@ use gtk4::{
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 use std::{cell::{Cell, RefCell}, process::Command, rc::Rc, time::Duration};
 
+fn read_w_kv(key: &str, def: &str) -> String {
+    let p = format!("{}/.config/niri/widgets.conf", std::env::var("HOME").unwrap_or_default());
+    std::fs::read_to_string(p).unwrap_or_default().lines()
+        .find_map(|l| l.split_once('=').filter(|(a, _)| a.trim() == key).map(|(_, b)| b.trim().to_string()))
+        .unwrap_or_else(|| def.to_string())
+}
 pub fn make_card_win(
     app: &gtk4::Application, key: &str, ix: i32, iy: i32, sw: i32, sh: i32,
     w_est: i32, h_est: i32, snap: Rc<Cell<bool>>, interactive: bool,
@@ -36,24 +42,40 @@ pub fn make_card_win(
     let wob_vx = Rc::new(Cell::new(0.0f64));
 
     {
-        let (wx, wvx, pr, cl) = (wob_x.clone(), wob_vx.clone(), prov.clone(), cls.clone());
+        let w_prefix = key.trim_end_matches("_pos").to_string();
+        let (wx, wvx, pr, cl, wp) = (wob_x.clone(), wob_vx.clone(), prov.clone(), cls.clone(), w_prefix);
+        let tick = Cell::new(14u32);
         glib::timeout_add_local(Duration::from_millis(33), move || {
             let x = wx.get();
             let v = wvx.get();
-            if x.abs() > 0.05 || v.abs() > 0.05 {
-                let nv = (v - 0.26 * x) * 0.68;
-                let nx = (x + nv).clamp(-6.0, 6.0);
-                wx.set(nx);
-                wvx.set(nv);
+            let t = tick.get().wrapping_add(1);
+            tick.set(t);
+            let wob_on = read_w_kv("wobble", "1") != "0";
+            let wob_mul: f64 = read_w_kv("wobble_strength", "1.0").parse().unwrap_or(1.0);
+            let wob_active = wob_on && wob_mul > 0.05 && (x.abs() > 0.05 || v.abs() > 0.05);
+            if wob_active || (t % 15 == 0) {
+                let nx = if wob_active {
+                    let nv = (v - 0.26 * x) * 0.68;
+                    let nx = (x + nv).clamp(-6.0, 6.0);
+                    wx.set(nx); wvx.set(nv); nx * wob_mul
+                } else { wx.set(0.0); wvx.set(0.0); 0.0 };
+                let g_op: f64 = read_w_kv("opacity", "0.86").parse().unwrap_or(0.86);
+                let g_rad: f64 = read_w_kv("radius", "18").parse().unwrap_or(18.0);
+                let g_bw: f64 = read_w_kv("border_w", "1.1").parse().unwrap_or(1.1);
+                let g_ba: f64 = read_w_kv("border_a", "0.30").parse().unwrap_or(0.30);
+                let sc: f64 = read_w_kv(&format!("{}_scale", wp), "1.0").parse().unwrap_or(1.0);
+                let op: f64 = read_w_kv(&format!("{}_op", wp), &g_op.to_string()).parse().unwrap_or(g_op);
+                let rad: f64 = read_w_kv(&format!("{}_rad", wp), &g_rad.to_string()).parse().unwrap_or(g_rad);
+                let bw: f64 = read_w_kv(&format!("{}_bw", wp), &g_bw.to_string()).parse().unwrap_or(g_bw);
+                let ba: f64 = read_w_kv(&format!("{}_ba", wp), &g_ba.to_string()).parse().unwrap_or(g_ba);
+                let (bg, _, acc, _, _) = crate::read_palette();
+                let sx = sc * (1.0 + nx.abs() * 0.003);
+                let sy = sc * (1.0 - nx.abs() * 0.002);
                 pr.load_from_data(&format!(
-                    "window.{} .nw-card {{ transform: rotate({:.2}deg) scale(calc(var(--w-scale, 1.0) * {:.3}), calc(var(--w-scale, 1.0) * {:.3})); }} window.{} .nw-inner {{ transform: translate({:.2}px, {:.2}px) rotate({:.2}deg); }}",
-                    cl, nx * 0.55, 1.0 + nx.abs() * 0.003, 1.0 - nx.abs() * 0.002,
+                    "window.{} .nw-card {{ background-color: alpha({}, {:.2}); border: {:.2}px solid alpha({}, {:.2}); border-radius: {:.0}px; transform: rotate({:.2}deg) scale({:.3}, {:.3}); }} window.{} .nw-inner {{ transform: translate({:.2}px, {:.2}px) rotate({:.2}deg); }}",
+                    cl, bg, op, bw, acc, ba, rad, nx * 0.55, sx, sy,
                     cl, -nx * 0.75, nx.abs() * 0.25, -nx * 0.22
                 ));
-            } else if x != 0.0 {
-                wx.set(0.0);
-                wvx.set(0.0);
-                pr.load_from_data("");
             }
             glib::ControlFlow::Continue
         });

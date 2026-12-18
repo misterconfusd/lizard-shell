@@ -105,7 +105,7 @@ fn snap_v(v: i32, max_b: i32, on: bool) -> i32 {
     if (max_b - c).abs() < 18 { return max_b.max(0); }
     ((c + 10) / 20) * 20
 }
-fn read_palette() -> (String, String, String, (f64, f64, f64), (f64, f64, f64)) {
+pub fn read_palette() -> (String, String, String, (f64, f64, f64), (f64, f64, f64)) {
     let (mut bg, mut fg, mut acc) = ("#181825".to_string(), "#cdd6f4".to_string(), "#cba6f7".to_string());
     if let Ok(raw) = fs::read_to_string(format!("{}/.config/gtk-4.0/gtk.css", env::var("HOME").unwrap_or_default())) {
         for l in raw.lines() {
@@ -406,11 +406,11 @@ wk_lay.set_visible(get_kv("calc", "1") != "0");
 let wob = pf_t.borrow().is_wobbling();
 if ar_t[5].is_visible() || wob {
 pf_t.borrow_mut().step(310.0, 84.0, f, am_t.get());
-if ar_t[5].is_visible() { ar_t[5].queue_draw(); }
+if ar_t[5].is_visible() && (wob || f % 2 == 0) { ar_t[5].queue_draw(); }
 if let Some(wi) = wi_t.get() { if wob && wi != 5 { ar_t[wi].queue_draw(); } }
 }
 if ar_t[1].is_visible() && AUDIO_RUNNING.load(Ordering::Relaxed) { ar_t[1].queue_draw(); }
-if ar_t[6].is_visible() { ar_t[6].queue_draw(); }
+if ar_t[6].is_visible() && f % 3 == 0 { ar_t[6].queue_draw(); }
 glib::ControlFlow::Continue
 });
 let prev_cpu = Rc::new(RefCell::new(read_cpu_times()));
