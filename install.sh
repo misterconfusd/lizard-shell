@@ -185,11 +185,9 @@ else
     )
 
     INSTALL_IME=0
-    read -rp "Install optional lightweight Wayland Input Method (niri-ime + m17n-lib/m17n-db for multilingual .mim layouts)? [y/N]: " ime_choice
+    read -rp "Install optional zero-dependency Wayland Input Method (niri-ime: native Rust Sinhala Phonetic & custom .conf layouts)? [y/N]: " ime_choice
     if [[ "${ime_choice:-N}" =~ ^[Yy]$ ]]; then
         INSTALL_IME=1
-        echo "   -> Installing m17n dependencies (m17n-lib, m17n-db)..."
-        sudo pacman -S --needed --noconfirm m17n-lib m17n-db
         RUST_APPS+=("niri-ime")
     fi
 
@@ -259,6 +257,7 @@ fi
 
 if [ "${INSTALL_WIDGETS:-0}" = "1" ]; then
     grep -q 'spawn-at-startup "niri-widgets"' ~/.config/niri/config.kdl 2>/dev/null ||         sed -i '/spawn-at-startup "niri-bar"/a spawn-at-startup "niri-widgets"' ~/.config/niri/config.kdl 2>/dev/null || true
+    grep -q 'Mod+D { spawn "pkill" "-USR1" "-x" "niri-widgets"; }' ~/.config/niri/config.kdl 2>/dev/null ||         sed -i '/^binds {/a \    Mod+D { spawn "pkill" "-USR1" "-x" "niri-widgets"; }' ~/.config/niri/config.kdl 2>/dev/null || true
 else
     sed -i '/spawn-at-startup "niri-widgets"/d' ~/.config/niri/config.kdl 2>/dev/null || true
 fi
