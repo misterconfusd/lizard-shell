@@ -44,10 +44,10 @@ pub fn read_matugen() -> MatugenPalette {
                     if let (Some(n), Some(v)) = (it.next(), it.next()) {
                         if v.starts_with('#') {
                             match n {
-                                "surface_container" | "surface" | "window_bg_color" => bg = v.into(),
-                                "on_surface" | "window_fg_color" => fg = v.into(),
-                                "primary" | "accent_bg_color" => acc = v.into(),
-                                "secondary" | "tertiary" => sec = v.into(),
+                                "base" | "bg" | "surface_container" | "surface" | "window_bg_color" => bg = v.into(),
+                                "text" | "on_surface" | "window_fg_color" => fg = v.into(),
+                                "border" | "mauve" | "primary" | "accent_bg_color" => acc = v.into(),
+                                "subtext" | "teal" | "secondary" | "tertiary" => sec = v.into(),
                                 _ => {}
                             }
                         }
