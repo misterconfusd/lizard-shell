@@ -6,7 +6,7 @@ use std::{env, fs, process::Command};
 
 pub fn build_scratchpad(win: &Window) {
     let card = GtkBox::new(Orientation::Vertical, 6);
-    card.add_css_class("nw-card"); card.set_margin_top(24); card.set_margin_bottom(24); card.set_margin_start(24); card.set_margin_end(24);
+    card.add_css_class("nw-card"); card.set_margin_top(28); card.set_margin_bottom(28); card.set_margin_start(28); card.set_margin_end(28);
     card.set_size_request(280, 175);
 
     let home = env::var("HOME").unwrap_or_default();
@@ -99,7 +99,7 @@ pub fn build_scratchpad(win: &Window) {
 pub fn build_contacts_and_calc(win_c: &Window, win_calc: &Window) {
     // 1. Contacts & Mail Lister
     let c_card = GtkBox::new(Orientation::Vertical, 6);
-    c_card.add_css_class("nw-card"); c_card.set_margin_top(20); c_card.set_margin_bottom(20); c_card.set_margin_start(20); c_card.set_margin_end(20);
+    c_card.add_css_class("nw-card"); c_card.set_margin_top(28); c_card.set_margin_bottom(28); c_card.set_margin_start(28); c_card.set_margin_end(28);
     c_card.set_size_request(260, 175);
     let chdr = Label::new(Some("CONTACTS & MAIL"));
     chdr.add_css_class("nw-hdr"); chdr.set_xalign(0.0);
@@ -158,7 +158,7 @@ pub fn build_contacts_and_calc(win_c: &Window, win_calc: &Window) {
 
     // 2. Calculator Widget
     let k_card = GtkBox::new(Orientation::Vertical, 6);
-    k_card.add_css_class("nw-card"); k_card.set_margin_top(20); k_card.set_margin_bottom(20); k_card.set_margin_start(20); k_card.set_margin_end(20);
+    k_card.add_css_class("nw-card"); k_card.set_margin_top(28); k_card.set_margin_bottom(28); k_card.set_margin_start(28); k_card.set_margin_end(28);
     k_card.set_size_request(210, 215);
     let disp = Label::new(Some("0"));
     disp.add_css_class("nw-calc-disp");
