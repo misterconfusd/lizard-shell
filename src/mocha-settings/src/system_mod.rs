@@ -1,3 +1,4 @@
+use gtk4::{Entry, Scale};
 use std::{cell::RefCell, rc::Rc};
 use gtk4::prelude::*;
 use gtk4::{
@@ -876,10 +877,10 @@ pub fn build_widgets_section() -> GtkBox {
     let root = GtkBox::new(Orientation::Vertical, 10);
     root.set_margin_top(10);
 
-    let hdr = Label::new(Some("Desktop Widgets (niri-widgets)"));
+    let hdr = Label::new(Some("Desktop & Widgets"));
     hdr.add_css_class("ms-sec"); hdr.set_xalign(0.0); root.append(&hdr);
 
-    let sub = Label::new(Some("Drag any widget to reposition (20px grid snap) or right-click a widget on your desktop for quick toggles."));
+    let sub = Label::new(Some("Toggle individual widgets, switch greeting animations, or press Mod+D anytime to bring widgets above open windows."));
     sub.add_css_class("ms-sub"); sub.set_xalign(0.0); sub.set_wrap(true); root.append(&sub);
 
     let home = std::env::var("HOME").unwrap_or_default();
@@ -905,8 +906,8 @@ pub fn build_widgets_section() -> GtkBox {
         let _ = fs::write(p, lines.join("\n") + "\n");
     };
 
-    let card = GtkBox::new(Orientation::Vertical, 8);
-    card.add_css_class("ms-card");
+    let srv_card = GtkBox::new(Orientation::Vertical, 8);
+    srv_card.add_css_class("ms-card");
 
     let running = Command::new("pgrep").args(["-x", "niri-widgets"]).output().map(|o| o.status.success()).unwrap_or(false);
     let sw_srv = Switch::new();
@@ -920,16 +921,110 @@ pub fn build_widgets_section() -> GtkBox {
         }
         glib::Propagation::Proceed
     });
-    card.append(&make_action_row("preferences-desktop-display-symbolic", "Enable Desktop Widgets Service", "Run niri-widgets layer-shell suite at login", &sw_srv));
+    srv_card.append(&make_action_row("preferences-desktop-display-symbolic", "Enable Desktop Widgets Service", "Run niri-widgets layer-shell suite at login", &sw_srv));
+
+    let dd_anim = DropDown::from_strings(&["Matrix Rain", "Dots Flow", "Pulse Wave"]);
+    dd_anim.set_selected(get_kv("anim", "0").parse::<u32>().unwrap_or(0).min(2));
+    dd_anim.set_valign(Align::Center);
+    {
+        let cp_a = cfg_path.clone();
+        dd_anim.connect_selected_notify(move |dd| {
+            set_kv(&cp_a, "anim", &dd.selected().to_string());
+            spawn_sh(r#"pkill -x niri-widgets || true; nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
+        });
+    }
+    srv_card.append(&make_action_row("applications-graphics-symbolic", "Greeting Animation Preset", "Visual effect behind the desktop greeting card", &dd_anim));
+
+    let sw_snap = Switch::new();
+    sw_snap.set_active(get_kv("snap", "1") != "0"); sw_snap.set_valign(Align::Center); sw_snap.set_can_focus(false);
+    {
+        let cp_s = cfg_path.clone();
+        sw_snap.connect_state_set(move |_, on| {
+            set_kv(&cp_s, "snap", if on { "1" } else { "0" });
+            spawn_sh(r#"pkill -x niri-widgets || true; nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
+            glib::Propagation::Proceed
+        });
+    }
+    srv_card.append(&make_action_row("view-grid-symbolic", "Snap to Grid (20px)", "Magnetic alignment to 20px grid and screen edges while dragging", &sw_snap));
+
+    let wx_row = GtkBox::new(Orientation::Horizontal, 6);
+    let ent_city = Entry::new(); ent_city.set_text(&get_kv("wx_city", "Udagama, Gampola")); ent_city.set_hexpand(true);
+    let ent_lat = Entry::new(); ent_lat.set_text(&get_kv("wx_lat", "7.1643")); ent_lat.set_width_chars(8);
+    let ent_lon = Entry::new(); ent_lon.set_text(&get_kv("wx_lon", "80.5696")); ent_lon.set_width_chars(8);
+    let btn_wx = Button::with_label("Save"); btn_wx.add_css_class("ms-btn");
+    {
+        let cp_w = cfg_path.clone();
+        let (ec, ela, elo) = (ent_city.clone(), ent_lat.clone(), ent_lon.clone());
+        btn_wx.connect_clicked(move |_| {
+            set_kv(&cp_w, "wx_city", ec.text().trim());
+            set_kv(&cp_w, "wx_lat", ela.text().trim());
+            set_kv(&cp_w, "wx_lon", elo.text().trim());
+            spawn_sh(r#"pkill -x niri-widgets || true; nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
+        });
+    }
+    wx_row.append(&ent_city); wx_row.append(&ent_lat); wx_row.append(&ent_lon); wx_row.append(&btn_wx);
+    srv_card.append(&make_action_row("weather-clear-symbolic", "Weather Location (City, Lat, Lon)", "Default: Udagama, Gampola (7.1643, 80.5696)", &wx_row));
+
+    for (key, title, desc, min_v, max_v, step_v, def_v) in [
+        ("radius", "Widget Corner Radius", "Adjust roundness of all desktop widget cards (0 - 32 px)", 0.0, 32.0, 1.0, "18"),
+        ("border_w", "Widget Border Thickness", "Set border stroke width around widget cards (0 - 4 px)", 0.0, 4.0, 0.2, "1.1"),
+        ("border_a", "Widget Border Opacity", "Adjust accent border visibility around widget cards", 0.0, 1.0, 0.05, "0.30"),
+        ("opacity", "Widget Card Opacity", "Adjust glass background transparency of widget cards", 0.15, 1.0, 0.05, "0.86"),
+    ] {
+        let sc = Scale::with_range(Orientation::Horizontal, min_v, max_v, step_v);
+        sc.set_width_request(150);
+        sc.set_valign(Align::Center);
+        sc.set_draw_value(true);
+        sc.set_value(get_kv(key, def_v).parse::<f64>().unwrap_or(18.0));
+        let cp_sl = cfg_path.clone();
+        let ks = key.to_string();
+        sc.connect_value_changed(move |s| {
+            set_kv(&cp_sl, &ks, &format!("{:.2}", s.value()));
+            spawn_sh(r#"pkill -x niri-widgets || true; nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
+        });
+        srv_card.append(&make_action_row("preferences-desktop-appearance-symbolic", title, desc, &sc));
+    }
+
+    let btn_row = GtkBox::new(Orientation::Horizontal, 8);
+    let btn_front = Button::with_label("Toggle Overlay Mode (Mod+D)");
+    btn_front.add_css_class("ms-btn");
+    btn_front.connect_clicked(|_| { spawn_sh("pkill -USR1 -x niri-widgets || true"); });
+
+    let btn_reset = Button::with_label("Reset All Positions");
+    btn_reset.add_css_class("ms-btn");
+    {
+        let cp_rst = cfg_path.clone();
+        btn_reset.connect_clicked(move |_| {
+            let kept: Vec<String> = fs::read_to_string(&cp_rst).unwrap_or_default().lines()
+                .filter(|l| !l.contains("_pos=")).map(|s| s.to_string()).collect();
+            let _ = fs::write(&cp_rst, kept.join("\n") + "\n");
+            spawn_sh(r#"pkill -x niri-widgets || true; nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
+        });
+    }
+    btn_row.append(&btn_front);
+    btn_row.append(&btn_reset);
+    srv_card.append(&btn_row);
+    root.append(&srv_card);
+
+    let list_hdr = Label::new(Some("Enabled Widgets (12 Modules)"));
+    list_hdr.add_css_class("ms-sec"); list_hdr.set_xalign(0.0); root.append(&list_hdr);
+
+    let w_card = GtkBox::new(Orientation::Vertical, 6);
+    w_card.add_css_class("ms-card");
 
     for (key, title, desc) in [
-        ("mond", "Mond Clock & Weather", "Anurati/geometric weekday header, date, time & Colombo weather"),
-        ("media", "Music & 24-Band Visualizer", "Live PipeWire spectrum analyzer + MPRIS playback controls"),
+        ("mond", "Mond Clock & Weather", "Anurati weekday header, date, clock & live local weather"),
+        ("media", "Now Playing & 32-Band Visualizer", "Live Bluetooth/PipeWire audio spectrum + active track"),
         ("sys", "System Telemetry Rings", "Circular CPU, RAM, Disk & Battery gauges"),
-        ("note", "Quick Scratchpad", "Auto-saving desktop sticky note (~/.cache/niri-note.txt)"),
         ("net", "Network & Uptime", "Live download/upload speeds & session uptime"),
-        ("cal", "Mini Calendar", "Current month grid with today highlighted"),
-        ("snap", "Snap to Grid (20px)", "Magnetic alignment to 20px grid and screen edges while dragging"),
+        ("cal", "Calendar & Events / Birthdays", "Month grid with saved birthdays & reminders"),
+        ("greet", "Animated Greeting Card", "Personalized greeting with Matrix / Dots / Pulse animations"),
+        ("comp", "Compass Widget", "Animated directional compass rose"),
+        ("trash", "Recycle Bin", "Live Trash item count with 1-click open"),
+        ("note", "Scratchpad + Note History", "Auto-saving desktop note with timestamped snapshots"),
+        ("apps", "Android App Folder", "1:1 rounded-square app launcher grid with icons"),
+        ("contacts", "Contacts & Mail Lister", "Quick phone/email list with 1-click clipboard copy"),
+        ("calc", "Desktop Calculator", "Interactive keypad & expression evaluator"),
     ] {
         let sw = Switch::new();
         sw.set_active(get_kv(key, "1") != "0"); sw.set_valign(Align::Center); sw.set_can_focus(false);
@@ -939,20 +1034,9 @@ pub fn build_widgets_section() -> GtkBox {
             spawn_sh(r#"pkill -x niri-widgets || true; nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
             glib::Propagation::Proceed
         });
-        card.append(&make_action_row("view-grid-symbolic", title, desc, &sw));
+        w_card.append(&make_action_row("application-x-addon-symbolic", title, desc, &sw));
     }
 
-    let btn_reset = Button::with_label("Reset All Widget Positions & Reload");
-    btn_reset.add_css_class("ms-btn");
-    let cp_rst = cfg_path.clone();
-    btn_reset.connect_clicked(move |_| {
-        let kept: Vec<String> = fs::read_to_string(&cp_rst).unwrap_or_default().lines()
-            .filter(|l| !l.contains("_pos=")).map(|s| s.to_string()).collect();
-        let _ = fs::write(&cp_rst, kept.join("\n") + "\n");
-        spawn_sh(r#"pkill -x niri-widgets || true; nohup "$HOME/.local/bin/niri-widgets" >/dev/null 2>&1 &"#);
-    });
-    card.append(&btn_reset);
-
-    root.append(&card);
+    root.append(&w_card);
     root
 }
