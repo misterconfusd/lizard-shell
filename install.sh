@@ -57,7 +57,7 @@ echo "==> 2. Installing File Manager, Screenshot & Audio/System Essentials..."
 sudo pacman -S --needed --noconfirm \
     thunar gvfs-mtp tumbler ffmpegthumbnailer grim slurp \
     pipewire pipewire-pulse pipewire-alsa wireplumber pavucontrol brightnessctl \
-    blueman polkit-gnome gnome-keyring libnotify playerctl wtype \
+    blueman polkit-gnome gnome-keyring libnotify playerctl \
     python-pillow python-gobject
 
 echo "==> 3. Installing GTK, Qt & Core Fonts..."
@@ -76,7 +76,7 @@ fi
 read -rp "Install optional desktop tools & AUR extras (xfdesktop, rofimoji, btop, mpv, waypaper, gpu-screen-recorder)? [y/N]: " opt_choice
 if [[ "${opt_choice:-N}" =~ ^[Yy]$ ]]; then
     sudo pacman -S --needed --noconfirm \
-        xfdesktop xarchiver rofimoji \
+        xarchiver rofimoji \
         mpv mpv-mpris btop python-pipx qt5ct \
         ttf-googlesanscode-nerd ttf-dejavu
 
@@ -259,7 +259,7 @@ if [ "${INSTALL_WIDGETS:-0}" = "1" ]; then
     grep -q 'spawn-at-startup "niri-widgets"' ~/.config/niri/config.kdl 2>/dev/null ||         sed -i '/spawn-at-startup "niri-bar"/a spawn-at-startup "niri-widgets"' ~/.config/niri/config.kdl 2>/dev/null || true
     grep -q 'Mod+D { spawn "pkill" "-USR1" "-x" "niri-widgets"; }' ~/.config/niri/config.kdl 2>/dev/null ||         sed -i '/^binds {/a \    Mod+D { spawn "pkill" "-USR1" "-x" "niri-widgets"; }' ~/.config/niri/config.kdl 2>/dev/null || true
 else
-    sed -i '/spawn-at-startup "niri-widgets"/d' ~/.config/niri/config.kdl 2>/dev/null || true
+    sed -i '/niri-widgets/d' ~/.config/niri/config.kdl 2>/dev/null || true
 fi
 
 echo "==> 7. Adapting configs for $INIT_SYS..."
