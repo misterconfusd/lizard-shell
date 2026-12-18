@@ -438,7 +438,7 @@ pub fn build_appearance_page(p_dy: &CssProvider) -> GtkBox {
         for (lbl_t, sc) in [("Hue", &hue_scale), ("Sat", &sat_scale), ("Val", &val_scale)] {
             let r = GtkBox::new(Orientation::Horizontal, 8);
             let l = Label::new(Some(lbl_t)); l.add_css_class("ts-sub"); l.set_width_chars(4);
-            r.append(&l); r.append(*sc); g_card.append(&r);
+            r.append(&l); r.append(sc); g_card.append(&r);
         }
         let hex_row = GtkBox::new(Orientation::Horizontal, 8);
         let btn_harm = Button::with_label("Auto-Harmonize From Accent"); btn_harm.add_css_class("ts-btn"); btn_harm.set_hexpand(true);
