@@ -1559,7 +1559,7 @@ fi"#,
         left_mid_box.append(&nav_sc);
 
         preset_card.remove_css_class("lt-card");
-        preset_card.add_css_class("ms-panel-box");
+        preset_card.add_css_class("ms-card");
 
         let left_nav = GtkBox::new(Orientation::Vertical, 8);
         left_nav.set_size_request(245, -1);
@@ -1567,7 +1567,6 @@ fi"#,
         left_nav.set_hexpand(false);
         left_nav.append(&left_top_box);
         left_nav.append(&left_mid_box);
-        left_nav.append(&preset_card);
 
         let hero = GtkBox::new(Orientation::Horizontal, 12);
         hero.add_css_class("ms-hero-card");
@@ -1608,6 +1607,7 @@ fi"#,
         si_sub.add_css_class("ms-sub"); si_sub.set_xalign(0.0);
         si_sub.set_wrap(true);
         side_info_box.append(&si_sub);
+        side_info_box.append(&preset_card);
 
         let b_qa_bar = Button::with_label("Restart Bar"); b_qa_bar.add_css_class("ms-btn");
         b_qa_bar.connect_clicked(|_| spawn_sh("pkill -x niri-bar || true; sleep 0.15; nohup \"$HOME/.local/bin/niri-bar\" >/dev/null 2>&1 &"));
