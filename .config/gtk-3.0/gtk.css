@@ -9,75 +9,76 @@
 @define-color theme_selected_bg_color alpha(#cba6f7, 0.16); @define-color theme_selected_fg_color #cba6f7;
 window, .background { background-color: #11111b; color: #cdd6f4; }
 decoration, window.csd { border-radius: 10px; background-color: transparent; }
-menu decoration, .menu decoration, .context-menu decoration, popover decoration, tooltip decoration { background-color: transparent; background-image: none; border: none; box-shadow: none; }
-paned > separator { min-width: 1px; min-height: 1px; background-color: alpha(#585b70, 0.30); }
-headerbar, .titlebar, toolbar, .primary-toolbar, menubar { background-color: #11111b; background-image: none; color: #cdd6f4; border-bottom: 1px solid alpha(#585b70, 0.32); box-shadow: none; padding: 6px 12px; }
-headerbar button.titlebutton { min-width: 24px; min-height: 24px; padding: 0; margin: 0 3px; border-radius: 999px; background: alpha(#cdd6f4, 0.08); border: none; }
+window.popup, window.popup decoration, menu decoration, .menu decoration, .context-menu decoration, popover decoration, tooltip decoration { background-color: transparent; background-image: none; border: none; border-radius: 0; box-shadow: none; }
+paned > separator { min-width: 1px; min-height: 1px; background-color: alpha(#585b70, 0.22); }
+headerbar, .titlebar, toolbar, .primary-toolbar, menubar { background-color: #11111b; background-image: none; color: #cdd6f4; border: none; border-bottom: 1px solid alpha(#585b70, 0.20); box-shadow: none; padding: 6px 12px; }
+headerbar button.titlebutton { min-width: 24px; min-height: 24px; padding: 0; margin: 0 3px; border-radius: 999px; background: alpha(#cdd6f4, 0.08); border: none; box-shadow: none; }
 headerbar button.titlebutton:hover { background: #cba6f7; color: #11111b; }
 menubar > menuitem { padding: 4px 10px; margin: 0 3px; border-radius: 8px; }
 menubar > menuitem:hover { background-color: alpha(#cba6f7, 0.14); color: #cba6f7; }
 .view, textview, iconview, treeview { background-color: #181825; color: #cdd6f4; }
 iconview, .view { padding: 10px; }
 .view:selected, treeview:selected, iconview:selected, flowboxchild:selected, row:selected { background-color: alpha(#cba6f7, 0.14); color: #cba6f7; font-weight: 700; border-radius: 8px; background-clip: padding-box; }
-treeview header button { background-color: #1e1e2e; border: none; border-bottom: 1px solid alpha(#585b70, 0.35); border-right: 1px solid alpha(#585b70, 0.25); border-radius: 0; padding: 5px 10px; margin: 0; font-weight: 700; }
+treeview header button { background-color: #1e1e2e; border: none; border-bottom: 1px solid alpha(#585b70, 0.25); border-radius: 0; padding: 6px 10px; margin: 0; font-weight: 700; box-shadow: none; }
 .sidebar, placessidebar, stacksidebar { background-color: #11111b; color: #cdd6f4; border: none; }
 placessidebar scrolledwindow, placessidebar viewport, placessidebar .frame, scrolledwindow.frame { border: none; box-shadow: none; background: transparent; }
 placessidebar list, stacksidebar list, list.sidebar { background: transparent; padding: 8px 10px; }
-placessidebar row, placessidebar row.sidebar-row, stacksidebar row, .sidebar row { min-height: 30px; padding: 5px 10px; margin: 2px 4px; border-radius: 8px; border-left: 3px solid transparent; }
+placessidebar row, placessidebar row.sidebar-row, stacksidebar row, .sidebar row { min-height: 30px; padding: 5px 10px; margin: 2px 6px; border-radius: 8px; border: none; }
 placessidebar row image, .sidebar row image { margin-right: 10px; }
 placessidebar row:hover, stacksidebar row:hover, .sidebar row:hover { background-color: alpha(#cdd6f4, 0.06); }
-placessidebar row:selected, stacksidebar row:selected, .sidebar row:selected { background-color: alpha(#cba6f7, 0.12); color: #cba6f7; border-left: 3px solid #cba6f7; font-weight: 700; background-clip: padding-box; }
-frame > border, .frame, .card { background-color: #1e1e2e; border-radius: 10px; border: 1px solid alpha(#585b70, 0.40); background-clip: padding-box; }
-.path-bar { margin-left: 10px; background-color: #1e1e2e; border-radius: 8px; padding: 2px 4px; border: 1px solid alpha(#585b70, 0.35); }
-.path-bar button { padding: 4px 10px; margin: 1px 2px; border-radius: 8px; background-color: transparent; border: none; }
+placessidebar row:selected, stacksidebar row:selected, .sidebar row:selected { background-color: alpha(#cba6f7, 0.14); color: #cba6f7; font-weight: 700; background-clip: padding-box; }
+frame > border, .frame, .card { background-color: #1e1e2e; border-radius: 10px; border: 1px solid alpha(#585b70, 0.25); background-clip: padding-box; }
+.path-bar { margin-left: 10px; background-color: #1e1e2e; border-radius: 8px; padding: 2px 4px; border: none; }
+.path-bar button { padding: 4px 10px; margin: 1px 2px; border-radius: 8px; background-color: transparent; border: none; box-shadow: none; }
 .path-bar button:checked, .path-bar button.current-dir { background-color: alpha(#cba6f7, 0.14); color: #cba6f7; font-weight: 700; }
-notebook > header { background-color: #11111b; border-bottom: 1px solid alpha(#585b70, 0.32); padding: 8px 14px; }
-notebook > header tab { padding: 6px 14px; margin: 2px 5px; border-radius: 8px; color: #bac2de; background: transparent; border: none; }
+notebook > header { background-color: #11111b; border: none; border-bottom: 1px solid alpha(#585b70, 0.22); padding: 8px 14px; }
+notebook > header tab { padding: 6px 14px; margin: 2px 5px; border-radius: 8px; color: #bac2de; background: transparent; border: none; box-shadow: none; }
 notebook > header tab:hover { background-color: alpha(#cdd6f4, 0.06); color: #cdd6f4; }
 notebook > header tab:checked { background-color: alpha(#cba6f7, 0.14); color: #cba6f7; font-weight: 700; background-clip: padding-box; }
 notebook > stack { padding: 12px; background-color: #181825; }
 dialog > box, messagedialog > box { padding: 14px 16px; }
-dialog .dialog-action-area, dialog actionbar, actionbar { padding: 10px 14px; border-top: 1px solid alpha(#585b70, 0.25); }
+dialog .dialog-action-area, dialog actionbar, actionbar { padding: 10px 14px; border-top: 1px solid alpha(#585b70, 0.18); }
 dialog .dialog-action-area button, actionbar button { margin: 0 5px; }
-menu, .menu, .context-menu, popover, popover.background, tooltip, tooltip.background { background-color: #1e1e2e; background-image: none; color: #cdd6f4; border: 1px solid alpha(#585b70, 0.60); border-radius: 10px; background-clip: padding-box; padding: 6px; box-shadow: none; }
+menu, .menu, .context-menu, popover, popover.background, tooltip, tooltip.background { background-color: #1e1e2e; background-image: none; color: #cdd6f4; border: 1px solid alpha(#585b70, 0.45); border-radius: 10px; background-clip: padding-box; padding: 6px; box-shadow: none; }
 menuitem, modelbutton, popover listview > row, popover list > row { border-radius: 8px; padding: 5px 12px; margin: 2px 4px; min-height: 24px; }
 menuitem:hover, modelbutton:hover, popover listview > row:hover, popover list > row:hover, popover listview > row:selected { background-color: alpha(#cba6f7, 0.14); color: #cba6f7; font-weight: 700; background-clip: padding-box; }
-statusbar { background-color: #11111b; border-top: 1px solid alpha(#585b70, 0.28); padding: 6px 14px; min-height: 28px; color: #bac2de; }
+statusbar { background-color: #11111b; border-top: 1px solid alpha(#585b70, 0.20); padding: 6px 14px; min-height: 28px; color: #bac2de; }
 statusbar frame, statusbar frame > border { border: none; box-shadow: none; background: transparent; padding: 0; }
-scrollbar slider { background-color: alpha(#cdd6f4, 0.25); border-radius: 99px; min-width: 6px; min-height: 6px; }
+scrollbar slider { background-color: alpha(#cdd6f4, 0.22); border-radius: 99px; min-width: 6px; min-height: 6px; }
 scrollbar slider:hover { background-color: #cba6f7; }
 XfdesktopWindow, XfdesktopWindow > *, .xfdesktop-icon-view, NemoDesktopWindow, .nemo-desktop .view { background-color: transparent; background-image: none; }
-button { background-color: #1e1e2e; background-image: none; color: #cdd6f4; border: 1px solid alpha(#585b70, 0.50); border-radius: 8px; background-clip: padding-box; padding: 4px 8px; margin: 3px 4px; min-height: 28px; box-shadow: none; transition: all 140ms ease; }
-button:hover { background-color: #313244; border-color: alpha(#cba6f7, 0.70); color: #cdd6f4; }
-button:active { background-color: #45475a; border-color: #cba6f7; }
-button:checked { background-color: alpha(#cba6f7, 0.16); color: #cba6f7; border-color: #cba6f7; font-weight: 700; }
-button:disabled { opacity: 0.45; }
-button.flat, toolbar button, headerbar button:not(.suggested-action):not(.destructive-action) { background-color: transparent; border-color: transparent; padding: 4px 8px; margin: 2px 3px; }
-button.flat:hover, toolbar button:hover, headerbar button:not(.suggested-action):not(.destructive-action):hover { background-color: alpha(#cdd6f4, 0.08); border-color: alpha(#585b70, 0.35); }
+button { background-color: #313244; background-image: none; color: #cdd6f4; border: none; border-radius: 8px; background-clip: padding-box; padding: 4px 8px; margin: 3px 4px; min-height: 28px; box-shadow: none; outline: none; transition: all 140ms ease; }
+button:hover { background-color: #45475a; color: #cdd6f4; box-shadow: none; }
+button:active { background-color: alpha(#cba6f7, 0.24); color: #cba6f7; }
+button:checked { background-color: alpha(#cba6f7, 0.16); color: #cba6f7; font-weight: 700; }
+button:disabled { opacity: 0.42; }
+button.flat, toolbar button, headerbar button:not(.suggested-action):not(.destructive-action) { background-color: transparent; border: none; box-shadow: none; padding: 4px 8px; margin: 2px 3px; }
+button.flat:hover, toolbar button:hover, headerbar button:not(.suggested-action):not(.destructive-action):hover { background-color: alpha(#cdd6f4, 0.09); }
 button.image-button { min-width: 28px; min-height: 28px; padding: 4px 7px; }
 button.circular { border-radius: 999px; }
-button.suggested-action { background-color: alpha(#cba6f7, 0.18); color: #cba6f7; border-color: #cba6f7; font-weight: 700; }
-button.suggested-action:hover { background-color: #cba6f7; color: #11111b; }
-button.destructive-action { background-color: alpha(#f38ba8, 0.16); color: #f38ba8; border-color: #f38ba8; font-weight: 700; }
-button.destructive-action:hover { background-color: #f38ba8; color: #11111b; }
-.linked > button, .linked > entry { margin: 0 2px; border-radius: 8px; }
-entry, spinbutton, searchbar > revealer > box { background-color: #1e1e2e; color: #cdd6f4; border: 1px solid alpha(#585b70, 0.50); border-radius: 8px; background-clip: padding-box; padding: 4px 8px; margin: 2px 3px; min-height: 28px; box-shadow: none; }
-entry:focus, spinbutton:focus-within { border-color: #cba6f7; box-shadow: 0 0 0 2px alpha(#cba6f7, 0.22); }
-entry selection { background-color: alpha(#cba6f7, 0.28); color: #cba6f7; }
+button.suggested-action { background-color: #cba6f7; color: #11111b; font-weight: 700; }
+button.suggested-action:hover { background-color: alpha(#cba6f7, 0.85); color: #11111b; }
+button.destructive-action { background-color: #f38ba8; color: #11111b; font-weight: 700; }
+button.destructive-action:hover { background-color: alpha(#f38ba8, 0.85); color: #11111b; }
+.linked > button, .linked > entry { margin: 0 3px; border-radius: 8px; border: none; box-shadow: none; }
+entry, spinbutton, searchbar > revealer > box { background-color: #1e1e2e; color: #cdd6f4; border: 1px solid transparent; border-radius: 8px; background-clip: padding-box; padding: 4px 8px; margin: 2px 3px; min-height: 28px; box-shadow: none; }
+entry:focus, spinbutton:focus-within { background-color: #313244; border-color: #cba6f7; box-shadow: none; }
+entry selection { background-color: alpha(#cba6f7, 0.24); color: #cba6f7; }
 spinbutton button { min-width: 24px; min-height: 24px; padding: 2px 6px; margin: 1px 2px; background-color: transparent; border: none; }
 spinbutton button:hover { background-color: alpha(#cba6f7, 0.16); color: #cba6f7; }
-combobox button.combo, dropdown > button { background-color: #1e1e2e; color: #cdd6f4; border: 1px solid alpha(#585b70, 0.50); border-radius: 8px; background-clip: padding-box; padding: 4px 8px; margin: 2px 3px; min-height: 28px; }
-combobox button.combo:hover, dropdown > button:hover { border-color: #cba6f7; background-color: #313244; }
-switch { background-color: #313244; border: 1px solid alpha(#585b70, 0.55); border-radius: 999px; background-clip: padding-box; min-width: 42px; min-height: 22px; margin: 2px 4px; }
-switch:checked { background-color: #cba6f7; border-color: #cba6f7; }
-switch slider { background-color: #cdd6f4; border-radius: 999px; min-width: 16px; min-height: 16px; margin: 2px; }
+combobox button.combo, dropdown > button { background-color: #313244; color: #cdd6f4; border: none; border-radius: 8px; background-clip: padding-box; padding: 4px 8px; margin: 2px 3px; min-height: 28px; box-shadow: none; }
+combobox button.combo:hover, dropdown > button:hover { background-color: #45475a; color: #cba6f7; }
+switch { background-color: #313244; border: none; border-radius: 999px; min-width: 42px; min-height: 22px; margin: 2px 4px; box-shadow: none; }
+switch:checked { background-color: #cba6f7; }
+switch slider { background-color: #cdd6f4; border: none; border-radius: 999px; min-width: 16px; min-height: 16px; margin: 3px; box-shadow: none; }
 switch:checked slider { background-color: #11111b; }
-check, radio { background-color: #1e1e2e; border: 1.5px solid alpha(#585b70, 0.65); min-width: 16px; min-height: 16px; margin-right: 6px; }
+check, radio { background-color: #313244; border: none; min-width: 16px; min-height: 16px; margin-right: 6px; box-shadow: none; }
 check { border-radius: 5px; } radio { border-radius: 999px; }
-check:checked, radio:checked { background-color: #cba6f7; border-color: #cba6f7; color: #11111b; }
+check:checked, radio:checked { background-color: #cba6f7; color: #11111b; }
 check:checked { -gtk-icon-source: -gtk-icontheme("object-select-symbolic"); }
 radio:checked { -gtk-icon-source: -gtk-icontheme("bullet-symbolic"); }
-scale trough, progressbar trough { background-color: #313244; border-radius: 999px; min-height: 6px; min-width: 6px; }
+scale trough, progressbar trough { background-color: #313244; border: none; border-radius: 999px; min-height: 6px; min-width: 6px; }
 scale highlight, progressbar progress { background-color: #cba6f7; border-radius: 999px; }
-scale slider { background-color: #cba6f7; border: 2px solid #11111b; border-radius: 999px; min-width: 15px; min-height: 15px; margin: -5px; }
+scale slider { background-color: #cba6f7; border: 2px solid #11111b; border-radius: 999px; min-width: 15px; min-height: 15px; margin: -5px; box-shadow: none; }
 label.dim-label { color: #bac2de; }
+separator { background-color: alpha(#585b70, 0.22); min-width: 1px; min-height: 1px; }
