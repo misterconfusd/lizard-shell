@@ -66,64 +66,74 @@ pub fn build_media_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
     let lbl = Label::new(Some("No Active Media")); lbl.add_css_class("nw-row-txt");
     lbl.set_xalign(get_align_x("media") as f32); lbl.set_max_width_chars(28); lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
     box_in.append(&lbl);
-    let bands = Arc::new(Mutex::new([0.04f64; 32]));
+    let bands = Arc::new(Mutex::new([0.0f64; 32]));
     start_audio_thread(bands.clone());
-    let state = Rc::new(RefCell::new(([0.04f64; 32], [0.0f64; 32], 0.0f64)));
-    let area = DrawingArea::new(); area.set_content_width(278); area.set_content_height(72);
+    let state = Rc::new(RefCell::new(([0.0f64; 32], [0.0f64; 32], 0.0f64)));
+    let area = DrawingArea::new(); area.set_content_width(278); area.set_content_height(68);
     let (bc, st) = (bands.clone(), state);
     area.set_draw_func(move |_, cr, w, h| {
         if get_kv("media_show_bars", "1") == "0" { return; }
         let pal = read_matugen(); let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
         let (wf, hf) = (w as f64, h as f64);
-        let cy = hf * 0.54;
-        let raw = bc.lock().map(|g| *g).unwrap_or([0.04; 32]);
+        let cy = hf * 0.56;
+        cr.set_line_cap(gtk4::cairo::LineCap::Round); cr.set_line_join(gtk4::cairo::LineJoin::Round);
+
+        let raw = bc.lock().map(|g| *g).unwrap_or([0.0; 32]);
+        let active = AUDIO_RUNNING.load(Ordering::Relaxed);
         let (ref mut pos, ref mut vel, ref mut ph) = *st.borrow_mut();
-        *ph += 0.09;
+        *ph += 0.065;
 
         for i in 0..32usize {
+            let target = if active && raw[i] > 0.045 { raw[i].clamp(0.0, 1.0) } else { 0.0 };
             let l = pos[i.saturating_sub(1)];
             let r = pos[(i + 1).min(31)];
-            let target = raw[i].clamp(0.02, 1.0) * 0.6 + (l + r) * 0.2;
-            vel[i] = (vel[i] + (target - pos[i]) * 0.28) * 0.72;
-            pos[i] = (pos[i] + vel[i]).clamp(0.01, 1.0);
+            let sm_t = target * 0.5 + (l + r) * 0.25;
+            vel[i] = (vel[i] + (sm_t - pos[i]) * 0.22) * 0.74;
+            pos[i] = (pos[i] + vel[i]).clamp(0.0, 1.0);
         }
+
+        let sample = |u: f64| -> f64 {
+            let f = u * 31.0;
+            let i0 = (f.floor() as usize).min(31);
+            let i1 = (i0 + 1).min(31);
+            let t = (1.0 - ((f - i0 as f64) * PI).cos()) * 0.5;
+            pos[i0] * (1.0 - t) + pos[i1] * t
+        };
 
         let bass: f64 = pos[0..8].iter().sum::<f64>() / 8.0;
         let mids: f64 = pos[8..20].iter().sum::<f64>() / 12.0;
-        let highs: f64 = pos[20..32].iter().sum::<f64>() / 12.0;
 
-        let draw_silk = |amp_mul: f64, freq: f64, spd: f64, energy: f64, col: (f64, f64, f64), fill_a: f64, stroke_a: f64| {
-            let steps = 96;
+        let draw_silk = |base_amp: f64, freq: f64, spd: f64, energy: f64, col: (f64, f64, f64), fill_a: f64, stroke_a: f64| {
+            let steps = 80;
             let mut pts = Vec::with_capacity(steps + 1);
             for k in 0..=steps {
                 let u = k as f64 / steps as f64;
-                let bi = (u * 31.0) as usize;
-                let env = (u * PI).sin().powf(1.35);
-                let wave = (u * PI * freq + *ph * spd).sin() * 0.65 + (u * PI * (freq * 1.7) - *ph * spd * 0.8).cos() * 0.35;
-                let amp = (0.08 + pos[bi] * 0.65 + energy * 0.55) * amp_mul * env * (cy - 6.0);
+                let env = (u * PI).sin().powf(1.5);
+                let wave = (u * PI * freq + *ph * spd).sin();
+                let amp = (base_amp + sample(u) * 0.75 + energy * 0.65) * env * (cy - 8.0);
                 pts.push((u * wf, cy - wave * amp));
             }
             cr.new_path(); cr.move_to(0.0, hf);
             for &(x, y) in &pts { cr.line_to(x, y); }
             cr.line_to(wf, hf); cr.close_path();
-            let grad = gtk4::cairo::LinearGradient::new(0.0, cy - 28.0, 0.0, hf);
+            let grad = gtk4::cairo::LinearGradient::new(0.0, cy - 22.0, 0.0, hf);
             grad.add_color_stop_rgba(0.0, col.0, col.1, col.2, fill_a);
             grad.add_color_stop_rgba(1.0, col.0, col.1, col.2, 0.0);
             let _ = cr.set_source(&grad); let _ = cr.fill();
 
             cr.new_path();
             for (k, &(x, y)) in pts.iter().enumerate() { if k == 0 { cr.move_to(x, y); } else { cr.line_to(x, y); } }
-            cr.set_source_rgba(col.0, col.1, col.2, stroke_a); cr.set_line_width(1.7); let _ = cr.stroke();
+            cr.set_source_rgba(col.0, col.1, col.2, stroke_a); cr.set_line_width(1.75); let _ = cr.stroke();
         };
 
-        draw_silk(0.85, 2.5, -0.75, highs, fg,  0.10, 0.32);
-        draw_silk(1.05, 3.2,  1.15, mids,  sec, 0.18, 0.58);
-        draw_silk(1.22, 2.0,  0.85, bass,  acc, 0.28, 0.96);
+        draw_silk(0.10, 2.2, -0.7, mids * 0.7, fg,  0.08, 0.28);
+        draw_silk(0.14, 1.8,  0.9, mids,       sec, 0.16, 0.55);
+        draw_silk(0.18, 1.4,  0.6, bass,       acc, 0.26, 0.96);
     });
     box_in.append(&area);
     let ac = area.clone();
-    glib::timeout_add_local(Duration::from_millis(16), move || {
-        if ac.is_visible() && AUDIO_RUNNING.load(Ordering::Relaxed) { ac.queue_draw(); }
+    glib::timeout_add_local(Duration::from_millis(20), move || {
+        if ac.is_visible() { ac.queue_draw(); }
         glib::ControlFlow::Continue
     });
     let (lc, ac2) = (lbl, area);
