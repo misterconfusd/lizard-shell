@@ -68,43 +68,47 @@ pub fn build_media_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
     box_in.append(&lbl);
     let bands = Arc::new(Mutex::new([0.04f64; 32]));
     start_audio_thread(bands.clone());
-    let peaks = Rc::new(RefCell::new([0.04f64; 32]));
-    let area = DrawingArea::new(); area.set_content_width(278); area.set_content_height(74);
-    let (bc, pc) = (bands.clone(), peaks);
+    let smooth = Rc::new(RefCell::new([0.04f64; 32]));
+    let area = DrawingArea::new(); area.set_content_width(278); area.set_content_height(66);
+    let (bc, sm) = (bands.clone(), smooth);
     area.set_draw_func(move |_, cr, w, h| {
         if get_kv("media_show_bars", "1") == "0" { return; }
-        let pal = read_matugen(); let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
+        let pal = read_matugen(); let (acc, sec) = (pal.acc_rgb, pal.sec_rgb);
         let (wf, hf) = (w as f64, h as f64);
-        let cy = hf * 0.5;
-        cr.set_line_cap(gtk4::cairo::LineCap::Round);
+        let raw = bc.lock().map(|g| *g).unwrap_or([0.04; 32]);
+        let mut cur = sm.borrow_mut();
+        for i in 0..32 { cur[i] = cur[i] * 0.65 + raw[i].clamp(0.02, 1.0) * 0.35; }
 
-        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.14); cr.set_line_width(1.0);
-        cr.move_to(2.0, cy); cr.line_to(wf - 2.0, cy); let _ = cr.stroke();
+        let step = wf / 31.0;
+        let pts: Vec<(f64, f64)> = (0..32).map(|i| {
+            let env = ((i as f64 / 31.0) * PI).sin().powf(0.35);
+            let y = hf - 4.0 - cur[i] * env * (hf - 12.0);
+            (i as f64 * step, y)
+        }).collect();
 
-        let b = bc.lock().map(|g| *g).unwrap_or([0.04; 32]);
-        let mut pk = pc.borrow_mut();
-        let step = wf / 32.0;
-        let bw = (step * 0.54).clamp(2.2, 5.2);
-        for (i, &v) in b.iter().enumerate() {
-            let amp = v.clamp(0.03, 1.0);
-            pk[i] = if amp > pk[i] { amp } else { (pk[i] - 0.018).max(amp) };
-            let x = step * (i as f64 + 0.5);
-            let half_h = (amp * (cy - 7.0)).max(2.0);
-            let t = i as f64 / 31.0;
-            let (r, g, bl) = (sec.0 * (1.0 - t) + acc.0 * t, sec.1 * (1.0 - t) + acc.1 * t, sec.2 * (1.0 - t) + acc.2 * t);
-
-            if amp > 0.12 {
-                cr.set_line_width(bw + 3.4); cr.set_source_rgba(r, g, bl, 0.18 * amp);
-                cr.move_to(x, cy - half_h); cr.line_to(x, cy + half_h); let _ = cr.stroke();
+        let trace = |ps: &[(f64, f64)]| {
+            cr.move_to(ps[0].0, ps[0].1);
+            for i in 0..ps.len() - 1 {
+                let (x0, y0) = ps[i]; let (x1, y1) = ps[i + 1];
+                let mx = (x0 + x1) * 0.5;
+                cr.curve_to(mx, y0, mx, y1, x1, y1);
             }
-            cr.set_line_width(bw); cr.set_source_rgba(r, g, bl, 0.45 + 0.55 * amp);
-            cr.move_to(x, cy - half_h); cr.line_to(x, cy + half_h); let _ = cr.stroke();
+        };
 
-            let py = (pk[i] * (cy - 7.0)).max(2.5);
-            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.35 + 0.60 * pk[i]);
-            cr.new_sub_path(); cr.arc(x, cy - py - 3.0, 1.35, 0.0, 2.0 * PI); let _ = cr.fill();
-            cr.new_sub_path(); cr.arc(x, cy + py + 3.0, 1.35, 0.0, 2.0 * PI); let _ = cr.fill();
-        }
+        // Soft vertical gradient fill under smooth curve
+        cr.new_path(); trace(&pts);
+        cr.line_to(wf, hf); cr.line_to(0.0, hf); cr.close_path();
+        let grad = gtk4::cairo::LinearGradient::new(0.0, 0.0, 0.0, hf);
+        grad.add_color_stop_rgba(0.0, acc.0, acc.1, acc.2, 0.38);
+        grad.add_color_stop_rgba(0.7, sec.0, sec.1, sec.2, 0.14);
+        grad.add_color_stop_rgba(1.0, acc.0, acc.1, acc.2, 0.0);
+        let _ = cr.set_source(&grad); let _ = cr.fill();
+
+        // Secondary harmonic ribbon + glowing primary stroke
+        let pts2: Vec<(f64, f64)> = pts.iter().enumerate().map(|(i, &(x, y))| (x, hf - (hf - y) * 0.62 - (i as f64 * 0.35).sin().abs() * 2.0)).collect();
+        cr.new_path(); trace(&pts2); cr.set_source_rgba(sec.0, sec.1, sec.2, 0.45); cr.set_line_width(1.3); let _ = cr.stroke();
+        cr.new_path(); trace(&pts); cr.set_source_rgba(acc.0, acc.1, acc.2, 0.24); cr.set_line_width(5.0); let _ = cr.stroke();
+        cr.new_path(); trace(&pts); cr.set_source_rgba(acc.0, acc.1, acc.2, 0.96); cr.set_line_width(2.0); let _ = cr.stroke();
     });
     box_in.append(&area);
     let ac = area.clone();
