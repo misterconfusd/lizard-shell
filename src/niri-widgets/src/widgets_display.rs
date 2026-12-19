@@ -371,20 +371,139 @@ pub fn build_analog_clock(box_in: &GtkBox) -> Rc<dyn Fn()> {
 }
 
 pub fn build_pomo_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
-    let lbl = Label::new(Some("25:00  •  PAUSED")); lbl.add_css_class("nw-calc-disp");
-    let row = GtkBox::new(Orientation::Horizontal, 6);
-    let b_tog = Button::with_label("Start / Pause"); b_tog.add_css_class("nw-pill-btn");
-    let b_rst = Button::with_label("Reset"); b_rst.add_css_class("nw-pill-btn");
-    row.append(&b_tog); row.append(&b_rst);
-    box_in.append(&lbl); box_in.append(&row);
+    // 0 = Focus (25m), 1 = Short Break (5m), 2 = Long Break (15m)
+    let mode = Rc::new(Cell::new(0u8));
+    let total_secs = Rc::new(Cell::new(1500u32));
     let secs = Rc::new(Cell::new(1500u32));
     let run = Rc::new(Cell::new(false));
-    { let (s, r) = (secs.clone(), run.clone()); b_tog.connect_clicked(move |_| { if s.get() == 0 { s.set(1500); } r.set(!r.get()); }); }
-    { let (s, r, l) = (secs.clone(), run.clone(), lbl.clone()); b_rst.connect_clicked(move |_| { r.set(false); s.set(1500); l.set_text("25:00  •  PAUSED"); }); }
+    let done_count = Rc::new(Cell::new(0u8));
+
+    let mode_row = GtkBox::new(Orientation::Horizontal, 4);
+    let b_f = Button::with_label("Focus"); b_f.add_css_class("nw-pill-btn"); b_f.set_hexpand(true);
+    let b_s = Button::with_label("Short"); b_s.add_css_class("nw-pill-btn"); b_s.set_hexpand(true);
+    let b_l = Button::with_label("Long");  b_l.add_css_class("nw-pill-btn"); b_l.set_hexpand(true);
+    mode_row.append(&b_f); mode_row.append(&b_s); mode_row.append(&b_l);
+    box_in.append(&mode_row);
+
+    let area = DrawingArea::new();
+    area.set_content_width(220);
+    area.set_content_height(114);
+    {
+        let (mc, tc, sc, rc, dc) = (mode.clone(), total_secs.clone(), secs.clone(), run.clone(), done_count.clone());
+        area.set_draw_func(move |_, cr, w, _| {
+            let pal = read_matugen();
+            let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
+            let col = if mc.get() == 0 { acc } else { sec };
+            let (cx, cy, r) = (w as f64 * 0.5, 56.0, 42.0);
+            let a_start = 0.75 * PI;
+            let a_span = 1.50 * PI;
+            let tot = tc.get().max(1) as f64;
+            let frac = (sc.get() as f64 / tot).clamp(0.0, 1.0);
+            cr.set_line_cap(gtk4::cairo::LineCap::Round);
+
+            // Track arc
+            cr.set_line_width(5.5);
+            cr.set_source_rgba(col.0, col.1, col.2, 0.16);
+            cr.new_sub_path(); cr.arc(cx, cy, r, a_start, a_start + a_span); let _ = cr.stroke();
+
+            if frac > 0.005 {
+                // Soft glow halo
+                cr.set_line_width(10.0);
+                cr.set_source_rgba(col.0, col.1, col.2, 0.16);
+                cr.new_sub_path(); cr.arc(cx, cy, r, a_start, a_start + a_span * frac); let _ = cr.stroke();
+
+                // Active progress arc
+                cr.set_line_width(5.5);
+                cr.set_source_rgba(col.0, col.1, col.2, 0.96);
+                cr.new_sub_path(); cr.arc(cx, cy, r, a_start, a_start + a_span * frac); let _ = cr.stroke();
+
+                // Leading indicator dot
+                let end_a = a_start + a_span * frac;
+                let (lx, ly) = (cx + end_a.cos() * r, cy + end_a.sin() * r);
+                cr.set_source_rgba(fg.0, fg.1, fg.2, 0.98);
+                cr.new_sub_path(); cr.arc(lx, ly, 3.0, 0.0, 2.0 * PI); let _ = cr.fill();
+            }
+
+            // Centered MM:SS readout
+            let s = sc.get();
+            cr.select_font_face("JetBrainsMono Nerd Font", FontSlant::Normal, FontWeight::Bold);
+            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.98);
+            cr.set_font_size(18.0);
+            cr.move_to(cx - 27.0, cy + 4.0);
+            let _ = cr.show_text(&format!("{:02}:{:02}", s / 60, s % 60));
+
+            // Mode & state caption
+            let st_txt = if rc.get() {
+                match mc.get() { 0 => "FOCUS", 1 => "BREAK", _ => "LONG" }
+            } else { "PAUSED" };
+            cr.set_source_rgba(col.0, col.1, col.2, 0.92);
+            cr.set_font_size(8.4);
+            cr.move_to(cx - (st_txt.len() as f64 * 2.5), cy + 19.0);
+            let _ = cr.show_text(st_txt);
+
+            // 4-session cycle dots at bottom
+            let done = dc.get() % 4;
+            for i in 0..4u8 {
+                let dx = cx - 15.0 + i as f64 * 10.0;
+                cr.new_sub_path(); cr.arc(dx, 104.0, 2.6, 0.0, 2.0 * PI);
+                if i < done { cr.set_source_rgba(acc.0, acc.1, acc.2, 0.95); }
+                else { cr.set_source_rgba(fg.0, fg.1, fg.2, 0.20); }
+                let _ = cr.fill();
+            }
+        });
+    }
+    box_in.append(&area);
+
+    let act_row = GtkBox::new(Orientation::Horizontal, 6);
+    let b_tog = Button::with_label("Start"); b_tog.add_css_class("nw-pill-btn"); b_tog.set_hexpand(true);
+    let b_rst = Button::with_label("Reset"); b_rst.add_css_class("nw-pill-btn");
+    act_row.append(&b_tog); act_row.append(&b_rst);
+    box_in.append(&act_row);
+
+    let set_preset = {
+        let (mc, tc, sc, rc, bt, ac) = (mode.clone(), total_secs.clone(), secs.clone(), run.clone(), b_tog.clone(), area.clone());
+        Rc::new(move |m_idx: u8, dur: u32| {
+            rc.set(false); mc.set(m_idx); tc.set(dur); sc.set(dur);
+            bt.set_label("Start"); ac.queue_draw();
+        })
+    };
+    { let sp = set_preset.clone(); b_f.connect_clicked(move |_| sp(0, 1500)); }
+    { let sp = set_preset.clone(); b_s.connect_clicked(move |_| sp(1, 300)); }
+    { let sp = set_preset.clone(); b_l.connect_clicked(move |_| sp(2, 900)); }
+
+    {
+        let (sc, tc, rc, bt, ac) = (secs.clone(), total_secs.clone(), run.clone(), b_tog.clone(), area.clone());
+        b_tog.connect_clicked(move |_| {
+            if sc.get() == 0 { sc.set(tc.get()); }
+            let next = !rc.get();
+            rc.set(next);
+            bt.set_label(if next { "Pause" } else { "Start" });
+            ac.queue_draw();
+        });
+    }
+    {
+        let (sc, tc, rc, bt, ac) = (secs.clone(), total_secs.clone(), run.clone(), b_tog.clone(), area.clone());
+        b_rst.connect_clicked(move |_| {
+            rc.set(false); sc.set(tc.get()); bt.set_label("Start"); ac.queue_draw();
+        });
+    }
+
+    let (ac_u, bt_u) = (area, b_tog);
     Rc::new(move || {
-        if run.get() && secs.get() > 0 { secs.set(secs.get() - 1); if secs.get() == 0 { run.set(false); } }
-        let s = secs.get();
-        lbl.set_text(&format!("{:02}:{:02}  •  {}", s / 60, s % 60, if run.get() { "ACTIVE" } else { "PAUSED" }));
+        if run.get() && secs.get() > 0 {
+            secs.set(secs.get() - 1);
+            if secs.get() == 0 {
+                run.set(false);
+                bt_u.set_label("Start");
+                if mode.get() == 0 {
+                    done_count.set(done_count.get().wrapping_add(1));
+                    let _ = std::process::Command::new("notify-send").args(["Pomodoro Focus", "Focus session complete! Time for a break."]).spawn();
+                } else {
+                    let _ = std::process::Command::new("notify-send").args(["Pomodoro Break", "Break finished! Ready to focus."]).spawn();
+                }
+            }
+        }
+        ac_u.queue_draw();
     })
 }
 
