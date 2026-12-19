@@ -87,7 +87,7 @@ fn main() {
             ("binary", "BINARY CLOCK", (sw - 450).max(20), 185, 200, 120, false),
             ("sys_orbit", "ORBIT RINGS", (sw - 280).max(20), 395, 260, 130, false),
             ("thermals_pulse", "THERMAL PULSE", (sw - 530).max(20), 495, 250, 125, false),
-            ("weather", "WEATHER STATION", 260, 125, 270, 140, false),
+            ("weather", "WEATHER STATION", 260, 125, 280, 188, false),
         ];
 
         let mut wins: Vec<(String, Window, Rc<dyn Fn()>)> = Vec::with_capacity(specs.len());
