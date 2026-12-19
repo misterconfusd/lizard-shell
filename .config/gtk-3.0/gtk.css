@@ -12,31 +12,31 @@
 @define-color borders alpha(#585b70, 0.38);
 
 window, .background { background-color: #11111b; color: #cdd6f4; }
-decoration, window.csd { border-radius: 12px; border: 1px solid alpha(#585b70, 0.45); box-shadow: 0 12px 32px rgba(0,0,0,0.50); }
+decoration, window.csd { border-radius: 12px; border: 1px solid alpha(#585b70, 0.45); background-clip: padding-box; box-shadow: 0 12px 32px rgba(0,0,0,0.50); }
 paned > separator { min-width: 1px; min-height: 1px; background-color: alpha(#585b70, 0.25); }
 headerbar, .titlebar, toolbar, .primary-toolbar { background-color: #11111b; background-image: none; color: #cdd6f4; border-bottom: 1px solid alpha(#585b70, 0.28); box-shadow: none; min-height: 38px; padding: 5px 10px; }
 headerbar button.titlebutton { min-width: 22px; min-height: 22px; padding: 0; margin: 0 3px; border-radius: 999px; background: alpha(#cdd6f4, 0.07); border: none; }
 headerbar button.titlebutton:hover { background: #cba6f7; color: #11111b; }
 .view, textview, iconview, treeview { background-color: #181825; color: #cdd6f4; }
 iconview, .view { padding: 10px; }
-.view:selected, treeview:selected, iconview:selected, flowboxchild:selected { background-color: alpha(#cba6f7, 0.24); color: #cba6f7; border-radius: 8px; }
+.view:selected, treeview:selected, iconview:selected, flowboxchild:selected, row:selected { background-color: alpha(#cba6f7, 0.12); color: #cba6f7; font-weight: 700; border-radius: 8px; background-clip: padding-box; }
 .sidebar, placessidebar, stacksidebar { background-color: #11111b; color: #cdd6f4; border: none; }
 placessidebar scrolledwindow, placessidebar viewport, placessidebar .frame, scrolledwindow.frame { border: none; box-shadow: none; background: transparent; }
 placessidebar list, stacksidebar list, list.sidebar { background: transparent; padding: 8px 6px; }
 placessidebar row, placessidebar row.sidebar-row, stacksidebar row, .sidebar row { min-height: 32px; padding: 5px 10px; margin: 2px 0; border-radius: 8px; border-left: 3px solid transparent; transition: all 140ms ease; }
 placessidebar row image, .sidebar row image { margin-right: 10px; opacity: 0.85; }
 placessidebar row:hover, stacksidebar row:hover, .sidebar row:hover { background-color: alpha(#cdd6f4, 0.06); }
-placessidebar row:selected, stacksidebar row:selected, .sidebar row:selected { background-color: alpha(#cba6f7, 0.16); color: #cba6f7; border-left: 3px solid #cba6f7; font-weight: 700; }
+placessidebar row:selected, stacksidebar row:selected, .sidebar row:selected { background-color: alpha(#cba6f7, 0.10); color: #cba6f7; border-left: 3px solid #cba6f7; font-weight: 700; background-clip: padding-box; }
 frame > border, .frame, .card { background-color: #1e1e2e; border-radius: 10px; border: 1px solid alpha(#585b70, 0.35); }
-button { background-color: #1e1e2e; background-image: none; color: #cdd6f4; border: 1px solid alpha(#585b70, 0.42); border-radius: 8px; padding: 4px 8px; margin: 2px; min-height: 28px; box-shadow: none; transition: all 140ms ease; }
+button { background-color: #1e1e2e; background-image: none; color: #cdd6f4; border: 1px solid alpha(#585b70, 0.42); border-radius: 8px; background-clip: padding-box; padding: 4px 8px; margin: 2px; min-height: 28px; box-shadow: none; transition: all 140ms ease; }
 button.image-button, button.flat, headerbar button:not(.suggested-action):not(.destructive-action), toolbar button, spinbutton button { padding: 4px 8px; min-height: 28px; min-width: 28px; margin: 0 2px; }
 button.flat { background-color: transparent; border-color: transparent; }
 button:hover, button.flat:hover { background-color: #313244; border-color: alpha(#cba6f7, 0.65); }
-button:checked, button.suggested-action { background-color: #cba6f7; color: #11111b; border-color: #cba6f7; font-weight: 700; }
+button:checked, button.suggested-action { background-color: alpha(#cba6f7, 0.16); color: #cba6f7; border-color: #cba6f7; font-weight: 700; }
 .path-bar { margin-left: 10px; background-color: #1e1e2e; border-radius: 8px; padding: 2px; border: 1px solid alpha(#585b70, 0.30); }
 .path-bar button { padding: 3px 10px; margin: 0 1px; border-radius: 8px; background-color: transparent; border: none; min-height: 24px; }
 .path-bar button:hover { background-color: alpha(#cdd6f4, 0.08); }
-.path-bar button:checked, .path-bar button.current-dir { background-color: alpha(#cba6f7, 0.22); color: #cba6f7; font-weight: 700; }
+.path-bar button:checked, .path-bar button.current-dir { background-color: alpha(#cba6f7, 0.12); color: #cba6f7; font-weight: 700; }
 entry, spinbutton, searchbar > revealer > box { background-color: #1e1e2e; color: #cdd6f4; border: 1px solid alpha(#585b70, 0.45); border-radius: 8px; padding: 4px 8px; min-height: 28px; box-shadow: none; }
 entry:focus { border-color: #cba6f7; box-shadow: 0 0 0 2px alpha(#cba6f7, 0.22); }
 combobox button.combo, dropdown > button { background-color: #1e1e2e; color: #cdd6f4; border: 1px solid alpha(#585b70, 0.42); border-radius: 8px; padding: 4px 8px; min-height: 28px; }
@@ -55,12 +55,12 @@ flowboxchild { padding: 6px; margin: 4px; border-radius: 8px; }
 notebook > header { background-color: #11111b; border-bottom: 1px solid alpha(#585b70, 0.28); padding: 6px 12px; }
 notebook > header tab { padding: 6px 14px; border-radius: 8px; margin: 0 4px; color: #bac2de; background: transparent; }
 notebook > header tab:hover { background-color: alpha(#cdd6f4, 0.06); color: #cdd6f4; }
-notebook > header tab:checked { background-color: alpha(#cba6f7, 0.20); color: #cba6f7; font-weight: 700; }
+notebook > header tab:checked { background-color: alpha(#cba6f7, 0.12); color: #cba6f7; font-weight: 700; background-clip: padding-box; }
 notebook > stack { padding: 12px; background-color: #181825; }
-menu, .menu, .context-menu, popover, popover.background, tooltip, tooltip.background { background-color: #1e1e2e; background-image: none; color: #cdd6f4; border: 1px solid alpha(#cba6f7, 0.35); border-radius: 12px; padding: 6px; box-shadow: 0 10px 28px rgba(0,0,0,0.52); }
+menu, .menu, .context-menu, popover, popover.background, tooltip, tooltip.background { background-color: #1e1e2e; background-image: none; color: #cdd6f4; border: 1px solid alpha(#cba6f7, 0.35); border-radius: 12px; background-clip: padding-box; padding: 6px; box-shadow: 0 10px 28px rgba(0,0,0,0.52); }
 popover listview, popover list { background: transparent; min-width: 160px; }
 menuitem, modelbutton, popover listview > row, popover list > row { border-radius: 8px; padding: 5px 12px; margin: 2px 0; min-height: 24px; }
-menuitem:hover, modelbutton:hover, popover listview > row:hover, popover list > row:hover, popover listview > row:selected { background-color: alpha(#cba6f7, 0.20); color: #cba6f7; }
+menuitem:hover, modelbutton:hover, popover listview > row:hover, popover list > row:hover, popover listview > row:selected { background-color: alpha(#cba6f7, 0.12); color: #cba6f7; font-weight: 700; background-clip: padding-box; }
 statusbar { background-color: #11111b; border-top: 1px solid alpha(#585b70, 0.25); padding: 6px 14px; min-height: 28px; color: #bac2de; }
 statusbar frame, statusbar frame > border { border: none; box-shadow: none; background: transparent; padding: 0; }
 statusbar separator { margin: 2px 10px; background-color: alpha(#585b70, 0.35); min-width: 1px; }
