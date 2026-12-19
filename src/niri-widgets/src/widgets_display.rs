@@ -103,6 +103,89 @@ pub fn build_media_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
         let bass: f64 = pos[0..8].iter().sum::<f64>() / 8.0;
         let mids: f64 = pos[8..20].iter().sum::<f64>() / 12.0;
 
+        let draw_fluid = |base_amp: f64, freq: f64, spd: f64, energy: f64, col_top: (f64, f64, f64), col_bot: (f64, f64, f64), alpha_top: f64, alpha_bot: f64| {
+            let steps = 84;
+            cr.save().ok();
+            let br = 12.0;
+            cr.new_sub_path();
+            cr.move_to(0.0, 0.0);
+            cr.line_to(wf, 0.0);
+            cr.line_to(wf, hf - br);
+            cr.arc(wf - br, hf - br, br, 0.0, PI / 2.0);
+            cr.arc(br, hf - br, br, PI / 2.0, PI);
+            cr.close_path();
+            cr.clip();
+
+            cr.new_path();
+            cr.move_to(0.0, hf);
+            for k in 0..=steps {
+                let u = k as f64 / steps as f64;
+                let env = (u * PI).sin().powf(1.25);
+                let wave = (u * PI * freq + *ph * spd).sin() * 0.72 + (u * PI * (freq * 1.6) - *ph * spd * 0.75).cos() * 0.28;
+                let amp = (base_amp + sample(u) * 0.80 + energy * 0.65) * env * (cy - 6.0);
+                cr.line_to(u * wf, cy - wave * amp);
+            }
+            cr.line_to(wf, hf);
+            cr.close_path();
+
+            let grad = gtk4::cairo::LinearGradient::new(0.0, cy - 24.0, 0.0, hf);
+            grad.add_color_stop_rgba(0.0, col_top.0, col_top.1, col_top.2, alpha_top);
+            grad.add_color_stop_rgba(1.0, col_bot.0, col_bot.1, col_bot.2, alpha_bot);
+            let _ = cr.set_source(&grad);
+            let _ = cr.fill();
+            cr.restore().ok();
+        };
+
+        // Deep back liquid swell + vibrant foreground solid fluid (zero lines)
+        draw_fluid(0.14, 1.8, -0.65, mids, sec, acc, 0.34, 0.06);
+        draw_fluid(0.20, 1.4,  0.85, bass, acc, sec, 0.88, 0.22);
+    });
+    box_in.append(&area);
+    let ac = area.clone();
+    Rc::new(move || ac.queue_draw())
+}
+
+pub fn build_media_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
+    let lbl = Label::new(Some("No Active Media")); lbl.add_css_class("nw-row-txt");
+    lbl.set_xalign(get_align_x("media") as f32); lbl.set_max_width_chars(28); lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+    box_in.append(&lbl);
+    let bands = Arc::new(Mutex::new([0.0f64; 32]));
+    start_audio_thread(bands.clone());
+    let state = Rc::new(RefCell::new(([0.0f64; 32], [0.0f64; 32], 0.0f64)));
+    let area = DrawingArea::new(); area.set_content_width(278); area.set_content_height(68);
+    let (bc, st) = (bands.clone(), state);
+    area.set_draw_func(move |_, cr, w, h| {
+        if get_kv("media_show_bars", "1") == "0" { return; }
+        let pal = read_matugen(); let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
+        let (wf, hf) = (w as f64, h as f64);
+        let cy = hf * 0.56;
+        cr.set_line_cap(gtk4::cairo::LineCap::Round); cr.set_line_join(gtk4::cairo::LineJoin::Round);
+
+        let raw = bc.lock().map(|g| *g).unwrap_or([0.0; 32]);
+        let active = AUDIO_RUNNING.load(Ordering::Relaxed);
+        let (ref mut pos, ref mut vel, ref mut ph) = *st.borrow_mut();
+        *ph += 0.065;
+
+        for i in 0..32usize {
+            let target = if active && raw[i] > 0.045 { raw[i].clamp(0.0, 1.0) } else { 0.0 };
+            let l = pos[i.saturating_sub(1)];
+            let r = pos[(i + 1).min(31)];
+            let sm_t = target * 0.5 + (l + r) * 0.25;
+            vel[i] = (vel[i] + (sm_t - pos[i]) * 0.22) * 0.74;
+            pos[i] = (pos[i] + vel[i]).clamp(0.0, 1.0);
+        }
+
+        let sample = |u: f64| -> f64 {
+            let f = u * 31.0;
+            let i0 = (f.floor() as usize).min(31);
+            let i1 = (i0 + 1).min(31);
+            let t = (1.0 - ((f - i0 as f64) * PI).cos()) * 0.5;
+            pos[i0] * (1.0 - t) + pos[i1] * t
+        };
+
+        let bass: f64 = pos[0..8].iter().sum::<f64>() / 8.0;
+        let mids: f64 = pos[8..20].iter().sum::<f64>() / 12.0;
+
         let draw_silk = |base_amp: f64, freq: f64, spd: f64, energy: f64, col: (f64, f64, f64), fill_a: f64, stroke_a: f64| {
             let steps = 80;
             let mut pts = Vec::with_capacity(steps + 1);
