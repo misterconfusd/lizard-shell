@@ -101,8 +101,10 @@ pub fn build_media_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
         let mut pts = [(0.0f64, 0.0f64); 12];
         for i in 0..12usize {
             let u = i as f64 / 11.0;
-            let swell = (u * PI * 1.15 - *ph).sin() * 0.82 + (u * PI * 1.8 - *ph * 0.5).cos() * 0.18;
-            let amp = (0.13 + pos[i] * 0.85) * (cy - 9.0);
+            let edge = 0.55 + 0.45 * (u * PI).sin();
+            let raw_sw = (u * PI * 2.0 - *ph).sin() * 0.78 + (u * PI * 3.0 - *ph * 0.6).cos() * 0.22;
+            let swell = if raw_sw < 0.0 { raw_sw * 0.45 } else { raw_sw };
+            let amp = (0.12 + pos[i] * 0.78) * edge * (cy - 9.0);
             pts[i] = (u * wf, cy - swell * amp);
         }
 
