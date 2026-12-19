@@ -1177,14 +1177,79 @@ pub fn build_widgets_section() -> GtkBox {
     txt_row.append(&ent_gr); txt_row.append(&ent_tg); txt_row.append(&btn_tx);
     c_card.append(&make_action_row("insert-text-symbolic", "Greeting & Clock Tagline", "Customize text on Greeting & Clock", &txt_row));
 
+    let ent_city = Entry::new(); ent_city.set_placeholder_text(Some("Enter city...")); ent_city.set_text(&get_kv("wx_city", "")); ent_city.set_hexpand(true);
+    let ent_lat = Entry::new(); ent_lat.set_placeholder_text(Some("Lat")); ent_lat.set_text(&get_kv("wx_lat", "")); ent_lat.set_width_chars(8);
+    let ent_lon = Entry::new(); ent_lon.set_placeholder_text(Some("Lon")); ent_lon.set_text(&get_kv("wx_lon", "")); ent_lon.set_width_chars(8);
+
+    let cities: &[(&str, &str, &str)] = &[
+        ("Choose Preset City...", "", ""),
+        ("Colombo, Sri Lanka", "6.9271", "79.8612"),
+        ("Kandy, Sri Lanka", "7.2906", "80.6337"),
+        ("Galle, Sri Lanka", "6.0535", "80.2210"),
+        ("Jaffna, Sri Lanka", "9.6615", "80.0255"),
+        ("Tokyo, Japan", "35.6762", "139.6503"),
+        ("Singapore", "1.3521", "103.8198"),
+        ("Dubai, UAE", "25.2048", "55.2708"),
+        ("London, UK", "51.5072", "-0.1276"),
+        ("New York, USA", "40.7128", "-74.0060"),
+        ("Berlin, Germany", "52.5200", "13.4050"),
+    ];
+    let c_names: Vec<&str> = cities.iter().map(|c| c.0).collect();
+    let dd_city = DropDown::from_strings(&c_names); dd_city.set_valign(Align::Center);
+    {
+        let (cp, ec, ela, elo) = (cfg_path.clone(), ent_city.clone(), ent_lat.clone(), ent_lon.clone());
+        dd_city.connect_selected_notify(move |dd| {
+            let idx = dd.selected() as usize;
+            if idx > 0 {
+                if let Some(&(nm, la, lo)) = cities.get(idx) {
+                    let short = nm.split(',').next().unwrap_or(nm).trim();
+                    ec.set_text(short); ela.set_text(la); elo.set_text(lo);
+                    set_kv(&cp, "wx_city", short); set_kv(&cp, "wx_lat", la); set_kv(&cp, "wx_lon", lo);
+                    spawn_sh("pkill -USR2 -x niri-widgets || true");
+                }
+            }
+        });
+    }
+    c_card.append(&make_action_row("mark-location-symbolic", "Quick Weather Location", "Pick a preset city (tap ↻ on widget to fetch online)", &dd_city));
+
     let wx_row = GtkBox::new(Orientation::Horizontal, 6);
-    let ent_city = Entry::new(); ent_city.set_text(&get_kv("wx_city", "Colombo")); ent_city.set_hexpand(true);
-    let ent_lat = Entry::new(); ent_lat.set_text(&get_kv("wx_lat", "6.9271")); ent_lat.set_width_chars(8);
-    let ent_lon = Entry::new(); ent_lon.set_text(&get_kv("wx_lon", "79.8612")); ent_lon.set_width_chars(8);
+    let btn_auto = Button::with_label("Auto-Detect"); btn_auto.add_css_class("ms-btn");
+    {
+        let (cp, ec, ela, elo) = (cfg_path.clone(), ent_city.clone(), ent_lat.clone(), ent_lon.clone());
+        btn_auto.connect_clicked(move |_| {
+            let cmd = "python3 -c 'import urllib.request,json; r=json.loads(urllib.request.urlopen(\"http://ip-api.com/json/?fields=city,lat,lon,status\",timeout=5).read()); print(f\"{r[\\\"city\\\"]}|{r[\\\"lat\\\"]:.4f}|{r[\\\"lon\\\"]:.4f}\" if r.get(\"status\")==\"success\" else \"\")'";
+            let out = run_out(cmd);
+            let parts: Vec<&str> = out.split('|').collect();
+            if parts.len() == 3 {
+                ec.set_text(parts[0]); ela.set_text(parts[1]); elo.set_text(parts[2]);
+                set_kv(&cp, "wx_city", parts[0]); set_kv(&cp, "wx_lat", parts[1]); set_kv(&cp, "wx_lon", parts[2]);
+                spawn_sh("pkill -USR2 -x niri-widgets || true");
+            }
+        });
+    }
+    let btn_find = Button::with_label("Find"); btn_find.add_css_class("ms-btn");
+    {
+        let (cp, ec, ela, elo) = (cfg_path.clone(), ent_city.clone(), ent_lat.clone(), ent_lon.clone());
+        btn_find.connect_clicked(move |_| {
+            let q = ec.text().trim().to_string();
+            if q.is_empty() { return; }
+            let cmd = format!(
+                "python3 -c 'import urllib.request,urllib.parse,json; r=json.loads(urllib.request.urlopen(\"https://geocoding-api.open-meteo.com/v1/search?count=1&name=\"+urllib.parse.quote(\"{}\" ),timeout=5).read()).get(\"results\",[]); print(f\"{{r[0][\\\"name\\\"]}}|{{r[0][\\\"latitude\\\"]}}|{{r[0][\\\"longitude\\\"]}}\" if r else \"\")'",
+                q.replace('"', "")
+            );
+            let out = run_out(&cmd);
+            let parts: Vec<&str> = out.split('|').collect();
+            if parts.len() == 3 {
+                ec.set_text(parts[0]); ela.set_text(parts[1]); elo.set_text(parts[2]);
+                set_kv(&cp, "wx_city", parts[0]); set_kv(&cp, "wx_lat", parts[1]); set_kv(&cp, "wx_lon", parts[2]);
+                spawn_sh("pkill -USR2 -x niri-widgets || true");
+            }
+        });
+    }
     let btn_wx = Button::with_label("Save"); btn_wx.add_css_class("ms-btn");
-    { let cp = cfg_path.clone(); let (ec, ela, elo) = (ent_city.clone(), ent_lat.clone(), ent_lon.clone()); btn_wx.connect_clicked(move |_| { set_kv(&cp, "wx_city", ec.text().trim()); set_kv(&cp, "wx_lat", ela.text().trim()); set_kv(&cp, "wx_lon", elo.text().trim()); }); }
-    wx_row.append(&ent_city); wx_row.append(&ent_lat); wx_row.append(&ent_lon); wx_row.append(&btn_wx);
-    c_card.append(&make_action_row("weather-clear-symbolic", "Weather City, Lat & Lon", "Live Open-Meteo location", &wx_row));
+    { let cp = cfg_path.clone(); let (ec, ela, elo) = (ent_city.clone(), ent_lat.clone(), ent_lon.clone()); btn_wx.connect_clicked(move |_| { set_kv(&cp, "wx_city", ec.text().trim()); set_kv(&cp, "wx_lat", ela.text().trim()); set_kv(&cp, "wx_lon", elo.text().trim()); spawn_sh("pkill -USR2 -x niri-widgets || true"); }); }
+    wx_row.append(&btn_auto); wx_row.append(&ent_city); wx_row.append(&btn_find); wx_row.append(&ent_lat); wx_row.append(&ent_lon); wx_row.append(&btn_wx);
+    c_card.append(&make_action_row("weather-clear-symbolic", "Exact Weather Location", "Click Auto-Detect, search any city with Find, or enter Lat/Lon", &wx_row));
 
     for (key, title, desc, def_on) in [
         ("clock_card", "Clock: Show Card & Border", "Draw frosted background behind Mond Clock", false),
