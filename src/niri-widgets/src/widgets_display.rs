@@ -127,14 +127,84 @@ pub fn build_sys_rings(box_in: &GtkBox) -> Rc<dyn Fn()> {
 }
 
 pub fn build_net_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
-    let l1 = Label::new(Some("↓ 0 KB/s   ↑ 0 KB/s")); l1.add_css_class("nw-row-txt"); l1.set_xalign(0.0);
-    let l2 = Label::new(Some(&read_uptime())); l2.add_css_class("nw-app-lbl"); l2.set_xalign(0.0);
-    box_in.append(&l1); box_in.append(&l2);
+    let top_row = GtkBox::new(Orientation::Horizontal, 8);
+    let l1 = Label::new(Some("↓ 0 KB/s  ↑ 0 KB/s")); l1.add_css_class("nw-row-txt"); l1.set_xalign(0.0); l1.set_hexpand(true);
+    let l2 = Label::new(Some(&read_uptime())); l2.add_css_class("nw-app-lbl"); l2.set_xalign(1.0);
+    top_row.append(&l1); top_row.append(&l2);
+    box_in.append(&top_row);
+
+    let hist = Rc::new(RefCell::new(vec![(0u64, 0u64); 36]));
+    let area = DrawingArea::new();
+    area.set_content_width(224);
+    area.set_content_height(56);
+    let hc = hist.clone();
+    area.set_draw_func(move |_, cr, w, h| {
+        let pal = read_matugen();
+        let (acc, sec) = (pal.acc_rgb, pal.sec_rgb);
+        let (wf, hf) = (w as f64, h as f64);
+
+        // Subtle horizontal guide lines
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.12);
+        cr.set_line_width(1.0);
+        for g in [0.25, 0.5, 0.75] {
+            cr.move_to(0.0, hf * g); cr.line_to(wf, hf * g); let _ = cr.stroke();
+        }
+
+        let buf = hc.borrow();
+        let peak = buf.iter().map(|(r, t)| (*r).max(*t)).max().unwrap_or(1024).max(1024) as f64;
+        let step = wf / (buf.len().saturating_sub(1).max(1) as f64);
+
+        // Download (RX) filled area curve
+        cr.new_path();
+        cr.move_to(0.0, hf);
+        for (i, (rx, _)) in buf.iter().enumerate() {
+            let x = i as f64 * step;
+            let y = hf - ((*rx as f64 / peak).clamp(0.0, 1.0) * (hf - 6.0)) - 2.0;
+            cr.line_to(x, y);
+        }
+        cr.line_to(wf, hf);
+        cr.close_path();
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.22);
+        let _ = cr.fill();
+
+        // Download (RX) stroke
+        cr.new_path();
+        for (i, (rx, _)) in buf.iter().enumerate() {
+            let x = i as f64 * step;
+            let y = hf - ((*rx as f64 / peak).clamp(0.0, 1.0) * (hf - 6.0)) - 2.0;
+            if i == 0 { cr.move_to(x, y); } else { cr.line_to(x, y); }
+        }
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.95);
+        cr.set_line_width(2.0);
+        let _ = cr.stroke();
+
+        // Upload (TX) secondary curve
+        cr.new_path();
+        for (i, (_, tx)) in buf.iter().enumerate() {
+            let x = i as f64 * step;
+            let y = hf - ((*tx as f64 / peak).clamp(0.0, 1.0) * (hf - 6.0)) - 2.0;
+            if i == 0 { cr.move_to(x, y); } else { cr.line_to(x, y); }
+        }
+        cr.set_source_rgba(sec.0, sec.1, sec.2, 0.85);
+        cr.set_line_width(1.4);
+        let _ = cr.stroke();
+    });
+    box_in.append(&area);
+
     let prev = Rc::new(RefCell::new(read_net_bytes()));
+    let ac = area.clone();
     Rc::new(move || {
         let (r1, t1) = *prev.borrow(); let (r2, t2) = read_net_bytes(); *prev.borrow_mut() = (r2, t2);
-        l1.set_text(&format!("↓ {}   ↑ {}", fmt_rate(r2.saturating_sub(r1)), fmt_rate(t2.saturating_sub(t1))));
+        let dr = r2.saturating_sub(r1);
+        let dt = t2.saturating_sub(t1);
+        l1.set_text(&format!("↓ {}  ↑ {}", fmt_rate(dr), fmt_rate(dt)));
         l2.set_text(&read_uptime());
+        {
+            let mut b = hist.borrow_mut();
+            if !b.is_empty() { b.remove(0); }
+            b.push((dr, dt));
+        }
+        ac.queue_draw();
     })
 }
 
