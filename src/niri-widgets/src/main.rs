@@ -66,7 +66,7 @@ fn main() {
             ("mond", "", (sw / 2 - 210).max(20), 20, 420, 155, false),
             ("media", "NOW PLAYING", 20, (sh - 180).max(20), 300, 130, false),
             ("sys", "SYSTEM RINGS", (sw - 280).max(20), 20, 260, 100, false),
-            ("net", "NETWORK & UPTIME", 20, 20, 220, 80, false),
+            ("net", "NETWORK TRAFFIC", 20, 20, 220, 80, false),
             ("cal", "CALENDAR", (sw - 290).max(20), 130, 270, 240, false),
             ("greet", "WELCOME", (sw / 2 - 150).max(20), (sh - 115).max(20), 280, 80, false),
             ("trash", "TRASH BIN", 260, 20, 150, 95, false),

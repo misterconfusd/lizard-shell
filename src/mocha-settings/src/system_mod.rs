@@ -1102,7 +1102,7 @@ pub fn build_widgets_section() -> GtkBox {
     let w_keys = ["mond", "media", "sys", "sys_orbit", "net", "cal", "greet", "trash", "pomo", "analog", "digital", "binary", "quote", "thermals", "note", "apps", "contacts", "calc"];
     let w_names = [
         "Mond Clock & Weather", "Now Playing & Spectrum", "System Telemetry Rings", "Concentric Orbit Rings",
-        "Network & Uptime", "Calendar & Events", "Welcome Greeting Card", "Recycle Bin",
+        "Network Traffic Graph", "Calendar & Events", "Welcome Greeting Card", "Recycle Bin",
         "Pomodoro Focus Timer", "Analog Clock", "Minimal Digital Clock", "Binary BCD Clock",
         "Daily Quote Card", "Thermals & Power", "Scratchpad", "Android App Folder",
         "Contacts & Mail", "Desktop Calculator",

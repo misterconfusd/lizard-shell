@@ -238,66 +238,96 @@ pub fn build_sys_orbit(box_in: &GtkBox) -> Rc<dyn Fn()> {
 
 pub fn build_net_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
     let top_row = GtkBox::new(Orientation::Horizontal, 8);
-    let l1 = Label::new(Some("↓ 0 KB/s  ↑ 0 KB/s")); l1.add_css_class("nw-row-txt"); l1.set_xalign(0.0); l1.set_hexpand(true);
-    let l2 = Label::new(Some(&read_uptime())); l2.add_css_class("nw-app-lbl"); l2.set_xalign(1.0);
-    top_row.append(&l1); top_row.append(&l2);
+    let l1 = Label::new(Some("↓ 0 KB/s   ↑ 0 KB/s"));
+    l1.add_css_class("nw-row-txt"); l1.set_xalign(0.0); l1.set_hexpand(true);
+    let l_pk = Label::new(Some("PEAK 1 KB/s"));
+    l_pk.add_css_class("nw-app-lbl"); l_pk.set_xalign(1.0);
+    top_row.append(&l1); top_row.append(&l_pk);
     box_in.append(&top_row);
 
-    let hist = Rc::new(RefCell::new(vec![(0u64, 0u64); 36]));
+    let hist = Rc::new(RefCell::new(vec![(0u64, 0u64); 40]));
     let area = DrawingArea::new();
-    area.set_content_width(224);
-    area.set_content_height(56);
+    area.set_content_width(236);
+    area.set_content_height(66);
     let hc = hist.clone();
     area.set_draw_func(move |_, cr, w, h| {
         let pal = read_matugen();
         let (acc, sec) = (pal.acc_rgb, pal.sec_rgb);
         let (wf, hf) = (w as f64, h as f64);
+        cr.set_line_cap(gtk4::cairo::LineCap::Round);
+        cr.set_line_join(gtk4::cairo::LineJoin::Round);
 
-        // Subtle horizontal guide lines
-        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.12);
+        // Subtle dashed horizontal grid lines
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.14);
         cr.set_line_width(1.0);
-        for g in [0.25, 0.5, 0.75] {
+        cr.set_dash(&[3.0, 3.0], 0.0);
+        for g in [0.25, 0.50, 0.75] {
             cr.move_to(0.0, hf * g); cr.line_to(wf, hf * g); let _ = cr.stroke();
         }
+        cr.set_dash(&[], 0.0);
 
         let buf = hc.borrow();
         let peak = buf.iter().map(|(r, t)| (*r).max(*t)).max().unwrap_or(1024).max(1024) as f64;
-        let step = wf / (buf.len().saturating_sub(1).max(1) as f64);
+        let step = (wf - 8.0) / (buf.len().saturating_sub(1).max(1) as f64);
 
-        // Download (RX) filled area curve
-        cr.new_path();
-        cr.move_to(0.0, hf);
-        for (i, (rx, _)) in buf.iter().enumerate() {
+        let pts_rx: Vec<(f64, f64)> = buf.iter().enumerate().map(|(i, (rx, _))| {
             let x = i as f64 * step;
-            let y = hf - ((*rx as f64 / peak).clamp(0.0, 1.0) * (hf - 6.0)) - 2.0;
-            cr.line_to(x, y);
-        }
-        cr.line_to(wf, hf);
-        cr.close_path();
-        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.22);
-        let _ = cr.fill();
+            let y = hf - ((*rx as f64 / peak).clamp(0.0, 1.0) * (hf - 10.0)) - 4.0;
+            (x, y)
+        }).collect();
 
-        // Download (RX) stroke
-        cr.new_path();
-        for (i, (rx, _)) in buf.iter().enumerate() {
+        let pts_tx: Vec<(f64, f64)> = buf.iter().enumerate().map(|(i, (_, tx))| {
             let x = i as f64 * step;
-            let y = hf - ((*rx as f64 / peak).clamp(0.0, 1.0) * (hf - 6.0)) - 2.0;
-            if i == 0 { cr.move_to(x, y); } else { cr.line_to(x, y); }
-        }
-        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.95);
-        cr.set_line_width(2.0);
-        let _ = cr.stroke();
+            let y = hf - ((*tx as f64 / peak).clamp(0.0, 1.0) * (hf - 10.0)) - 4.0;
+            (x, y)
+        }).collect();
 
-        // Upload (TX) secondary curve
-        cr.new_path();
-        for (i, (_, tx)) in buf.iter().enumerate() {
-            let x = i as f64 * step;
-            let y = hf - ((*tx as f64 / peak).clamp(0.0, 1.0) * (hf - 6.0)) - 2.0;
-            if i == 0 { cr.move_to(x, y); } else { cr.line_to(x, y); }
+        let trace_smooth = |pts: &[(f64, f64)]| {
+            if pts.is_empty() { return; }
+            cr.move_to(pts[0].0, pts[0].1);
+            for i in 0..pts.len().saturating_sub(1) {
+                let (x0, y0) = pts[i];
+                let (x1, y1) = pts[i + 1];
+                let mx = (x0 + x1) * 0.5;
+                cr.curve_to(mx, y0, mx, y1, x1, y1);
+            }
+        };
+
+        // Download (RX) smooth vertical gradient fill
+        if let (Some(&first), Some(&last)) = (pts_rx.first(), pts_rx.last()) {
+            cr.new_path();
+            trace_smooth(&pts_rx);
+            cr.line_to(last.0, hf);
+            cr.line_to(first.0, hf);
+            cr.close_path();
+            let grad = gtk4::cairo::LinearGradient::new(0.0, 0.0, 0.0, hf);
+            grad.add_color_stop_rgba(0.0, acc.0, acc.1, acc.2, 0.34);
+            grad.add_color_stop_rgba(1.0, acc.0, acc.1, acc.2, 0.02);
+            let _ = cr.set_source(&grad);
+            let _ = cr.fill();
         }
-        cr.set_source_rgba(sec.0, sec.1, sec.2, 0.85);
-        cr.set_line_width(1.4);
-        let _ = cr.stroke();
+
+        // Download (RX) glow + smooth line
+        cr.new_path(); trace_smooth(&pts_rx);
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.24); cr.set_line_width(5.0); let _ = cr.stroke();
+        cr.new_path(); trace_smooth(&pts_rx);
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.98); cr.set_line_width(2.0); let _ = cr.stroke();
+
+        // Upload (TX) smooth secondary curve
+        cr.new_path(); trace_smooth(&pts_tx);
+        cr.set_source_rgba(sec.0, sec.1, sec.2, 0.90); cr.set_line_width(1.5); let _ = cr.stroke();
+
+        // Live leading indicator dots
+        if let Some(&(lx, ly)) = pts_rx.last() {
+            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.32);
+            cr.new_sub_path(); cr.arc(lx, ly, 5.5, 0.0, 2.0 * PI); let _ = cr.fill();
+            cr.set_source_rgba(acc.0, acc.1, acc.2, 1.0);
+            cr.new_sub_path(); cr.arc(lx, ly, 2.8, 0.0, 2.0 * PI); let _ = cr.fill();
+        }
+        if let Some(&(lx, ly)) = pts_tx.last() {
+            cr.set_source_rgba(sec.0, sec.1, sec.2, 1.0);
+            cr.new_sub_path(); cr.arc(lx, ly, 2.3, 0.0, 2.0 * PI); let _ = cr.fill();
+        }
     });
     box_in.append(&area);
 
@@ -307,12 +337,13 @@ pub fn build_net_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
         let (r1, t1) = *prev.borrow(); let (r2, t2) = read_net_bytes(); *prev.borrow_mut() = (r2, t2);
         let dr = r2.saturating_sub(r1);
         let dt = t2.saturating_sub(t1);
-        l1.set_text(&format!("↓ {}  ↑ {}", fmt_rate(dr), fmt_rate(dt)));
-        l2.set_text(&read_uptime());
+        l1.set_text(&format!("↓ {}   ↑ {}", fmt_rate(dr), fmt_rate(dt)));
         {
             let mut b = hist.borrow_mut();
             if !b.is_empty() { b.remove(0); }
             b.push((dr, dt));
+            let pk = b.iter().map(|(r, t)| (*r).max(*t)).max().unwrap_or(1024).max(1024);
+            l_pk.set_text(&format!("PEAK {}", fmt_rate(pk)));
         }
         ac.queue_draw();
     })
