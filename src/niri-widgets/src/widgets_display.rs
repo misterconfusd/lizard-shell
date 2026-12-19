@@ -69,7 +69,7 @@ pub fn build_media_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
     let bands = Arc::new(Mutex::new([0.0f64; 32]));
     start_audio_thread(bands.clone());
     let cached_acc = Rc::new(Cell::new(read_matugen().acc_rgb));
-    let state = Rc::new(RefCell::new(([0.0f64; 32], [0.0f64; 32], 0.0f64, 0i64)));
+    let state = Rc::new(RefCell::new(([0.0f64; 12], [0.0f64; 12], 0.0f64, 0i64)));
     let area = DrawingArea::new(); area.set_content_width(278); area.set_content_height(64);
     let (bc, st, ac_col) = (bands.clone(), state, cached_acc.clone());
     area.set_draw_func(move |_, cr, w, h| {
@@ -83,32 +83,34 @@ pub fn build_media_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
         let now_us = glib::monotonic_time();
         let dt = if *last_us == 0 { 0.016 } else { ((now_us - *last_us) as f64 / 1_000_000.0).clamp(0.004, 0.05) };
         *last_us = now_us;
-        *ph += dt * 4.2;
+        *ph += dt * 1.45;
 
-        for i in 0..32usize {
-            let target = if active && raw[i] > 0.04 { raw[i].clamp(0.0, 1.0) } else { 0.0 };
-            let sm_t = target * 0.5 + (pos[i.saturating_sub(1)] + pos[(i + 1).min(31)]) * 0.25;
-            vel[i] = (vel[i] + (sm_t - pos[i]) * 18.0 * dt) * (1.0 - 9.0 * dt).max(0.5);
+        for i in 0..12usize {
+            let b0 = (i * 32) / 12;
+            let t = if active && raw[b0] > 0.04 { raw[b0].clamp(0.0, 1.0) } else { 0.0 };
+            let sm = t * 0.44 + (pos[i.saturating_sub(1)] + pos[(i + 1).min(11)]) * 0.28;
+            vel[i] = (vel[i] + (sm - pos[i]) * 9.5 * dt) * (1.0 - 7.5 * dt).max(0.65);
             pos[i] = (pos[i] + vel[i]).clamp(0.0, 1.0);
         }
 
-        let bass: f64 = pos[0..8].iter().sum::<f64>() / 8.0;
         let br = 12.0;
         cr.new_sub_path(); cr.move_to(0.0, 0.0); cr.line_to(wf, 0.0); cr.line_to(wf, hf - br);
         cr.arc(wf - br, hf - br, br, 0.0, PI / 2.0); cr.arc(br, hf - br, br, PI / 2.0, PI);
         cr.close_path(); cr.clip();
 
-        cr.new_path(); cr.move_to(0.0, hf);
-        for k in 0..=72 {
-            let u = k as f64 / 72.0;
-            let f = u * 31.0;
-            let i0 = (f.floor() as usize).min(31);
-            let t = (1.0 - ((f - i0 as f64) * PI).cos()) * 0.5;
-            let bv = pos[i0] * (1.0 - t) + pos[(i0 + 1).min(31)] * t;
-            let env = (u * PI).sin().powf(1.2);
-            let wave = (u * PI * 1.6 + *ph).sin() * 0.72 + (u * PI * 2.8 - *ph * 0.7).cos() * 0.28;
-            let amp = (0.16 + bv * 0.85 + bass * 0.65) * env * (cy - 5.0);
-            cr.line_to(u * wf, cy - wave * amp);
+        let mut pts = [(0.0f64, 0.0f64); 12];
+        for i in 0..12usize {
+            let u = i as f64 / 11.0;
+            let swell = (u * PI * 1.25 - *ph).sin() * 0.65 + (u * PI * 2.1 + *ph * 0.55).cos() * 0.35;
+            let amp = (0.16 + pos[i] * 0.95) * (cy - 7.0);
+            pts[i] = (u * wf, cy - swell * amp);
+        }
+
+        cr.new_path(); cr.move_to(0.0, hf); cr.line_to(pts[0].0, pts[0].1);
+        for i in 0..11usize {
+            let (x0, y0) = pts[i]; let (x1, y1) = pts[i + 1];
+            let mx = (x0 + x1) * 0.5;
+            cr.curve_to(mx, y0, mx, y1, x1, y1);
         }
         cr.line_to(wf, hf); cr.close_path();
         cr.set_source_rgba(acc.0, acc.1, acc.2, 0.92);
