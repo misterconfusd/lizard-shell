@@ -1184,6 +1184,7 @@ pub fn build_widgets_section() -> GtkBox {
     let cities: &[(&str, &str, &str)] = &[
         ("Choose Preset City...", "", ""),
         ("Colombo, Sri Lanka", "6.9271", "79.8612"),
+        ("Gampola, Kandy", "7.1643", "80.5696"),
         ("Kandy, Sri Lanka", "7.2906", "80.6337"),
         ("Galle, Sri Lanka", "6.0535", "80.2210"),
         ("Jaffna, Sri Lanka", "9.6615", "80.0255"),
