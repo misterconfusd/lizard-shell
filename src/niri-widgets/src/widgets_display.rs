@@ -646,7 +646,7 @@ pub fn build_digital_and_binary_clocks(dig_box: &GtkBox, bin_box: &GtkBox) -> Rc
 }
 
 fn draw_weather_icon(cr: &gtk4::cairo::Context, code: i64, cx: f64, cy: f64, sc: f64, phase: f64, fg: (f64, f64, f64), acc: (f64, f64, f64), sec: (f64, f64, f64)) {
-    let draw_cloud = |ox: f64, oy: f64, s: f64, alpha: f64| {
+    let draw_cloud = |ox: f64, oy: f64, s: f64, alpha: f64, rim_alpha: f64| {
         cr.new_sub_path();
         cr.arc(cx + ox - 8.5 * s, cy + oy + 2.5 * s, 7.2 * s, 0.5 * PI, 1.5 * PI);
         cr.arc(cx + ox - 2.0 * s, cy + oy - 3.5 * s, 9.2 * s, PI, 2.0 * PI);
@@ -654,81 +654,131 @@ fn draw_weather_icon(cr: &gtk4::cairo::Context, code: i64, cx: f64, cy: f64, sc:
         cr.close_path();
         cr.set_source_rgba(fg.0, fg.1, fg.2, alpha);
         let _ = cr.fill_preserve();
-        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.45);
-        cr.set_line_width(1.1 * s);
+        cr.set_source_rgba(acc.0, acc.1, acc.2, rim_alpha);
+        cr.set_line_width(1.15 * s);
         let _ = cr.stroke();
     };
+
     let draw_sun = |ox: f64, oy: f64, s: f64| {
-        let pulse = 1.0 + 0.08 * (phase * 2.0).sin();
-        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.18);
-        cr.new_sub_path(); cr.arc(cx + ox, cy + oy, 15.0 * s * pulse, 0.0, 2.0 * PI); let _ = cr.fill();
-        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.90);
-        cr.set_line_width(1.8 * s);
+        let pulse = 1.0 + 0.11 * (phase * 2.2).sin();
+        // Outer breathing corona
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.14);
+        cr.new_sub_path(); cr.arc(cx + ox, cy + oy, 17.5 * s * pulse, 0.0, 2.0 * PI); let _ = cr.fill();
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.24);
+        cr.new_sub_path(); cr.arc(cx + ox, cy + oy, 12.5 * s, 0.0, 2.0 * PI); let _ = cr.fill();
+
+        // Primary rotating rays
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.94);
+        cr.set_line_width(1.9 * s);
         for k in 0..8 {
             let a = phase * 0.45 + (k as f64) * (PI / 4.0);
-            cr.move_to(cx + ox + a.cos() * 11.0 * s, cy + oy + a.sin() * 11.0 * s);
-            cr.line_to(cx + ox + a.cos() * 14.5 * s, cy + oy + a.sin() * 14.5 * s);
+            cr.move_to(cx + ox + a.cos() * 11.2 * s, cy + oy + a.sin() * 11.2 * s);
+            cr.line_to(cx + ox + a.cos() * 15.6 * s, cy + oy + a.sin() * 15.6 * s);
             let _ = cr.stroke();
         }
+        // Counter-rotating secondary rays
+        cr.set_source_rgba(sec.0, sec.1, sec.2, 0.72);
+        cr.set_line_width(1.3 * s);
+        for k in 0..8 {
+            let a = -phase * 0.30 + (k as f64 + 0.5) * (PI / 4.0);
+            cr.move_to(cx + ox + a.cos() * 11.0 * s, cy + oy + a.sin() * 11.0 * s);
+            cr.line_to(cx + ox + a.cos() * 13.8 * s, cy + oy + a.sin() * 13.8 * s);
+            let _ = cr.stroke();
+        }
+
+        // Sun core + specular highlight
         cr.set_source_rgba(acc.0, acc.1, acc.2, 0.98);
-        cr.new_sub_path(); cr.arc(cx + ox, cy + oy, 8.2 * s, 0.0, 2.0 * PI); let _ = cr.fill();
+        cr.new_sub_path(); cr.arc(cx + ox, cy + oy, 8.4 * s, 0.0, 2.0 * PI); let _ = cr.fill();
+        cr.set_source_rgba(fg.0, fg.1, fg.2, 0.55);
+        cr.new_sub_path(); cr.arc(cx + ox - 2.4 * s, cy + oy - 2.4 * s, 2.5 * s, 0.0, 2.0 * PI); let _ = cr.fill();
     };
+
     match code {
         0 => draw_sun(0.0, 0.0, sc),
         1..=3 => {
-            let drift = (phase * 1.1).sin() * 1.8 * sc;
+            let drift_back = (phase * 0.85).cos() * 2.4 * sc;
+            let drift_front = (phase * 1.25).sin() * 2.8 * sc;
+            let bob = (phase * 1.6).sin() * 0.9 * sc;
             draw_sun(-6.5 * sc, -6.5 * sc, sc * 0.78);
-            draw_cloud(drift, 2.5 * sc, sc * 0.95, 0.94);
+            draw_cloud(drift_back - 3.5 * sc, 1.0 * sc, sc * 0.72, 0.52, 0.25);
+            draw_cloud(drift_front, 3.0 * sc + bob, sc * 0.95, 0.95, 0.50);
         }
         45 | 48 => {
-            draw_cloud(0.0, -3.5 * sc, sc * 0.85, 0.72);
-            cr.set_line_width(1.8 * sc);
-            for (i, dy) in [6.0, 10.5, 15.0].iter().enumerate() {
-                let shift = (phase * 1.4 + i as f64).sin() * 3.0 * sc;
-                cr.set_source_rgba(sec.0, sec.1, sec.2, 0.75);
-                cr.move_to(cx - 11.0 * sc + shift, cy + dy * sc);
-                cr.line_to(cx + 11.0 * sc + shift, cy + dy * sc);
+            let bob = (phase * 1.1).sin() * 1.2 * sc;
+            draw_cloud(0.0, -4.0 * sc + bob, sc * 0.86, 0.78, 0.38);
+            cr.set_line_width(1.9 * sc);
+            for (i, dy) in [5.5, 10.2, 14.8].iter().enumerate() {
+                let shift = (phase * 1.35 + i as f64 * 1.2).sin() * 3.8 * sc;
+                let a = 0.52 + 0.30 * (phase * 1.5 + i as f64).cos();
+                cr.set_source_rgba(sec.0, sec.1, sec.2, a);
+                cr.move_to(cx - 11.5 * sc + shift, cy + dy * sc);
+                cr.line_to(cx + 11.5 * sc + shift, cy + dy * sc);
                 let _ = cr.stroke();
             }
         }
         51..=67 | 80..=82 => {
-            draw_cloud(0.0, -4.5 * sc, sc * 0.92, 0.92);
-            cr.set_line_width(1.7 * sc);
-            for (i, dx) in [-7.5, -1.5, 4.5, 10.0].iter().enumerate() {
-                let t = ((phase * 1.8 + i as f64 * 0.31) % 1.0 + 1.0) % 1.0;
-                let ry = cy + (4.5 + t * 11.0) * sc;
-                let rx = cx + dx * sc - t * 3.5 * sc;
-                cr.set_source_rgba(acc.0, acc.1, acc.2, (1.0 - t * 0.65) * 0.95);
-                cr.move_to(rx, ry);
-                cr.line_to(rx - 2.2 * sc, ry + 5.2 * sc);
-                let _ = cr.stroke();
+            let bob = (phase * 2.1).sin() * 1.1 * sc;
+            draw_cloud((phase * 0.9).sin() * 1.2 * sc, -5.0 * sc + bob, sc * 0.94, 0.94, 0.52);
+
+            // Multi-depth falling raindrops + splash ripples
+            for (i, &(dx, spd, len)) in [
+                (-9.5, 1.85, 5.2), (-5.5, 2.25, 6.2), (-1.5, 1.70, 4.8),
+                (2.5,  2.15, 6.0), (6.5,  1.90, 5.4), (10.2, 2.30, 5.8),
+            ].iter().enumerate() {
+                let t = ((phase * spd + i as f64 * 0.23) % 1.0 + 1.0) % 1.0;
+                let ry = cy + (3.5 + t * 13.5) * sc;
+                let rx = cx + dx * sc - t * 4.2 * sc;
+                let fade = (1.0 - t).powf(0.65);
+
+                if t < 0.82 {
+                    cr.set_line_width(1.65 * sc);
+                    cr.set_source_rgba(acc.0, acc.1, acc.2, fade * 0.96);
+                    cr.move_to(rx, ry);
+                    cr.line_to(rx - 2.1 * sc, ry + len * sc);
+                    let _ = cr.stroke();
+                } else {
+                    // Expanding ground splash ring
+                    let st = (t - 0.82) / 0.18;
+                    cr.set_line_width(1.1 * sc);
+                    cr.set_source_rgba(acc.0, acc.1, acc.2, (1.0 - st) * 0.75);
+                    cr.new_sub_path();
+                    cr.arc(rx - 2.1 * sc, cy + 18.0 * sc, (1.2 + st * 3.4) * sc, 0.0, 2.0 * PI);
+                    let _ = cr.stroke();
+                }
             }
         }
         95..=99 => {
-            draw_cloud(0.0, -5.0 * sc, sc * 0.94, 0.90);
-            let flash = ((phase * 3.5).sin() * 0.5 + 0.5).powf(2.0);
-            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.45 + 0.55 * flash);
+            let bob = (phase * 2.6).sin() * 1.3 * sc;
+            let flash = ((phase * 4.2).sin() * 0.5 + 0.5).powf(3.0);
+            if flash > 0.25 {
+                cr.set_source_rgba(acc.0, acc.1, acc.2, 0.22 * flash);
+                cr.new_sub_path(); cr.arc(cx, cy + 4.0 * sc, 16.0 * sc, 0.0, 2.0 * PI); let _ = cr.fill();
+            }
+            draw_cloud(0.0, -5.5 * sc + bob, sc * 0.96, 0.92, 0.55 + 0.35 * flash);
+
+            // Jagged electric bolt
+            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.42 + 0.58 * flash);
             cr.new_sub_path();
-            cr.move_to(cx + 1.0 * sc, cy + 2.0 * sc);
-            cr.line_to(cx - 4.0 * sc, cy + 10.0 * sc);
-            cr.line_to(cx + 0.5 * sc, cy + 10.0 * sc);
-            cr.line_to(cx - 2.5 * sc, cy + 19.0 * sc);
-            cr.line_to(cx + 6.5 * sc, cy + 8.5 * sc);
-            cr.line_to(cx + 1.8 * sc, cy + 8.5 * sc);
+            cr.move_to(cx + 1.0 * sc, cy + 1.5 * sc);
+            cr.line_to(cx - 4.5 * sc, cy + 9.5 * sc);
+            cr.line_to(cx + 0.2 * sc, cy + 9.5 * sc);
+            cr.line_to(cx - 3.2 * sc, cy + 19.5 * sc);
+            cr.line_to(cx + 6.8 * sc, cy + 8.0 * sc);
+            cr.line_to(cx + 2.0 * sc, cy + 8.0 * sc);
             cr.close_path();
             let _ = cr.fill();
         }
         71..=77 => {
-            draw_cloud(0.0, -4.5 * sc, sc * 0.92, 0.92);
-            for (i, dx) in [-7.0, 0.0, 7.0].iter().enumerate() {
-                let t = ((phase * 1.1 + i as f64 * 0.37) % 1.0 + 1.0) % 1.0;
-                let sy = cy + (5.0 + t * 12.0) * sc;
-                let sx = cx + dx * sc + (phase * 2.0 + i as f64).sin() * 2.0 * sc;
-                cr.set_source_rgba(fg.0, fg.1, fg.2, 0.95);
-                cr.new_sub_path(); cr.arc(sx, sy, 1.8 * sc, 0.0, 2.0 * PI); let _ = cr.fill();
+            draw_cloud(0.0, -4.5 * sc, sc * 0.92, 0.92, 0.48);
+            for (i, dx) in [-8.0, -3.5, 1.0, 5.5, 9.5].iter().enumerate() {
+                let t = ((phase * 0.95 + i as f64 * 0.29) % 1.0 + 1.0) % 1.0;
+                let sy = cy + (4.5 + t * 14.0) * sc;
+                let sx = cx + dx * sc + (phase * 2.2 + i as f64 * 1.4).sin() * 2.6 * sc;
+                cr.set_source_rgba(fg.0, fg.1, fg.2, (1.0 - t * 0.5) * 0.95);
+                cr.new_sub_path(); cr.arc(sx, sy, (1.5 + (i % 2) as f64 * 0.5) * sc, 0.0, 2.0 * PI); let _ = cr.fill();
             }
         }
-        _ => draw_cloud(0.0, 0.0, sc, 0.92),
+        _ => draw_cloud((phase * 1.1).sin() * 2.0 * sc, 0.0, sc, 0.94, 0.48),
     }
 }
 
