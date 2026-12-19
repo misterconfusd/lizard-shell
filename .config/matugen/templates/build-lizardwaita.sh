@@ -38,7 +38,7 @@ cat << CSS > "$DST/gtk-3.0/gtk.css"
 @define-color headerbar_fg_color {{colors.on_surface.default.hex}};
 @define-color card_bg_color {{colors.surface_container.default.hex}};
 @define-color card_fg_color {{colors.on_surface.default.hex}};
-@define-color popover_bg_color {{colors.surface_container_low.default.hex}};
+@define-color popover_bg_color {{colors.surface_container.default.hex}};
 @define-color popover_fg_color {{colors.on_surface.default.hex}};
 @define-color sidebar_bg_color {{colors.surface_container_lowest.default.hex}};
 @define-color sidebar_fg_color {{colors.on_surface.default.hex}};
@@ -52,38 +52,49 @@ cat << CSS > "$DST/gtk-3.0/gtk.css"
 
 window, .background { background-color: @window_bg_color; color: @window_fg_color; }
 decoration, window.csd { border-radius: ${WIN_R}px; border: ${BW}px solid @borders; }
-headerbar, .titlebar { background-color: @headerbar_bg_color; background-image: none; color: @headerbar_fg_color; border-bottom: ${BW}px solid @borders; box-shadow: none; min-height: 32px; padding: 2px 6px; }
-headerbar button.titlebutton { min-width: 20px; min-height: 20px; padding: 0; border-radius: 999px; background: alpha(@window_fg_color, 0.08); border: none; }
+paned > separator { min-width: ${BW}px; min-height: ${BW}px; background-color: @borders; }
+headerbar, .titlebar, toolbar, .primary-toolbar { background-color: @headerbar_bg_color; background-image: none; color: @headerbar_fg_color; border-bottom: ${BW}px solid @borders; box-shadow: none; min-height: 36px; padding: 4px 8px; }
+headerbar button.titlebutton { min-width: 24px; min-height: 24px; padding: 0; margin: 0 2px; border-radius: 999px; background: alpha(@window_fg_color, 0.08); border: none; }
 headerbar button.titlebutton:hover { background: @accent_bg_color; color: @accent_fg_color; }
 .view, textview, iconview, treeview { background-color: @view_bg_color; color: @view_fg_color; }
-.view:selected, treeview:selected, row:selected, flowboxchild:selected { background-color: @accent_bg_color; color: @accent_fg_color; border-radius: ${BTN_R}px; }
-.sidebar, placessidebar, stacksidebar { background-color: @sidebar_bg_color; color: @sidebar_fg_color; border-right: ${BW}px solid @borders; }
-.sidebar row:selected, placessidebar row:selected { background-color: alpha(@accent_bg_color, 0.20); color: @accent_color; border-radius: ${BTN_R}px; }
+iconview { padding: 8px; }
+.view:selected, treeview:selected, iconview:selected, flowboxchild:selected { background-color: @accent_bg_color; color: @accent_fg_color; border-radius: ${BTN_R}px; }
+.sidebar, placessidebar, stacksidebar { background-color: @sidebar_bg_color; color: @sidebar_fg_color; }
+placessidebar list, stacksidebar list { background: transparent; padding: 6px; }
+placessidebar row, stacksidebar row, .sidebar row { min-height: 30px; padding: 5px 10px; margin: 2px 4px; border-radius: ${BTN_R}px; }
+placessidebar row:hover, stacksidebar row:hover, .sidebar row:hover { background-color: alpha(@window_fg_color, 0.07); }
+placessidebar row:selected, stacksidebar row:selected, .sidebar row:selected { background-color: alpha(@accent_bg_color, 0.22); color: @accent_color; font-weight: 600; }
 frame > border, .frame, scrolledwindow.frame { border-radius: ${CARD_R}px; border: ${BW}px solid @borders; }
-button { background-color: {{colors.surface_container_high.default.hex}}; background-image: none; color: @window_fg_color; border: ${BW}px solid @borders; border-radius: ${BTN_R}px; padding: ${PAD_V}px ${PAD}px; min-height: 0; box-shadow: none; }
-button.image-button, button.flat, headerbar button:not(.suggested-action):not(.destructive-action), toolbar button, spinbutton button, treeview header button { padding: 3px 6px; min-height: 22px; min-width: 22px; }
+button { background-color: {{colors.surface_container_high.default.hex}}; background-image: none; color: @window_fg_color; border: ${BW}px solid @borders; border-radius: ${BTN_R}px; padding: ${PAD_V}px ${PAD}px; margin: 1px; min-height: 26px; box-shadow: none; }
+button.image-button, button.flat, headerbar button:not(.suggested-action):not(.destructive-action), toolbar button, spinbutton button, treeview header button { padding: 4px 7px; min-height: 26px; min-width: 26px; margin: 0 2px; }
 button.flat { background-color: transparent; border-color: transparent; }
 button:hover, button.flat:hover { background-color: {{colors.surface_container_highest.default.hex}}; border-color: @accent_color; }
 button:checked, button.suggested-action { background-color: @accent_bg_color; color: @accent_fg_color; border-color: @accent_bg_color; font-weight: 600; }
-button.destructive-action { background-color: @destructive_bg_color; color: @destructive_fg_color; border-color: @destructive_bg_color; }
-entry, spinbutton, searchbar > revealer > box { background-color: {{colors.surface_container.default.hex}}; color: @window_fg_color; border: ${BW}px solid @borders; border-radius: ${BTN_R}px; padding: ${PAD_V}px ${PAD}px; min-height: 0; box-shadow: none; }
+.path-bar button { padding: 4px 10px; margin: 0 2px; border-radius: ${BTN_R}px; background-color: alpha(@window_fg_color, 0.06); border: ${BW}px solid transparent; }
+.path-bar button:checked, .path-bar button.current-dir { background-color: alpha(@accent_bg_color, 0.22); color: @accent_color; border-color: alpha(@accent_color, 0.45); font-weight: 600; }
+entry, spinbutton, searchbar > revealer > box { background-color: {{colors.surface_container.default.hex}}; color: @window_fg_color; border: ${BW}px solid @borders; border-radius: ${BTN_R}px; padding: ${PAD_V}px ${PAD}px; min-height: 28px; box-shadow: none; }
 entry:focus { border-color: @accent_color; }
-switch { background-color: {{colors.surface_container_highest.default.hex}}; border: ${BW}px solid @borders; border-radius: 999px; min-width: 38px; min-height: 20px; }
+combobox button.combo, dropdown > button { background-color: {{colors.surface_container_high.default.hex}}; color: @window_fg_color; border: ${BW}px solid @borders; border-radius: ${BTN_R}px; padding: ${PAD_V}px ${PAD}px; min-height: 28px; }
+combobox button.combo:hover, dropdown > button:hover { border-color: @accent_color; background-color: {{colors.surface_container_highest.default.hex}}; }
+combobox arrow, dropdown arrow { -gtk-icon-source: -gtk-icontheme("pan-down-symbolic"); min-width: 14px; min-height: 14px; margin-left: 6px; }
+switch { background-color: {{colors.surface_container_highest.default.hex}}; border: ${BW}px solid @borders; border-radius: 999px; min-width: 40px; min-height: 22px; }
 switch:checked { background-color: @accent_bg_color; border-color: @accent_bg_color; }
-switch slider { background-color: @window_fg_color; border-radius: 999px; min-width: 16px; min-height: 16px; margin: 1px; }
+switch slider { background-color: @window_fg_color; border-radius: 999px; min-width: 16px; min-height: 16px; margin: 2px; }
 switch:checked slider { background-color: @accent_fg_color; }
-check, radio { background-color: {{colors.surface_container.default.hex}}; border: 1.5px solid @borders; min-width: 15px; min-height: 15px; }
+check, radio { background-color: {{colors.surface_container.default.hex}}; border: 1.5px solid @borders; min-width: 16px; min-height: 16px; }
 check { border-radius: 4px; } radio { border-radius: 999px; }
 check:checked, radio:checked { background-color: @accent_bg_color; border-color: @accent_bg_color; color: @accent_fg_color; }
-scale trough, progressbar trough { background-color: {{colors.surface_container_highest.default.hex}}; border-radius: 999px; min-height: 5px; }
+scale trough, progressbar trough { background-color: {{colors.surface_container_highest.default.hex}}; border-radius: 999px; min-height: 6px; }
 scale highlight, progressbar progress { background-color: @accent_bg_color; border-radius: 999px; }
-scale slider { background-color: @accent_bg_color; border: 2px solid @window_bg_color; border-radius: 999px; min-width: 14px; min-height: 14px; }
-notebook > header { background-color: @headerbar_bg_color; border-bottom: ${BW}px solid @borders; }
-notebook > header tab { padding: ${PAD_V}px ${PAD}px; border-radius: ${BTN_R}px; margin: 2px; color: {{colors.on_surface_variant.default.hex}}; }
+scale slider { background-color: @accent_bg_color; border: 2px solid @window_bg_color; border-radius: 999px; min-width: 15px; min-height: 15px; }
+notebook > header { background-color: @headerbar_bg_color; border-bottom: ${BW}px solid @borders; padding: 2px 4px; }
+notebook > header tab { padding: 5px 12px; border-radius: ${BTN_R}px; margin: 2px; color: {{colors.on_surface_variant.default.hex}}; }
 notebook > header tab:checked { background-color: @accent_bg_color; color: @accent_fg_color; font-weight: 600; }
-menu, .menu, .context-menu, popover, popover.background, tooltip, tooltip.background { background-color: @popover_bg_color; background-image: none; color: @popover_fg_color; border: ${POP_BW}px solid @borders; border-radius: ${POP_R}px; padding: 4px; box-shadow: 0 6px 20px rgba(0,0,0,0.38); }
-menuitem, modelbutton { border-radius: ${BTN_R}px; padding: 4px 8px; }
-menuitem:hover, modelbutton:hover { background-color: alpha(@accent_bg_color, 0.20); color: @accent_color; }
+menu, .menu, .context-menu, popover, popover.background, tooltip, tooltip.background { background-color: @popover_bg_color; background-image: none; color: @popover_fg_color; border: ${POP_BW}px solid @borders; border-radius: ${POP_R}px; padding: 6px; box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
+popover listview, popover list { background: transparent; }
+menuitem, modelbutton, popover listview > row, popover list > row { border-radius: ${BTN_R}px; padding: 6px 10px; margin: 1px 0; min-height: 26px; }
+menuitem:hover, modelbutton:hover, popover listview > row:hover, popover list > row:hover, popover listview > row:selected { background-color: alpha(@accent_bg_color, 0.22); color: @accent_color; }
+statusbar { background-color: @headerbar_bg_color; border-top: ${BW}px solid @borders; padding: 4px 10px; min-height: 24px; color: {{colors.on_surface_variant.default.hex}}; }
 scrollbar slider { background-color: alpha(@window_fg_color, 0.25); border-radius: ${SB_R}px; min-width: ${SB_W}px; min-height: ${SB_W}px; }
 scrollbar slider:hover { background-color: @accent_bg_color; }
 XfdesktopWindow, XfdesktopWindow > *, .xfdesktop-icon-view, NemoDesktopWindow, .nemo-desktop .view { background-color: transparent; background-image: none; }
