@@ -1093,18 +1093,18 @@ pub fn build_widgets_section() -> GtkBox {
     }
     root.append(&srv_card);
 
-    let st_hdr = Label::new(Some("Per-Widget Customizer (All 18 Optional Widgets)"));
+    let st_hdr = Label::new(Some("Per-Widget Customizer (All 19 Optional Widgets)"));
     st_hdr.add_css_class("ms-sec"); st_hdr.set_xalign(0.0); root.append(&st_hdr);
 
     let st_card = GtkBox::new(Orientation::Vertical, 8);
     st_card.add_css_class("ms-card");
 
-    let w_keys = ["mond", "media", "sys", "sys_orbit", "net", "cal", "greet", "trash", "pomo", "analog", "digital", "binary", "quote", "thermals", "note", "apps", "contacts", "calc"];
+    let w_keys = ["mond", "media", "sys", "sys_orbit", "net", "cal", "greet", "trash", "pomo", "analog", "digital", "binary", "quote", "thermals", "thermals_pulse", "note", "apps", "contacts", "calc"];
     let w_names = [
         "Mond Clock & Weather", "Now Playing & Spectrum", "System Telemetry Rings", "Concentric Orbit Rings",
         "Network Traffic Graph", "Calendar & Events", "Welcome Greeting Card", "Recycle Bin",
         "Pomodoro Focus Timer", "Analog Clock", "Minimal Digital Clock", "Binary BCD Clock",
-        "Daily Quote Card", "Thermals & Power", "Scratchpad", "Android App Folder",
+        "Daily Quote Card", "Thermals & Power Gauge", "Thermal Pulse HUD", "Scratchpad", "Android App Folder",
         "Contacts & Mail", "Desktop Calculator",
     ];
     let dd_w = DropDown::from_strings(&w_names); dd_w.set_valign(Align::Center);
@@ -1209,13 +1209,13 @@ pub fn build_widgets_section() -> GtkBox {
     }
     root.append(&c_card);
 
-    let list_hdr = Label::new(Some("All 18 Optional Widgets (Quick Enable / Disable)"));
+    let list_hdr = Label::new(Some("All 19 Optional Widgets (Quick Enable / Disable)"));
     list_hdr.add_css_class("ms-sec"); list_hdr.set_xalign(0.0); root.append(&list_hdr);
 
     let w_card = GtkBox::new(Orientation::Vertical, 6);
     w_card.add_css_class("ms-card");
     let mut all_sw: Vec<Switch> = Vec::new();
-    for i in 0..18 {
+    for i in 0..19 {
         let sw = Switch::new(); sw.set_active(get_kv(w_keys[i], "1") != "0"); sw.set_valign(Align::Center); sw.set_can_focus(false);
         let cp = cfg_path.clone(); let ks = w_keys[i].to_string();
         let ddw = dd_w.clone(); let swe = sw_w_en.clone();
