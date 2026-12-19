@@ -73,7 +73,7 @@ pub fn build_media_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
     let (bc, st) = (bands.clone(), state);
     area.set_draw_func(move |_, cr, w, h| {
         if get_kv("media_show_bars", "1") == "0" { return; }
-        let pal = read_matugen(); let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
+        let pal = read_matugen(); let (_fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
         let (wf, hf) = (w as f64, h as f64);
         let cy = hf * 0.56;
         cr.set_line_cap(gtk4::cairo::LineCap::Round); cr.set_line_join(gtk4::cairo::LineJoin::Round);
