@@ -394,9 +394,70 @@ pub fn build_pomo_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
 }
 
 pub fn build_simple_cards(th_box: &GtkBox, q_box: &GtkBox, tr_box: &GtkBox) -> Rc<dyn Fn()> {
-    let l_th = Label::new(Some(&read_cpu_temp())); l_th.add_css_class("nw-row-txt"); l_th.set_xalign(0.0);
-    let l_bt = Label::new(Some("Power: Optimal")); l_bt.add_css_class("nw-app-lbl"); l_bt.set_xalign(0.0);
-    th_box.append(&l_th); th_box.append(&l_bt);
+    let th_area = DrawingArea::new();
+    th_area.set_content_width(226);
+    th_area.set_content_height(78);
+    let th_state = Rc::new(RefCell::new((read_cpu_temp_c(), read_power_details())));
+    let th_sc = th_state.clone();
+    th_area.set_draw_func(move |_, cr, w, _| {
+        let pal = read_matugen();
+        let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
+        let (temp, (bat_opt, ref pwr_txt)) = *th_sc.borrow();
+        let wf = w as f64;
+        cr.set_line_cap(gtk4::cairo::LineCap::Round);
+
+        cr.select_font_face("JetBrainsMono Nerd Font", FontSlant::Normal, FontWeight::Bold);
+        cr.set_source_rgba(fg.0, fg.1, fg.2, 0.97);
+        cr.set_font_size(14.5);
+        cr.move_to(2.0, 16.0);
+        let _ = cr.show_text(&format!("{:.1}°C", temp));
+
+        let badge = if temp >= 80.0 { "HIGH" } else if temp >= 62.0 { "WARM" } else { "COOL" };
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.95);
+        cr.set_font_size(9.2);
+        cr.move_to(wf - 34.0, 15.0);
+        let _ = cr.show_text(badge);
+
+        let frac = ((temp - 30.0) / 70.0).clamp(0.04, 1.0);
+        let bar_w = wf - 6.0;
+        let by = 28.0;
+        cr.set_line_width(6.0);
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.16);
+        cr.move_to(3.0, by); cr.line_to(3.0 + bar_w, by); let _ = cr.stroke();
+
+        let grad = gtk4::cairo::LinearGradient::new(3.0, 0.0, 3.0 + bar_w, 0.0);
+        grad.add_color_stop_rgba(0.0, sec.0, sec.1, sec.2, 0.95);
+        grad.add_color_stop_rgba(1.0, acc.0, acc.1, acc.2, 0.98);
+        let _ = cr.set_source(&grad);
+        cr.move_to(3.0, by); cr.line_to(3.0 + bar_w * frac, by); let _ = cr.stroke();
+
+        let mx = 3.0 + bar_w * frac;
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.30);
+        cr.new_sub_path(); cr.arc(mx, by, 6.5, 0.0, 2.0 * PI); let _ = cr.fill();
+        cr.set_source_rgba(fg.0, fg.1, fg.2, 1.0);
+        cr.new_sub_path(); cr.arc(mx, by, 3.2, 0.0, 2.0 * PI); let _ = cr.fill();
+
+        let b_frac = bat_opt.unwrap_or(1.0).clamp(0.0, 1.0);
+        let py = 48.0;
+        let segs = 12;
+        let gap = 3.0;
+        let sw = (bar_w - gap * (segs as f64 - 1.0)) / segs as f64;
+        let lit = (b_frac * segs as f64).round() as usize;
+        for i in 0..segs {
+            let sx = 3.0 + i as f64 * (sw + gap);
+            if i < lit { cr.set_source_rgba(sec.0, sec.1, sec.2, 0.92); }
+            else { cr.set_source_rgba(sec.0, sec.1, sec.2, 0.16); }
+            cr.rectangle(sx, py, sw, 5.0);
+            let _ = cr.fill();
+        }
+
+        cr.select_font_face("JetBrainsMono Nerd Font", FontSlant::Normal, FontWeight::Normal);
+        cr.set_source_rgba(sec.0, sec.1, sec.2, 0.92);
+        cr.set_font_size(9.2);
+        cr.move_to(2.0, 70.0);
+        let _ = cr.show_text(pwr_txt);
+    });
+    th_box.append(&th_area);
 
     let quotes = ["Simplicity is the soul of efficiency.", "Make it work, make it right, make it fast.", "Small steps every day build great things.", "Stay curious, keep building, enjoy the flow."];
     let qi = Rc::new(Cell::new(0usize));
@@ -410,10 +471,97 @@ pub fn build_simple_cards(th_box: &GtkBox, q_box: &GtkBox, tr_box: &GtkBox) -> R
     b_tr.connect_clicked(|_| { let _ = std::process::Command::new("sh").args(["-c", "setsid -f thunar trash:/// >/dev/null 2>&1"]).spawn(); });
     tr_box.append(&l_tr); tr_box.append(&b_tr);
 
+    let tac = th_area.clone();
     Rc::new(move || {
-        l_th.set_text(&read_cpu_temp());
-        l_bt.set_text(&if let Some(b) = read_bat_pct() { format!("Battery: {:.0}%  •  Healthy", b * 100.0) } else { "AC Power  •  Optimal".into() });
+        *th_sc.borrow_mut() = (read_cpu_temp_c(), read_power_details());
+        tac.queue_draw();
         l_tr.set_text(&format!("{} items", count_trash()));
+    })
+}
+
+pub fn build_thermal_pulse(box_in: &GtkBox) -> Rc<dyn Fn()> {
+    let top_row = GtkBox::new(Orientation::Horizontal, 6);
+    let l_now = Label::new(Some("44.0°C")); l_now.add_css_class("nw-row-txt"); l_now.set_xalign(0.0); l_now.set_hexpand(true);
+    let l_mm = Label::new(Some("MIN 44°  MAX 44°")); l_mm.add_css_class("nw-app-lbl"); l_mm.set_xalign(1.0);
+    top_row.append(&l_now); top_row.append(&l_mm);
+    box_in.append(&top_row);
+
+    let init_t = read_cpu_temp_c();
+    let hist = Rc::new(RefCell::new(vec![init_t; 32]));
+    let area = DrawingArea::new();
+    area.set_content_width(226);
+    area.set_content_height(56);
+    let hc = hist.clone();
+    area.set_draw_func(move |_, cr, w, h| {
+        let pal = read_matugen();
+        let (acc, sec) = (pal.acc_rgb, pal.sec_rgb);
+        let (wf, hf) = (w as f64, h as f64);
+        cr.set_line_cap(gtk4::cairo::LineCap::Round);
+
+        let buf = hc.borrow();
+        let min_t = buf.iter().cloned().fold(f64::INFINITY, f64::min).min(35.0);
+        let max_t = buf.iter().cloned().fold(f64::NEG_INFINITY, f64::max).max(min_t + 15.0);
+        let span = (max_t - min_t).max(5.0);
+        let step = (wf - 8.0) / (buf.len().saturating_sub(1).max(1) as f64);
+
+        let pts: Vec<(f64, f64)> = buf.iter().enumerate().map(|(i, &t)| {
+            let x = i as f64 * step;
+            let y = hf - (((t - min_t) / span).clamp(0.0, 1.0) * (hf - 10.0)) - 4.0;
+            (x, y)
+        }).collect();
+
+        let trace = |ps: &[(f64, f64)]| {
+            if ps.is_empty() { return; }
+            cr.move_to(ps[0].0, ps[0].1);
+            for i in 0..ps.len().saturating_sub(1) {
+                let (x0, y0) = ps[i];
+                let (x1, y1) = ps[i + 1];
+                let mx = (x0 + x1) * 0.5;
+                cr.curve_to(mx, y0, mx, y1, x1, y1);
+            }
+        };
+
+        if let (Some(&f), Some(&l)) = (pts.first(), pts.last()) {
+            cr.new_path(); trace(&pts);
+            cr.line_to(l.0, hf); cr.line_to(f.0, hf); cr.close_path();
+            let grad = gtk4::cairo::LinearGradient::new(0.0, 0.0, 0.0, hf);
+            grad.add_color_stop_rgba(0.0, acc.0, acc.1, acc.2, 0.34);
+            grad.add_color_stop_rgba(1.0, sec.0, sec.1, sec.2, 0.02);
+            let _ = cr.set_source(&grad);
+            let _ = cr.fill();
+        }
+
+        cr.new_path(); trace(&pts);
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.96);
+        cr.set_line_width(2.0);
+        let _ = cr.stroke();
+
+        if let Some(&(lx, ly)) = pts.last() {
+            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.32);
+            cr.new_sub_path(); cr.arc(lx, ly, 5.2, 0.0, 2.0 * PI); let _ = cr.fill();
+            cr.set_source_rgba(acc.0, acc.1, acc.2, 1.0);
+            cr.new_sub_path(); cr.arc(lx, ly, 2.6, 0.0, 2.0 * PI); let _ = cr.fill();
+        }
+    });
+    box_in.append(&area);
+
+    let l_pwr = Label::new(Some(&read_power_details().1));
+    l_pwr.add_css_class("nw-app-lbl"); l_pwr.set_xalign(0.0);
+    box_in.append(&l_pwr);
+
+    let ac = area.clone();
+    Rc::new(move || {
+        let t = read_cpu_temp_c();
+        let (_, ptxt) = read_power_details();
+        let mut b = hist.borrow_mut();
+        if !b.is_empty() { b.remove(0); }
+        b.push(t);
+        let mn = b.iter().cloned().fold(f64::INFINITY, f64::min);
+        let mx = b.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+        l_now.set_text(&format!("CPU {:.1}°C", t));
+        l_mm.set_text(&format!("MIN {:.0}°  MAX {:.0}°", mn, mx));
+        l_pwr.set_text(&ptxt);
+        ac.queue_draw();
     })
 }
 
