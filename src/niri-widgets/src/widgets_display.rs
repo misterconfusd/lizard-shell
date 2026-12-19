@@ -400,6 +400,9 @@ pub fn build_pomo_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
     ent_min.set_width_chars(4);
     ent_min.set_max_width_chars(4);
     gtk4::prelude::EntryExt::set_alignment(&ent_min, 0.5);
+    let eg = gtk4::GestureClick::new();
+    { let em_c = ent_min.clone(); eg.connect_pressed(move |_, _, _, _| { em_c.grab_focus(); }); }
+    ent_min.add_controller(eg);
     ent_min.set_hexpand(true);
     let b_c_add = Button::with_label("+5m"); b_c_add.add_css_class("nw-pomo-step");
     let b_set = Button::with_label("Set"); b_set.add_css_class("nw-pomo-tab"); b_set.add_css_class("active");

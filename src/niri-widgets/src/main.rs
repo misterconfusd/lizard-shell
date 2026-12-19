@@ -35,15 +35,15 @@ fn base_css(pal: &MatugenPalette) -> String {
          .nw-app-tile:hover {{ background: alpha({acc}, 0.30); }}
          .nw-app-lbl {{ font-size: 7.8pt; color: {fg}; }}
          
-        .nw-pomo-seg {{ background: alpha({acc}, 0.09); border: 1px solid alpha({acc}, 0.20); border-radius: 999px; padding: 2px; }}
-button.nw-pomo-tab {{ min-width: 0; background: transparent; background-image: none; color: {fg}; border: none; border-radius: 999px; padding: 2px 4px; font-size: 7.6pt; font-weight: 600; min-height: 20px; box-shadow: none; }}
-button.nw-pomo-tab:hover {{ background: alpha({acc}, 0.16); }}
-button.nw-pomo-tab.active {{ background: {acc}; background-image: none; color: {bg}; }}
-entry.nw-pomo-entry {{ min-width: 0; background: alpha({acc}, 0.12); background-image: none; color: {fg}; border: 1px solid alpha({acc}, 0.30); border-radius: 999px; padding: 2px 8px; font-size: 8.4pt; font-weight: 700; min-height: 22px; box-shadow: none; }}
-button.nw-pomo-step {{ min-width: 0; background: alpha({acc}, 0.12); background-image: none; color: {acc}; border: 1px solid alpha({acc}, 0.26); border-radius: 999px; padding: 0 6px; font-size: 7.8pt; font-weight: 700; min-height: 24px; box-shadow: none; }}
-button.nw-pomo-step:hover {{ background: alpha({acc}, 0.24); }}
-button.nw-pomo-primary {{ min-width: 0; background: {acc}; background-image: none; color: {bg}; border: none; border-radius: 999px; padding: 0 10px; font-size: 8.4pt; font-weight: 700; min-height: 24px; box-shadow: 0 2px 8px alpha({acc}, 0.35); }}
-button.nw-pomo-primary:hover {{ background: alpha({acc}, 0.88); }}
+        .nw-pomo-seg {{ background: alpha({acc}, 0.09); border: 1px solid alpha({acc}, 0.20); border-radius: 9999px; padding: 2px; }}
+window button.nw-pomo-tab {{ min-width: 0; background: transparent; background-image: none; color: {fg}; border: none; border-radius: 9999px; padding: 2px 4px; font-size: 7.6pt; font-weight: 600; min-height: 20px; box-shadow: none; }}
+window button.nw-pomo-tab:hover {{ background: alpha({acc}, 0.16); }}
+window button.nw-pomo-tab.active {{ background: {acc}; background-image: none; color: {bg}; }}
+window entry.nw-pomo-entry {{ min-width: 0; background: alpha({acc}, 0.12); background-image: none; color: {fg}; border: 1px solid alpha({acc}, 0.30); border-radius: 9999px; padding: 2px 8px; font-size: 8.4pt; font-weight: 700; min-height: 22px; box-shadow: none; }}
+window button.nw-pomo-step {{ min-width: 0; background: alpha({acc}, 0.12); background-image: none; color: {acc}; border: 1px solid alpha({acc}, 0.26); border-radius: 9999px; padding: 0 6px; font-size: 7.8pt; font-weight: 700; min-height: 24px; box-shadow: none; }}
+window button.nw-pomo-step:hover {{ background: alpha({acc}, 0.24); }}
+window button.nw-pomo-primary {{ min-width: 0; background: {acc}; background-image: none; color: {bg}; border: none; border-radius: 9999px; padding: 0 10px; font-size: 8.4pt; font-weight: 700; min-height: 24px; box-shadow: 0 2px 8px alpha({acc}, 0.35); }}
+window button.nw-pomo-primary:hover {{ background: alpha({acc}, 0.88); }}
 .nw-pill-btn {{ background: alpha({acc}, 0.20); color: {fg}; border: none; border-radius: 8px; padding: 2px 8px; min-height: 22px; font-size: 8.2pt; }}
          .nw-calc-disp {{ background: alpha({bg}, 0.55); color: {fg}; border-radius: 10px; padding: 6px 10px; font-size: 12pt; font-weight: 700; }}
          .nw-calc-btn {{ background: alpha({acc}, 0.16); color: {fg}; border: none; border-radius: 9px; font-weight: 700; }}
