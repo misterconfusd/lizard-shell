@@ -1093,7 +1093,7 @@ pub fn build_widgets_section() -> GtkBox {
     }
     root.append(&srv_card);
 
-    let st_hdr = Label::new(Some("Per-Widget Customizer (All 19 Optional Widgets)"));
+    let st_hdr = Label::new(Some("Per-Widget Customizer (All 20 Optional Widgets)"));
     st_hdr.add_css_class("ms-sec"); st_hdr.set_xalign(0.0); root.append(&st_hdr);
 
     let st_card = GtkBox::new(Orientation::Vertical, 8);
@@ -1275,7 +1275,7 @@ pub fn build_widgets_section() -> GtkBox {
     }
     root.append(&c_card);
 
-    let list_hdr = Label::new(Some("All 19 Optional Widgets (Quick Enable / Disable)"));
+    let list_hdr = Label::new(Some("All 20 Optional Widgets (Quick Enable / Disable)"));
     list_hdr.add_css_class("ms-sec"); list_hdr.set_xalign(0.0); root.append(&list_hdr);
 
     let w_card = GtkBox::new(Orientation::Vertical, 6);
