@@ -96,23 +96,66 @@ pub fn build_media_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
 }
 
 pub fn build_sys_rings(box_in: &GtkBox) -> Rc<dyn Fn()> {
-    let area = DrawingArea::new(); area.set_content_width(232); area.set_content_height(64);
+    let area = DrawingArea::new(); area.set_content_width(248); area.set_content_height(78);
     let prev = Rc::new(RefCell::new(read_cpu_times()));
     let vals = Rc::new(RefCell::new((0.0f64, read_mem_pct(), read_disk_pct(), read_bat_pct())));
     let vc = vals.clone();
     area.set_draw_func(move |_, cr, w, _| {
         let pal = read_matugen(); let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
         let (cpu, ram, dsk, bat) = *vc.borrow();
-        let mut items = vec![("CPU", cpu), ("RAM", ram), ("DSK", dsk)];
-        if let Some(b) = bat { items.push(("BAT", b)); }
+        let mut items = vec![("CPU", cpu, acc), ("RAM", ram, sec), ("DSK", dsk, acc)];
+        if let Some(b) = bat { items.push(("BAT", b, sec)); }
         let step = w as f64 / items.len() as f64;
-        for (i, (nm, v)) in items.iter().enumerate() {
-            let cx = step * (i as f64 + 0.5); let cy = 24.0; let r = 18.0;
-            cr.set_line_width(3.8);
-            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.18); cr.new_sub_path(); cr.arc(cx, cy, r, 0.0, 2.0 * PI); let _ = cr.stroke();
-            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.94); cr.new_sub_path(); cr.arc(cx, cy, r, -PI / 2.0, -PI / 2.0 + 2.0 * PI * v.clamp(0.0, 1.0)); let _ = cr.stroke();
-            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.96); cr.set_font_size(9.5); cr.move_to(cx - 11.0, cy + 3.0); let _ = cr.show_text(&format!("{:.0}%", v * 100.0));
-            cr.set_source_rgba(sec.0, sec.1, sec.2, 0.90); cr.set_font_size(8.5); cr.move_to(cx - 9.0, 56.0); let _ = cr.show_text(nm);
+        let a_start = 0.75 * PI;
+        let a_span = 1.50 * PI;
+        cr.set_line_cap(gtk4::cairo::LineCap::Round);
+        for (i, (nm, v, col)) in items.iter().enumerate() {
+            let cx = step * (i as f64 + 0.5);
+            let cy = 31.0;
+            let r = 22.0;
+            let pct = v.clamp(0.0, 1.0);
+
+            // Subtle inner dial ticks
+            cr.set_line_width(1.0);
+            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.14);
+            for t in 0..=8 {
+                let ta = a_start + a_span * (t as f64 / 8.0);
+                cr.move_to(cx + ta.cos() * (r - 5.5), cy + ta.sin() * (r - 5.5));
+                cr.line_to(cx + ta.cos() * (r - 3.5), cy + ta.sin() * (r - 3.5));
+                let _ = cr.stroke();
+            }
+
+            // Track arc
+            cr.set_line_width(4.8);
+            cr.set_source_rgba(col.0, col.1, col.2, 0.16);
+            cr.new_sub_path(); cr.arc(cx, cy, r, a_start, a_start + a_span); let _ = cr.stroke();
+
+            if pct > 0.01 {
+                // Soft glow halo
+                cr.set_line_width(8.5);
+                cr.set_source_rgba(col.0, col.1, col.2, 0.18);
+                cr.new_sub_path(); cr.arc(cx, cy, r, a_start, a_start + a_span * pct); let _ = cr.stroke();
+
+                // Main active gauge arc
+                cr.set_line_width(4.8);
+                cr.set_source_rgba(col.0, col.1, col.2, 0.96);
+                cr.new_sub_path(); cr.arc(cx, cy, r, a_start, a_start + a_span * pct); let _ = cr.stroke();
+            }
+
+            // Centered percentage
+            cr.select_font_face("JetBrainsMono Nerd Font", FontSlant::Normal, FontWeight::Bold);
+            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.97);
+            cr.set_font_size(10.0);
+            let p_txt = format!("{:.0}%", pct * 100.0);
+            let dx = if pct >= 0.995 { -13.0 } else if pct >= 0.10 { -10.5 } else { -7.5 };
+            cr.move_to(cx + dx, cy + 3.5);
+            let _ = cr.show_text(&p_txt);
+
+            // Bottom label badge
+            cr.set_source_rgba(col.0, col.1, col.2, 0.92);
+            cr.set_font_size(8.6);
+            cr.move_to(cx - 9.5, 69.0);
+            let _ = cr.show_text(nm);
         }
     });
     box_in.append(&area);
@@ -122,6 +165,73 @@ pub fn build_sys_rings(box_in: &GtkBox) -> Rc<dyn Fn()> {
         let dt = t2.saturating_sub(t1) as f64;
         let cpu = if dt > 0.0 { 1.0 - (i2.saturating_sub(i1) as f64 / dt) } else { 0.0 };
         *vals.borrow_mut() = (cpu, read_mem_pct(), read_disk_pct(), read_bat_pct());
+        ac.queue_draw();
+    })
+}
+
+pub fn build_sys_orbit(box_in: &GtkBox) -> Rc<dyn Fn()> {
+    let area = DrawingArea::new();
+    area.set_content_width(236);
+    area.set_content_height(104);
+    let prev = Rc::new(RefCell::new(read_cpu_times()));
+    let vals = Rc::new(RefCell::new((0.0f64, read_mem_pct(), read_disk_pct(), read_cpu_temp())));
+    let vc = vals.clone();
+    area.set_draw_func(move |_, cr, _, _| {
+        let pal = read_matugen();
+        let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
+        let (cpu, ram, dsk, ref temp) = *vc.borrow();
+        let (cx, cy) = (50.0, 52.0);
+        let start = -PI / 2.0;
+        cr.set_line_cap(gtk4::cairo::LineCap::Round);
+
+        let rings = [
+            (40.0, 6.2, cpu.clamp(0.0, 1.0), acc),
+            (30.0, 6.2, ram.clamp(0.0, 1.0), sec),
+            (20.0, 6.2, dsk.clamp(0.0, 1.0), fg),
+        ];
+        for (r, lw, pct, col) in rings {
+            cr.set_line_width(lw);
+            cr.set_source_rgba(col.0, col.1, col.2, 0.16);
+            cr.new_sub_path(); cr.arc(cx, cy, r, 0.0, 2.0 * PI); let _ = cr.stroke();
+
+            if pct > 0.01 {
+                cr.set_line_width(lw + 3.5);
+                cr.set_source_rgba(col.0, col.1, col.2, 0.16);
+                cr.new_sub_path(); cr.arc(cx, cy, r, start, start + 2.0 * PI * pct); let _ = cr.stroke();
+
+                cr.set_line_width(lw);
+                cr.set_source_rgba(col.0, col.1, col.2, 0.95);
+                cr.new_sub_path(); cr.arc(cx, cy, r, start, start + 2.0 * PI * pct); let _ = cr.stroke();
+            }
+        }
+
+        // Right-side telemetry legend
+        cr.select_font_face("JetBrainsMono Nerd Font", FontSlant::Normal, FontWeight::Bold);
+        let legend = [
+            (format!("CPU  {:>3.0}%", cpu * 100.0), acc, 24.0),
+            (format!("RAM  {:>3.0}%", ram * 100.0), sec, 46.0),
+            (format!("DSK  {:>3.0}%", dsk * 100.0), fg, 68.0),
+        ];
+        for (txt, col, ly) in legend {
+            cr.set_source_rgba(col.0, col.1, col.2, 0.96);
+            cr.new_sub_path(); cr.arc(114.0, ly - 3.5, 3.8, 0.0, 2.0 * PI); let _ = cr.fill();
+            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.95);
+            cr.set_font_size(10.2);
+            cr.move_to(125.0, ly);
+            let _ = cr.show_text(&txt);
+        }
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.88);
+        cr.set_font_size(9.0);
+        cr.move_to(110.0, 90.0);
+        let _ = cr.show_text(temp);
+    });
+    box_in.append(&area);
+    let ac = area.clone();
+    Rc::new(move || {
+        let (t1, i1) = *prev.borrow(); let (t2, i2) = read_cpu_times(); *prev.borrow_mut() = (t2, i2);
+        let dt = t2.saturating_sub(t1) as f64;
+        let cpu = if dt > 0.0 { 1.0 - (i2.saturating_sub(i1) as f64 / dt) } else { 0.0 };
+        *vals.borrow_mut() = (cpu, read_mem_pct(), read_disk_pct(), read_cpu_temp());
         ac.queue_draw();
     })
 }
