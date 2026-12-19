@@ -372,116 +372,120 @@ fn capture_full_pixbuf() -> Option<Pixbuf> {
     pb
 }
 
-fn show_frozen_selector(app: &Application, pb: Pixbuf) {
-    let img_w = pb.width();
-    let img_h = pb.height();
-    let Some(surf) = ImageSurface::create(Format::ARgb32, img_w, img_h).ok() else { return; };
-    if let Ok(cr) = Context::new(&surf) {
-        gtk4::prelude::GdkCairoContextExt::set_source_pixbuf(&cr, &pb, 0.0, 0.0);
-        let _ = cr.paint();
+fn quick_save_pb(pb: &Pixbuf, copy_only: bool) {
+    let dir = format!("{}/Pictures/Screenshots", std::env::var("HOME").unwrap_or_default());
+    let _ = fs::create_dir_all(&dir);
+    let ts = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let path = format!("{}/Shot_{}.png", dir, ts);
+    if pb.savev(&path, "png", &[]).is_ok() {
+        if copy_only {
+            if let Ok(bytes) = fs::read(&path) {
+                if let Ok(mut ch) = Command::new("wl-copy").args(["--type", "image/png"]).stdin(Stdio::piped()).spawn() {
+                    if let Some(mut stdin) = ch.stdin.take() { let _ = stdin.write_all(&bytes); }
+                    let _ = ch.wait();
+                }
+            }
+            let _ = fs::remove_file(&path);
+            let _ = Command::new("notify-send").args(["Screenshot", "Fullscreen copied to clipboard"]).spawn();
+        } else {
+            let _ = Command::new("notify-send").args(["Screenshot", &format!("Saved to {}", path)]).spawn();
+        }
     }
+}
+
+fn show_frozen_selector(app: &Application, pb: Pixbuf) {
+    let (img_w, img_h) = (pb.width(), pb.height());
+    let Some(surf) = ImageSurface::create(Format::ARgb32, img_w, img_h).ok() else { return; };
+    if let Ok(cr) = Context::new(&surf) { gtk4::prelude::GdkCairoContextExt::set_source_pixbuf(&cr, &pb, 0.0, 0.0); let _ = cr.paint(); }
 
     let win = gtk4::Window::builder().application(app).decorated(false).build();
-    win.init_layer_shell();
-    win.set_layer(Layer::Overlay);
-    win.set_namespace("niri-shot-select");
-    win.set_keyboard_mode(KeyboardMode::OnDemand);
-    win.set_exclusive_zone(-1);
-    for e in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] { win.set_anchor(e, true); }
+    win.init_layer_shell(); win.set_layer(Layer::Overlay); win.set_namespace("niri-shot-select");
+    win.set_keyboard_mode(KeyboardMode::OnDemand); win.set_exclusive_zone(-1);
+    for edge in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] { win.set_anchor(edge, true); }
     win.set_cursor_from_name(Some("crosshair"));
 
-    let area = DrawingArea::new();
-    area.set_hexpand(true);
-    area.set_vexpand(true);
-
-    let drag_pts: Rc<RefCell<Option<((f64, f64), (f64, f64))>>> = Rc::new(RefCell::new(None));
-    let (pri, _, _, _, _) = read_matugen_colors();
+    let (pri, bg, _surf_col, txt, brd) = read_matugen_colors();
     let (pr, pg, pb_c) = hex_to_rgb(&pri);
+    let prov = CssProvider::new();
+    prov.load_from_data(&format!(
+        ".ns-hud {{ background: alpha({bg}, 0.88); border: 1.5px solid alpha({pri}, 0.45); border-radius: 9999px; padding: 5px 10px; box-shadow: 0 6px 24px rgba(0,0,0,0.45); }}
+         button.ns-hud-btn {{ min-width: 0; min-height: 28px; background: alpha({pri}, 0.14); background-image: none; color: {txt}; border: 1px solid alpha({brd}, 0.5); border-radius: 9999px; padding: 0 12px; font-weight: 700; font-size: 8.8pt; box-shadow: none; }}
+         button.ns-hud-btn:hover {{ background: {pri}; color: {bg}; border-color: {pri}; }}
+         .ns-hud-hint {{ color: alpha({txt}, 0.72); font-size: 8.4pt; font-weight: 600; padding: 0 6px; }}",
+        bg = bg, pri = pri, txt = txt, brd = brd
+    ));
+    if let Some(d) = Display::default() { gtk4::style_context_add_provider_for_display(&d, &prov, gtk4::STYLE_PROVIDER_PRIORITY_USER); }
 
+    let ov = gtk4::Overlay::new();
+    let area = DrawingArea::new(); area.set_hexpand(true); area.set_vexpand(true);
+    let drag_pts: Rc<RefCell<Option<((f64, f64), (f64, f64))>>> = Rc::new(RefCell::new(None));
     {
-        let dp = drag_pts.clone();
-        let sf = surf.clone();
+        let (dp, sf) = (drag_pts.clone(), surf);
         area.set_draw_func(move |_, cr, w, h| {
-            let wf = w as f64;
-            let hf = h as f64;
-            let sx = wf / img_w.max(1) as f64;
-            let sy = hf / img_h.max(1) as f64;
-
-            cr.save().ok();
-            cr.scale(sx, sy);
-            let _ = cr.set_source_surface(&sf, 0.0, 0.0);
-            let _ = cr.paint();
-            cr.restore().ok();
-
-            cr.set_source_rgba(0.03, 0.03, 0.06, 0.45);
+            let (wf, hf) = (w as f64, h as f64);
+            let (sx, sy) = (wf / img_w.max(1) as f64, hf / img_h.max(1) as f64);
+            cr.save().ok(); cr.scale(sx, sy); let _ = cr.set_source_surface(&sf, 0.0, 0.0); let _ = cr.paint(); cr.restore().ok();
+            cr.set_source_rgba(0.02, 0.02, 0.05, 0.48);
             if let Some(((x0, y0), (x1, y1))) = *dp.borrow() {
-                let rx = x0.min(x1).clamp(0.0, wf);
-                let ry = y0.min(y1).clamp(0.0, hf);
-                let rw = (x1 - x0).abs().min(wf - rx);
-                let rh = (y1 - y0).abs().min(hf - ry);
+                let (rx, ry) = (x0.min(x1).clamp(0.0, wf), y0.min(y1).clamp(0.0, hf));
+                let (rw, rh) = ((x1 - x0).abs().min(wf - rx), (y1 - y0).abs().min(hf - ry));
                 if rw > 2.0 && rh > 2.0 {
-                    cr.rectangle(0.0, 0.0, wf, ry);
-                    cr.rectangle(0.0, ry + rh, wf, hf - (ry + rh));
-                    cr.rectangle(0.0, ry, rx, rh);
-                    cr.rectangle(rx + rw, ry, wf - (rx + rw), rh);
-                    let _ = cr.fill();
-
-                    cr.set_source_rgb(pr, pg, pb_c);
-                    cr.set_line_width(2.0);
-                    cr.rectangle(rx, ry, rw, rh);
+                    cr.rectangle(0.0, 0.0, wf, ry); cr.rectangle(0.0, ry + rh, wf, hf - (ry + rh));
+                    cr.rectangle(0.0, ry, rx, rh); cr.rectangle(rx + rw, ry, wf - (rx + rw), rh); let _ = cr.fill();
+                    cr.set_source_rgba(pr, pg, pb_c, 0.22); cr.set_line_width(1.0);
+                    for g in [1.0 / 3.0, 2.0 / 3.0] {
+                        cr.move_to(rx + rw * g, ry); cr.line_to(rx + rw * g, ry + rh);
+                        cr.move_to(rx, ry + rh * g); cr.line_to(rx + rw, ry + rh * g);
+                    }
                     let _ = cr.stroke();
-
+                    cr.set_source_rgb(pr, pg, pb_c); cr.set_line_width(2.0); cr.rectangle(rx, ry, rw, rh); let _ = cr.stroke();
+                    for (cx, cy) in [(rx, ry), (rx + rw, ry), (rx, ry + rh), (rx + rw, ry + rh)] {
+                        cr.new_sub_path(); cr.arc(cx, cy, 4.2, 0.0, std::f64::consts::TAU); let _ = cr.fill();
+                    }
                     let badge = format!("{} × {}", (rw / sx).round() as i32, (rh / sy).round() as i32);
-                    cr.select_font_face("Sans", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
-                    cr.set_font_size(12.0);
+                    cr.set_font_size(11.5);
                     if let Ok(ext) = cr.text_extents(&badge) {
-                        let bx = rx;
-                        let by = if ry > 28.0 { ry - 24.0 } else { ry + 6.0 };
-                        cr.set_source_rgba(0.08, 0.08, 0.12, 0.88);
-                        draw_rounded_rect(cr, bx, by, ext.width() + 14.0, 20.0, 6.0);
-                        let _ = cr.fill();
-                        cr.set_source_rgb(1.0, 1.0, 1.0);
-                        cr.move_to(bx + 7.0, by + 14.0);
-                        let _ = cr.show_text(&badge);
+                        let by = if ry > 30.0 { ry - 26.0 } else { ry + 8.0 };
+                        cr.set_source_rgba(0.06, 0.06, 0.10, 0.92); draw_rounded_rect(cr, rx, by, ext.width() + 16.0, 22.0, 11.0); let _ = cr.fill();
+                        cr.set_source_rgb(pr, pg, pb_c); cr.move_to(rx + 8.0, by + 15.0); let _ = cr.show_text(&badge);
                     }
                     return;
                 }
             }
-            cr.rectangle(0.0, 0.0, wf, hf);
-            let _ = cr.fill();
+            cr.rectangle(0.0, 0.0, wf, hf); let _ = cr.fill();
         });
     }
+    ov.set_child(Some(&area));
+
+    let hud = GtkBox::new(Orientation::Horizontal, 6);
+    hud.add_css_class("ns-hud"); hud.set_halign(Align::Center); hud.set_valign(Align::Start); hud.set_margin_top(16);
+    let hint = gtk4::Label::new(Some("Drag Region  •")); hint.add_css_class("ns-hud-hint");
+    let b_full = Button::with_label("⛶ Edit Fullscreen"); b_full.add_css_class("ns-hud-btn");
+    let b_cp = Button::with_label("📋 Copy Full"); b_cp.add_css_class("ns-hud-btn");
+    let b_sv = Button::with_label("💾 Save Full"); b_sv.add_css_class("ns-hud-btn");
+    let b_esc = Button::with_label("✕ Esc"); b_esc.add_css_class("ns-hud-btn");
+    hud.append(&hint); hud.append(&b_full); hud.append(&b_cp); hud.append(&b_sv); hud.append(&b_esc);
+    ov.add_overlay(&hud);
+
+    { let (w, a, p) = (win.clone(), app.clone(), pb.clone()); b_full.connect_clicked(move |_| { w.close(); open_editor(&a, p.clone()); }); }
+    { let (w, p) = (win.clone(), pb.clone()); b_cp.connect_clicked(move |_| { w.close(); quick_save_pb(&p, true); }); }
+    { let (w, p) = (win.clone(), pb.clone()); b_sv.connect_clicked(move |_| { w.close(); quick_save_pb(&p, false); }); }
+    { let w = win.clone(); b_esc.connect_clicked(move |_| w.close()); }
 
     let drag = GestureDrag::new();
-    {
-        let dp = drag_pts.clone(); let a = area.clone();
-        drag.connect_drag_begin(move |_, x, y| { *dp.borrow_mut() = Some(((x, y), (x, y))); a.queue_draw(); });
-    }
-    {
-        let dp = drag_pts.clone(); let a = area.clone();
-        drag.connect_drag_update(move |g, dx, dy| {
-            if let Some((x0, y0)) = g.start_point() {
-                *dp.borrow_mut() = Some(((x0, y0), (x0 + dx, y0 + dy)));
-                a.queue_draw();
-            }
-        });
-    }
+    { let (dp, a) = (drag_pts.clone(), area.clone()); drag.connect_drag_begin(move |_, x, y| { *dp.borrow_mut() = Some(((x, y), (x, y))); a.queue_draw(); }); }
+    { let (dp, a) = (drag_pts, area.clone()); drag.connect_drag_update(move |g, dx, dy| { if let Some((x0, y0)) = g.start_point() { *dp.borrow_mut() = Some(((x0, y0), (x0 + dx, y0 + dy))); a.queue_draw(); } }); }
     {
         let (a, w_c, app_c, pb_c) = (area.clone(), win.clone(), app.clone(), pb.clone());
         drag.connect_drag_end(move |g, dx, dy| {
             let mut crop: Option<Pixbuf> = None;
             if let Some((x0, y0)) = g.start_point() {
-                let sx = img_w as f64 / a.width().max(1) as f64;
-                let sy = img_h as f64 / a.height().max(1) as f64;
-                let rx = (x0.min(x0 + dx) * sx).round() as i32;
-                let ry = (y0.min(y0 + dy) * sy).round() as i32;
-                let rw = (dx.abs() * sx).round() as i32;
-                let rh = (dy.abs() * sy).round() as i32;
+                let (sx, sy) = (img_w as f64 / a.width().max(1) as f64, img_h as f64 / a.height().max(1) as f64);
+                let (rx, ry) = ((x0.min(x0 + dx) * sx).round() as i32, (y0.min(y0 + dy) * sy).round() as i32);
+                let (rw, rh) = ((dx.abs() * sx).round() as i32, (dy.abs() * sy).round() as i32);
                 if rw > 4 && rh > 4 {
-                    let x = rx.clamp(0, img_w.saturating_sub(1));
-                    let y = ry.clamp(0, img_h.saturating_sub(1));
-                    let w = rw.min(img_w - x);
-                    let h = rh.min(img_h - y);
+                    let (x, y) = (rx.clamp(0, img_w.saturating_sub(1)), ry.clamp(0, img_h.saturating_sub(1)));
+                    let (w, h) = (rw.min(img_w - x), rh.min(img_h - y));
                     if w > 1 && h > 1 { crop = Some(pb_c.new_subpixbuf(x, y, w, h)); }
                 }
             }
@@ -495,16 +499,11 @@ fn show_frozen_selector(app: &Application, pb: Pixbuf) {
     let (w_k, app_k, pb_k) = (win.clone(), app.clone(), pb);
     kc.connect_key_pressed(move |_, k, _, _| {
         if k == Key::Escape { w_k.close(); glib::Propagation::Stop }
-        else if k == Key::Return || k == Key::f || k == Key::F {
-            let full = pb_k.clone();
-            w_k.close();
-            open_editor(&app_k, full);
-            glib::Propagation::Stop
-        } else { glib::Propagation::Proceed }
+        else if k == Key::Return || k == Key::f || k == Key::F { let full = pb_k.clone(); w_k.close(); open_editor(&app_k, full); glib::Propagation::Stop }
+        else { glib::Propagation::Proceed }
     });
     win.add_controller(kc);
-
-    win.set_child(Some(&area));
+    win.set_child(Some(&ov));
     win.present();
 }
 
@@ -532,8 +531,8 @@ fn open_editor(app: &Application, cropped_pb: Pixbuf) {
         let on_pri = if pri_lum > 0.52 { "#11111b" } else { "#ffffff" };
         let css = format!(
             "window.ns-win {{ background-color: {bg}; color: {txt}; }}
-             .ns-bar {{ background-color: {surf_col}; color: {txt}; border: 2px solid {brd}; border-radius: 14px; padding: 6px 10px; }}
-             .ns-tool, .ns-btn {{ background-image: none; min-height: 30px; min-width: 0; border-radius: 9px; padding: 0 12px; margin: 0; font-weight: 600; font-size: 9pt; box-shadow: none; outline: none; }}
+             .ns-bar {{ background-color: alpha({surf_col}, 0.92); color: {txt}; border: 1.5px solid alpha({pri}, 0.42); border-radius: 9999px; padding: 6px 14px; box-shadow: 0 6px 24px rgba(0,0,0,0.40); }}
+             .ns-tool, .ns-btn {{ background-image: none; min-height: 30px; min-width: 0; border-radius: 9999px; padding: 0 12px; margin: 0; font-weight: 600; font-size: 9pt; box-shadow: none; outline: none; }}
              .ns-tool label, .ns-btn label {{ padding: 0; margin: 0; }}
              .ns-tool {{ background-color: transparent; color: {txt}; border: 1px solid transparent; }}
              .ns-tool:hover {{ background-color: alpha({txt}, 0.10); }}
