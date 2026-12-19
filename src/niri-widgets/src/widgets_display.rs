@@ -371,226 +371,225 @@ pub fn build_analog_clock(box_in: &GtkBox) -> Rc<dyn Fn()> {
 }
 
 pub fn build_pomo_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
-    // 0 = Focus (25m), 1 = Short (5m), 2 = Long (15m), 3 = Custom
+    // 0 = 25m Focus, 1 = 5m Short, 2 = 15m Long
     let mode = Rc::new(Cell::new(0u8));
     let total_secs = Rc::new(Cell::new(1500u32));
     let secs = Rc::new(Cell::new(1500u32));
     let run = Rc::new(Cell::new(false));
     let done_count = Rc::new(Cell::new(0u8));
 
-    // 1. Equal-width Segmented Mode Bar (never overflows)
-    let mode_row = GtkBox::new(Orientation::Horizontal, 3);
-    mode_row.add_css_class("nw-pomo-seg");
-    mode_row.set_homogeneous(true);
-    let b_f = Button::with_label("Focus");  b_f.add_css_class("nw-pomo-tab"); b_f.add_css_class("active");
-    let b_s = Button::with_label("Short");  b_s.add_css_class("nw-pomo-tab");
-    let b_l = Button::with_label("Long");   b_l.add_css_class("nw-pomo-tab");
-    let b_c = Button::with_label("Custom"); b_c.add_css_class("nw-pomo-tab");
-    mode_row.append(&b_f); mode_row.append(&b_s); mode_row.append(&b_l); mode_row.append(&b_c);
-    box_in.append(&mode_row);
-
-    // 2. Custom Duration Row (auto-focuses entry + quick -5m/+5m buttons)
-    let cust_row = GtkBox::new(Orientation::Horizontal, 4);
-    cust_row.set_visible(false);
-    let b_c_sub = Button::with_label("-5m"); b_c_sub.add_css_class("nw-pomo-step");
-    let ent_min = gtk4::Entry::new();
-    ent_min.add_css_class("nw-pomo-entry");
-    ent_min.set_placeholder_text(Some("Min"));
-    ent_min.set_text("45");
-    ent_min.set_width_chars(4);
-    ent_min.set_max_width_chars(4);
-    gtk4::prelude::EntryExt::set_alignment(&ent_min, 0.5);
-    let eg = gtk4::GestureClick::new();
-    { let em_c = ent_min.clone(); eg.connect_pressed(move |_, _, _, _| { em_c.grab_focus(); }); }
-    ent_min.add_controller(eg);
-    ent_min.set_hexpand(true);
-    let b_c_add = Button::with_label("+5m"); b_c_add.add_css_class("nw-pomo-step");
-    let b_set = Button::with_label("Set"); b_set.add_css_class("nw-pomo-tab"); b_set.add_css_class("active");
-    cust_row.append(&b_c_sub); cust_row.append(&ent_min); cust_row.append(&b_c_add); cust_row.append(&b_set);
-    box_in.append(&cust_row);
-
-    // 3. Centered 270° Glow-Arc Ring
     let area = DrawingArea::new();
-    area.set_content_width(236);
-    area.set_content_height(112);
+    area.set_content_width(220);
+    area.set_content_height(162);
     area.set_hexpand(true);
+
+    let draw_pill = |cr: &gtk4::cairo::Context, x: f64, y: f64, w: f64, h: f64| {
+        let r = h * 0.5;
+        cr.new_sub_path();
+        cr.arc(x + w - r, y + r, r, -PI / 2.0, 0.0);
+        cr.arc(x + w - r, y + h - r, r, 0.0, PI / 2.0);
+        cr.arc(x + r, y + h - r, r, PI / 2.0, PI);
+        cr.arc(x + r, y + r, r, PI, 1.5 * PI);
+        cr.close_path();
+    };
+
     {
         let (mc, tc, sc, rc, dc) = (mode.clone(), total_secs.clone(), secs.clone(), run.clone(), done_count.clone());
         area.set_draw_func(move |_, cr, w, _| {
             let pal = read_matugen();
-            let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
-            let col = if mc.get() == 1 || mc.get() == 2 { sec } else { acc };
-            let (cx, cy, r) = (w as f64 * 0.5, 54.0, 41.0);
+            let (bg, fg, acc, sec) = (pal.bg_rgb, pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
+            let wf = w as f64;
+            let cx = wf * 0.5;
+            let col = if mc.get() == 0 { acc } else { sec };
+            cr.set_line_cap(gtk4::cairo::LineCap::Round);
+
+            // 1. Top 3 minimal capsule pills: [ 25m ] [ 5m ] [ 15m ]
+            let labels = ["25m", "5m", "15m"];
+            let pw = 46.0;
+            let ph = 20.0;
+            let gap = 6.0;
+            let start_x = cx - (pw * 3.0 + gap * 2.0) * 0.5;
+            cr.select_font_face("JetBrainsMono Nerd Font", FontSlant::Normal, FontWeight::Bold);
+            cr.set_font_size(8.2);
+            for (i, lbl) in labels.iter().enumerate() {
+                let px = start_x + i as f64 * (pw + gap);
+                let py = 2.0;
+                let active = mc.get() as usize == i;
+                draw_pill(cr, px, py, pw, ph);
+                if active {
+                    cr.set_source_rgba(col.0, col.1, col.2, 0.96);
+                    let _ = cr.fill();
+                    cr.set_source_rgba(bg.0, bg.1, bg.2, 1.0);
+                } else {
+                    cr.set_source_rgba(fg.0, fg.1, fg.2, 0.08);
+                    let _ = cr.fill_preserve();
+                    cr.set_source_rgba(fg.0, fg.1, fg.2, 0.14);
+                    cr.set_line_width(1.0);
+                    let _ = cr.stroke();
+                    cr.set_source_rgba(fg.0, fg.1, fg.2, 0.78);
+                }
+                let tx = px + pw * 0.5 - (lbl.len() as f64 * 2.5);
+                cr.move_to(tx, py + 13.0);
+                let _ = cr.show_text(lbl);
+            }
+
+            // 2. Center 270° Zen Glow-Arc Ring
+            let cy = 76.0;
+            let r = 40.0;
             let a_start = 0.75 * PI;
             let a_span = 1.50 * PI;
             let tot = tc.get().max(1) as f64;
             let frac = (sc.get() as f64 / tot).clamp(0.0, 1.0);
-            cr.set_line_cap(gtk4::cairo::LineCap::Round);
 
-            cr.set_line_width(1.0);
-            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.14);
-            for t in 0..=12 {
-                let ta = a_start + a_span * (t as f64 / 12.0);
-                cr.move_to(cx + ta.cos() * (r - 6.0), cy + ta.sin() * (r - 6.0));
-                cr.line_to(cx + ta.cos() * (r - 4.0), cy + ta.sin() * (r - 4.0));
-                let _ = cr.stroke();
-            }
-
-            cr.set_line_width(5.5);
-            cr.set_source_rgba(col.0, col.1, col.2, 0.16);
+            cr.set_line_width(5.0);
+            cr.set_source_rgba(col.0, col.1, col.2, 0.15);
             cr.new_sub_path(); cr.arc(cx, cy, r, a_start, a_start + a_span); let _ = cr.stroke();
 
             if frac > 0.005 {
-                cr.set_line_width(10.0);
-                cr.set_source_rgba(col.0, col.1, col.2, 0.18);
+                cr.set_line_width(9.5);
+                cr.set_source_rgba(col.0, col.1, col.2, 0.16);
                 cr.new_sub_path(); cr.arc(cx, cy, r, a_start, a_start + a_span * frac); let _ = cr.stroke();
 
-                cr.set_line_width(5.5);
+                cr.set_line_width(5.0);
                 cr.set_source_rgba(col.0, col.1, col.2, 0.96);
                 cr.new_sub_path(); cr.arc(cx, cy, r, a_start, a_start + a_span * frac); let _ = cr.stroke();
 
                 let end_a = a_start + a_span * frac;
                 let (lx, ly) = (cx + end_a.cos() * r, cy + end_a.sin() * r);
                 cr.set_source_rgba(fg.0, fg.1, fg.2, 0.98);
-                cr.new_sub_path(); cr.arc(lx, ly, 3.0, 0.0, 2.0 * PI); let _ = cr.fill();
+                cr.new_sub_path(); cr.arc(lx, ly, 2.8, 0.0, 2.0 * PI); let _ = cr.fill();
             }
 
+            // Centered time readout
             let s = sc.get();
-            cr.select_font_face("JetBrainsMono Nerd Font", FontSlant::Normal, FontWeight::Bold);
             cr.set_source_rgba(fg.0, fg.1, fg.2, 0.98);
-            cr.set_font_size(18.0);
+            cr.set_font_size(17.5);
             let t_str = format!("{:02}:{:02}", s / 60, s % 60);
-            let dx = if s >= 6000 { -32.5 } else { -27.0 };
+            let dx = if s >= 6000 { -32.0 } else { -26.5 };
             cr.move_to(cx + dx, cy + 4.0);
             let _ = cr.show_text(&t_str);
 
+            // Minimal Zen status label
             let st_txt = if rc.get() {
-                match mc.get() { 0 => "FOCUS", 1 => "SHORT", 2 => "LONG", _ => "CUSTOM" }
-            } else { "READY" };
-            cr.set_source_rgba(col.0, col.1, col.2, 0.92);
-            cr.set_font_size(8.2);
-            cr.move_to(cx - (st_txt.len() as f64 * 2.4), cy + 19.0);
+                if mc.get() == 0 { "ZEN FOCUS" } else { "REST" }
+            } else { "PAUSED" };
+            cr.set_source_rgba(col.0, col.1, col.2, 0.90);
+            cr.set_font_size(7.8);
+            cr.move_to(cx - (st_txt.len() as f64 * 2.3), cy + 18.0);
             let _ = cr.show_text(st_txt);
 
+            // Subtle session streak dots
             let done = dc.get() % 4;
             for i in 0..4u8 {
-                let d_x = cx - 15.0 + i as f64 * 10.0;
-                cr.new_sub_path(); cr.arc(d_x, 101.0, 2.6, 0.0, 2.0 * PI);
-                if i < done { cr.set_source_rgba(acc.0, acc.1, acc.2, 0.95); }
-                else { cr.set_source_rgba(fg.0, fg.1, fg.2, 0.20); }
+                let d_x = cx - 12.0 + i as f64 * 8.0;
+                cr.new_sub_path(); cr.arc(d_x, 121.0, 2.1, 0.0, 2.0 * PI);
+                if i < done { cr.set_source_rgba(acc.0, acc.1, acc.2, 0.92); }
+                else { cr.set_source_rgba(fg.0, fg.1, fg.2, 0.18); }
                 let _ = cr.fill();
             }
+
+            // 3. Bottom pure capsule buttons: [ ▶ Start ]  ( ↺ )
+            let by = 132.0;
+            let bh = 26.0;
+            let start_w = 104.0;
+            let rst_d = 26.0;
+            let total_bw = start_w + 8.0 + rst_d;
+            let bx0 = cx - total_bw * 0.5;
+
+            draw_pill(cr, bx0, by, start_w, bh);
+            cr.set_source_rgba(col.0, col.1, col.2, 0.96);
+            let _ = cr.fill();
+            cr.set_source_rgba(bg.0, bg.1, bg.2, 1.0);
+            cr.set_font_size(8.8);
+            let b_lbl = if rc.get() { "⏸  Pause" } else { "▶  Start" };
+            cr.move_to(bx0 + start_w * 0.5 - 23.0, by + 16.5);
+            let _ = cr.show_text(b_lbl);
+
+            // Circular reset capsule
+            let rx = bx0 + start_w + 8.0;
+            draw_pill(cr, rx, by, rst_d, bh);
+            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.10);
+            let _ = cr.fill_preserve();
+            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.18);
+            cr.set_line_width(1.0);
+            let _ = cr.stroke();
+            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.88);
+            cr.set_font_size(10.0);
+            cr.move_to(rx + 8.5, by + 17.0);
+            let _ = cr.show_text("↺");
         });
     }
     box_in.append(&area);
 
-    // 4. Clean Bottom Action Dock: [ -1m ] [ ▶ Start ] [ ↺ ] [ +1m ]
-    let dock = GtkBox::new(Orientation::Horizontal, 5);
-    let b_minus = Button::with_label("-1m"); b_minus.add_css_class("nw-pomo-step"); b_minus.set_size_request(36, 28);
-    let b_tog   = Button::with_label("▶ Start"); b_tog.add_css_class("nw-pomo-primary"); b_tog.set_hexpand(true); b_tog.set_size_request(-1, 28);
-    let b_rst   = Button::with_label("↺"); b_rst.add_css_class("nw-pomo-step"); b_rst.set_size_request(30, 28);
-    let b_plus  = Button::with_label("+1m"); b_plus.add_css_class("nw-pomo-step"); b_plus.set_size_request(36, 28);
-    dock.append(&b_minus); dock.append(&b_tog); dock.append(&b_rst); dock.append(&b_plus);
-    box_in.append(&dock);
-
-    let tabs = [b_f.clone(), b_s.clone(), b_l.clone(), b_c.clone()];
-    let set_preset = {
-        let (mc, tc, sc, rc, bt, ac, cr_box, tbs) = (mode.clone(), total_secs.clone(), secs.clone(), run.clone(), b_tog.clone(), area.clone(), cust_row.clone(), tabs);
-        Rc::new(move |m_idx: u8, dur: u32, show_cust: bool| {
-            rc.set(false); mc.set(m_idx); tc.set(dur); sc.set(dur);
-            bt.set_label("▶ Start");
-            cr_box.set_visible(show_cust);
-            for (i, t) in tbs.iter().enumerate() {
-                if i == m_idx as usize { t.add_css_class("active"); } else { t.remove_css_class("active"); }
+    // Direct canvas click handling for the 3 top pills & 2 bottom capsule buttons
+    let click = gtk4::GestureClick::new();
+    {
+        let (mc, tc, sc, rc, ac) = (mode.clone(), total_secs.clone(), secs.clone(), run.clone(), area.clone());
+        click.connect_pressed(move |_, _, x, y| {
+            let wf = ac.width().max(220) as f64;
+            let cx = wf * 0.5;
+            if y <= 26.0 {
+                let pw = 46.0; let gap = 6.0;
+                let start_x = cx - (pw * 3.0 + gap * 2.0) * 0.5;
+                for (i, dur) in [1500u32, 300, 900].iter().enumerate() {
+                    let px = start_x + i as f64 * (pw + gap);
+                    if x >= px && x <= px + pw {
+                        rc.set(false); mc.set(i as u8); tc.set(*dur); sc.set(*dur);
+                        ac.queue_draw();
+                        return;
+                    }
+                }
+            } else if y >= 128.0 {
+                let start_w = 104.0; let rst_d = 26.0;
+                let bx0 = cx - (start_w + 8.0 + rst_d) * 0.5;
+                let rx = bx0 + start_w + 8.0;
+                if x >= bx0 && x <= bx0 + start_w {
+                    if sc.get() == 0 { sc.set(tc.get()); }
+                    rc.set(!rc.get());
+                    ac.queue_draw();
+                } else if x >= rx && x <= rx + rst_d {
+                    rc.set(false);
+                    sc.set(tc.get());
+                    ac.queue_draw();
+                }
             }
-            ac.queue_draw();
-        })
-    };
-    { let sp = set_preset.clone(); b_f.connect_clicked(move |_| sp(0, 1500, false)); }
-    { let sp = set_preset.clone(); b_s.connect_clicked(move |_| sp(1, 300, false)); }
-    { let sp = set_preset.clone(); b_l.connect_clicked(move |_| sp(2, 900, false)); }
-    {
-        let (sp, em) = (set_preset.clone(), ent_min.clone());
-        b_c.connect_clicked(move |_| {
-            let mins = em.text().trim().parse::<u32>().unwrap_or(45).clamp(1, 180);
-            sp(3, mins * 60, true);
-            em.grab_focus();
         });
     }
-    {
-        let (sp, em) = (set_preset.clone(), ent_min.clone());
-        let apply_custom = Rc::new(move || {
-            let mins = em.text().trim().parse::<u32>().unwrap_or(45).clamp(1, 180);
-            em.set_text(&mins.to_string());
-            sp(3, mins * 60, true);
-        });
-        let ac1 = apply_custom.clone(); b_set.connect_clicked(move |_| ac1());
-        let ac2 = apply_custom.clone(); ent_min.connect_activate(move |_| ac2());
-        let (sp_sub, em_sub) = (set_preset.clone(), ent_min.clone());
-        b_c_sub.connect_clicked(move |_| {
-            let m = em_sub.text().trim().parse::<u32>().unwrap_or(45).saturating_sub(5).max(1);
-            em_sub.set_text(&m.to_string());
-            sp_sub(3, m * 60, true);
-        });
-        let (sp_add, em_add) = (set_preset.clone(), ent_min.clone());
-        b_c_add.connect_clicked(move |_| {
-            let m = (em_add.text().trim().parse::<u32>().unwrap_or(45) + 5).min(180);
-            em_add.set_text(&m.to_string());
-            sp_add(3, m * 60, true);
-        });
-    }
+    area.add_controller(click);
 
+    // Scroll wheel over ring adjusts minutes (+/- 1m) cleanly without extra buttons
+    let scroll = gtk4::EventControllerScroll::new(gtk4::EventControllerScrollFlags::VERTICAL);
     {
-        let (sc, tc, ac) = (secs.clone(), total_secs.clone(), area.clone());
-        b_minus.connect_clicked(move |_| {
-            let ns = sc.get().saturating_sub(60).max(60);
-            sc.set(ns); if ns > tc.get() { tc.set(ns); }
-            ac.queue_draw();
+        let (sc, tc, rc, ac) = (secs.clone(), total_secs.clone(), run.clone(), area.clone());
+        scroll.connect_scroll(move |_, _, dy| {
+            if !rc.get() {
+                let cur = sc.get();
+                let next = if dy < 0.0 { (cur + 60).min(7200) } else { cur.saturating_sub(60).max(60) };
+                sc.set(next);
+                tc.set(next);
+                ac.queue_draw();
+            }
+            glib::Propagation::Stop
         });
     }
-    {
-        let (sc, tc, ac) = (secs.clone(), total_secs.clone(), area.clone());
-        b_plus.connect_clicked(move |_| {
-            let ns = (sc.get() + 60).min(10800);
-            sc.set(ns); if ns > tc.get() { tc.set(ns); }
-            ac.queue_draw();
-        });
-    }
+    area.add_controller(scroll);
 
-    {
-        let (sc, tc, rc, bt, ac) = (secs.clone(), total_secs.clone(), run.clone(), b_tog.clone(), area.clone());
-        b_tog.connect_clicked(move |_| {
-            if sc.get() == 0 { sc.set(tc.get()); }
-            let next = !rc.get();
-            rc.set(next);
-            bt.set_label(if next { "⏸ Pause" } else { "▶ Start" });
-            ac.queue_draw();
-        });
-    }
-    {
-        let (sc, tc, rc, bt, ac) = (secs.clone(), total_secs.clone(), run.clone(), b_tog.clone(), area.clone());
-        b_rst.connect_clicked(move |_| {
-            rc.set(false); sc.set(tc.get()); bt.set_label("▶ Start"); ac.queue_draw();
-        });
-    }
-
-    let (ac_u, bt_u) = (area, b_tog);
+    let ac_u = area;
     Rc::new(move || {
         if run.get() && secs.get() > 0 {
             secs.set(secs.get() - 1);
             if secs.get() == 0 {
                 run.set(false);
-                bt_u.set_label("▶ Start");
-                if mode.get() == 0 || mode.get() == 3 {
+                if mode.get() == 0 {
                     done_count.set(done_count.get().wrapping_add(1));
-let _ = std::process::Command::new("notify-send").args(["Pomodoro Focus", "Focus session complete! Time for a break."]).spawn();
-} else {
-let _ = std::process::Command::new("notify-send").args(["Pomodoro Break", "Break finished! Ready to focus."]).spawn();
-}
-}
-}
-ac_u.queue_draw();
-})
+                    let _ = std::process::Command::new("notify-send").args(["Zen Focus", "Focus session complete."]).spawn();
+                } else {
+                    let _ = std::process::Command::new("notify-send").args(["Zen Rest", "Break complete."]).spawn();
+                }
+            }
+        }
+        ac_u.queue_draw();
+    })
 }
 
 pub fn build_simple_cards(th_box: &GtkBox, q_box: &GtkBox, tr_box: &GtkBox) -> Rc<dyn Fn()> {
