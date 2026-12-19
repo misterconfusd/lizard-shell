@@ -43,7 +43,7 @@ pub fn fetch_weather() -> String {
     let city = get_kv("wx_city", "Colombo");
     let lat = get_kv("wx_lat", "6.9271");
     let lon = get_kv("wx_lon", "79.8612");
-    let url = format!("https://open-meteo.com{}https://open-meteo.com{}&longitude=longitude={}&current_weather=true", lat, lon);
+    let url = format!("https://api.open-meteo.com/v1/forecast?latitude={}&longitude={}&current_weather=true", lat, lon);
     if let Ok(out) = Command::new("curl").args(["-fsSL", "--max-time", "5", &url]).output() {
         if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
             if let Some(t) = v["current_weather"]["temperature"].as_f64() {
@@ -201,7 +201,7 @@ pub fn refresh_weather_now() -> WeatherReport {
     let lat = get_kv("wx_lat", "6.9271");
     let lon = get_kv("wx_lon", "79.8612");
     let url = format!(
-        "https://open-meteo.com{}https://open-meteo.com{}&longitude=longitude={}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m",
+        "https://api.open-meteo.com/v1/forecast?latitude={}&longitude={}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m",
         lat, lon
     );
     if let Ok(out) = Command::new("curl").args(["-fsSL", "--max-time", "6", &url]).output() {
