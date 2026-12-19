@@ -1,162 +1,19 @@
-/* Inset bottom status bar label without clipping Kvantum's native button heights */
-QStatusBar QLabel {
-    padding-left: 12px;
-    padding-bottom: 4px;
-}
-
-/* Fix embedded QLineEdit filter boxes inside table headers (Throne VPN / NekoBox) */
-QHeaderView QLineEdit {
-    padding: 1px 4px;
-    margin: 0px;
-    min-height: 0px;
-    max-height: 20px;
-    border-radius: 4px;
-}
-
-QHeaderView::section {
-    padding-top: 2px;
-    padding-bottom: 2px;
-}
-
-/* Clean Waybar-style Text-Only QMenu (Aligned Columns & No Clipping) */
-QMenu {
-    icon-size: 0px;
-    background-color: #180b09;
-    color: #f9dcd8;
-    border: 2px solid #ffb4ab;
-    border-radius: 10px;
-    padding: 6px;
-}
-
-QMenu::item {
-    background-color: transparent;
-    color: #f9dcd8;
-    padding: 6px 26px 6px 12px;
-    margin: 2px 0px;
-    border-radius: 6px;
-}
-
-QMenu::icon {
-    width: 0px;
-    height: 0px;
-}
-
-QMenu::indicator {
-    width: 0px;
-    height: 0px;
-}
-
-QMenu::item:selected {
-    background-color: #372624;
-    color: #ffb4ab;
-}
-
-QMenu::item:disabled {
-    background-color: transparent;
-    color: #a38b88;
-}
-
-QMenu::separator {
-    height: 1px;
-    background: #554240;
-    margin: 4px 8px;
-}
-
-/* Properties Dialog, Tabs & Button Spacing */
-QDialog {
-    background-color: #180b09;
-    color: #f9dcd8;
-}
-
-QDialog > QTabWidget {
-    margin: 12px 12px 6px 12px;
-}
-
-QTabWidget::pane {
-    background-color: #271816;
-    border: 1px solid #554240;
-    border-radius: 10px;
-    padding: 12px;
-    margin-top: 6px;
-}
-
-QTabBar::tab {
-    background-color: #2b1c1a;
-    color: #dcc0bd;
-    padding: 6px 14px;
-    margin-right: 6px;
-    border-radius: 8px;
-}
-
-QTabBar::tab:selected {
-    background-color: #ffb4ab;
-    color: #690004;
-}
-
-QDialogButtonBox {
-    margin: 6px 12px 12px 12px;
-}
-
-QDialogButtonBox QPushButton {
-    background-color: #2b1c1a;
-    color: #f9dcd8;
-    border: 1px solid #554240;
-    padding: 6px 18px;
-    margin-left: 8px;
-    border-radius: 8px;
-}
-
-QDialogButtonBox QPushButton:hover {
-    background-color: #372624;
-    border: 1px solid #ffb4ab;
-    color: #ffb4ab;
-}
-
-/* Selected Desktop Icon Label */
-Fm--DesktopWindow QListView::item:selected {
-    background-color: #ffb4ab;
-    color: #690004;
-    border-radius: 6px;
-}
-
-/* Clean Matte QToolTip matching Waybar */
-QToolTip {
-    background-color: #180b09;
-    color: #f9dcd8;
-    border: 2px solid #ffb4ab;
-    border-radius: 10px;
-    padding: 8px 12px;
-}
-
-/* Theme QTreeView / QListView selections inside dialogs (Open With, Preferences, etc.) */
-QDialog QTreeView, QDialog QListView {
-    background-color: #271816;
-    color: #f9dcd8;
-    border: 1px solid #554240;
-    border-radius: 8px;
-    padding: 4px;
-    outline: 0px;
-}
-
-QDialog QTreeView::item, QDialog QListView::item {
-    padding: 4px 8px;
-    border-radius: 6px;
-}
-
-QDialog QTreeView::item:selected, QDialog QListView::item:selected {
-    background-color: #ffb4ab;
-    color: #690004;
-}
-
-QDialog > QVBoxLayout, QDialog > QGridLayout {
-    margin: 12px;
-}
-
-/* Keep pcmanfm-qt desktop canvas transparent so swaybg wallpaper shows behind icons */
-PCManFM--DesktopWindow,
-Fm--DesktopWindow,
-Fm--DesktopWindow > QWidget,
-Fm--DesktopWindow QListView {
-    background-color: transparent;
-    border: none;
-}
+QWidget { background-color: #11111b; color: #cdd6f4; selection-background-color: #cba6f7; selection-color: #11111b; }
+QMainWindow, QDialog { background-color: #11111b; }
+QAbstractItemView, QTextEdit, QPlainTextEdit, QScrollArea { background-color: #181825; border: none; border-radius: 10px; }
+QFrame, QGroupBox { background-color: #1e1e2e; border: 1px solid #585b70; border-radius: 10px; padding: 8px; }
+QPushButton, QToolButton { background-color: #1e1e2e; color: #cdd6f4; border: 1px solid #585b70; border-radius: 8px; padding: 4px 8px; }
+QPushButton:hover, QToolButton:hover { background-color: #313244; border-color: #cba6f7; }
+QPushButton:checked, QPushButton:default { background-color: #cba6f7; color: #11111b; border-color: #cba6f7; font-weight: bold; }
+QLineEdit, QComboBox, QSpinBox { background-color: #1e1e2e; color: #cdd6f4; border: 1px solid #585b70; border-radius: 8px; padding: 4px 8px; }
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus { border-color: #cba6f7; }
+QTabBar::tab { background: transparent; color: #bac2de; padding: 6px 14px; margin: 2px; border-radius: 8px; }
+QTabBar::tab:selected { background-color: #313244; color: #cba6f7; font-weight: bold; }
+QMenu { background-color: #1e1e2e; border: 1px solid #cba6f7; border-radius: 12px; padding: 6px; }
+QMenu::item { padding: 5px 14px; border-radius: 8px; }
+QMenu::item:selected { background-color: #313244; color: #cba6f7; }
+QScrollBar:vertical { background: transparent; width: 6px; }
+QScrollBar:horizontal { background: transparent; height: 6px; }
+QScrollBar::handle { background: #313244; border-radius: 3px; min-height: 24px; }
+QScrollBar::handle:hover { background: #cba6f7; }
+QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
