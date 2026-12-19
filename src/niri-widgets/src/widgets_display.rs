@@ -488,35 +488,67 @@ pub fn build_pomo_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
                 let _ = cr.fill();
             }
 
-            // 3. Bottom pure capsule buttons: [ ▶ Start ]  ( ↺ )
+            // 3. Bottom pure capsule buttons: [ ▶ Start ]  ( Reset Vector Icon )
             let by = 132.0;
             let bh = 26.0;
             let start_w = 104.0;
             let rst_d = 26.0;
             let total_bw = start_w + 8.0 + rst_d;
-            let bx0 = cx - total_bw * 0.5;
+            let bx0 = (cx - total_bw * 0.5).round();
 
             draw_pill(cr, bx0, by, start_w, bh);
             cr.set_source_rgba(col.0, col.1, col.2, 0.96);
             let _ = cr.fill();
-            cr.set_source_rgba(bg.0, bg.1, bg.2, 1.0);
-            cr.set_font_size(8.8);
-            let b_lbl = if rc.get() { "⏸  Pause" } else { "▶  Start" };
-            cr.move_to(bx0 + start_w * 0.5 - 23.0, by + 16.5);
-            let _ = cr.show_text(b_lbl);
 
-            // Circular reset capsule
-            let rx = bx0 + start_w + 8.0;
+            // Crisp vector Play / Pause glyph + centered label
+            cr.set_source_rgba(bg.0, bg.1, bg.2, 1.0);
+            let b_txt = if rc.get() { "Pause" } else { "Start" };
+            cr.set_font_size(9.5);
+            let ext = cr.text_extents(b_txt).unwrap();
+            let icon_w = 8.0;
+            let gap_t = 5.0;
+            let group_w = icon_w + gap_t + ext.width();
+            let gx = (bx0 + (start_w - group_w) * 0.5).round();
+            let gy = by + bh * 0.5;
+            if rc.get() {
+                cr.rectangle(gx, gy - 4.0, 2.2, 8.0);
+                cr.rectangle(gx + 4.2, gy - 4.0, 2.2, 8.0);
+                let _ = cr.fill();
+            } else {
+                cr.new_sub_path();
+                cr.move_to(gx, gy - 4.5);
+                cr.line_to(gx + 7.0, gy);
+                cr.line_to(gx, gy + 4.5);
+                cr.close_path();
+                let _ = cr.fill();
+            }
+            cr.move_to((gx + icon_w + gap_t).round(), (gy + ext.height() * 0.5 - 0.5).round());
+            let _ = cr.show_text(b_txt);
+
+            // Circular reset capsule with centered vector circular arrow
+            let rx = (bx0 + start_w + 8.0).round();
             draw_pill(cr, rx, by, rst_d, bh);
             cr.set_source_rgba(fg.0, fg.1, fg.2, 0.10);
             let _ = cr.fill_preserve();
-            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.18);
+            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.20);
             cr.set_line_width(1.0);
             let _ = cr.stroke();
-            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.88);
-            cr.set_font_size(10.0);
-            cr.move_to(rx + 8.5, by + 17.0);
-            let _ = cr.show_text("↺");
+
+            let (rcx, rcy, rr) = (rx + rst_d * 0.5, by + bh * 0.5, 4.8);
+            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.92);
+            cr.set_line_width(1.55);
+            cr.new_sub_path();
+            cr.arc(rcx, rcy, rr, -0.35 * PI, 1.35 * PI);
+            let _ = cr.stroke();
+            // Crisp arrowhead at arc start (-0.35 * PI)
+            let ax = rcx + (-0.35 * PI).cos() * rr;
+            let ay = rcy + (-0.35 * PI).sin() * rr;
+            cr.new_sub_path();
+            cr.move_to(ax + 0.5, ay + 0.5);
+            cr.line_to(ax - 3.6, ay - 0.4);
+            cr.line_to(ax - 0.8, ay - 3.6);
+            cr.close_path();
+            let _ = cr.fill();
         });
     }
     box_in.append(&area);
