@@ -13,7 +13,9 @@ use widgets_display::*;
 use widgets_interactive::*;
 
 static TOGGLE_LAYER: AtomicBool = AtomicBool::new(false);
+static REFRESH_WX: AtomicBool = AtomicBool::new(false);
 extern "C" fn handle_usr1(_: c_int) { TOGGLE_LAYER.store(true, Ordering::Relaxed); }
+extern "C" fn handle_usr2(_: c_int) { REFRESH_WX.store(true, Ordering::Relaxed); }
 
 fn load_pos(key: &str, dx: i32, dy: i32, sw: i32, sh: i32) -> (i32, i32) {
     if let Some((a, b)) = get_kv(&format!("{}_pos", key), "").split_once(',') {
@@ -49,6 +51,9 @@ fn main() {
         sa.sa_sigaction = handle_usr1 as *const () as usize;
         sa.sa_flags = 0;
         libc::sigaction(libc::SIGUSR1, &sa, std::ptr::null_mut());
+        let mut sa2: libc::sigaction = std::mem::zeroed();
+        sa2.sa_sigaction = handle_usr2 as *const () as usize;
+        libc::sigaction(libc::SIGUSR2, &sa2, std::ptr::null_mut());
     }
     let app = Application::builder().application_id("org.niri.widgets").build();
     app.connect_activate(|app| {
@@ -82,6 +87,7 @@ fn main() {
             ("binary", "BINARY CLOCK", (sw - 450).max(20), 185, 200, 120, false),
             ("sys_orbit", "ORBIT RINGS", (sw - 280).max(20), 395, 260, 130, false),
             ("thermals_pulse", "THERMAL PULSE", (sw - 530).max(20), 495, 250, 125, false),
+            ("weather", "WEATHER STATION", 260, 125, 270, 140, false),
         ];
 
         let mut wins: Vec<(String, Window, Rc<dyn Fn()>)> = Vec::with_capacity(specs.len());
@@ -108,6 +114,7 @@ fn main() {
         let u_clocks = build_digital_and_binary_clocks(&boxes[15], &boxes[16]);
         let u_orbit = build_sys_orbit(&boxes[17]);
         let u_tpulse = build_thermal_pulse(&boxes[18]);
+        let u_weather = build_weather_widget(&boxes[19]);
 
         let is_top = Rc::new(Cell::new(false));
         let last_cfg = Rc::new(Cell::new(SystemTime::UNIX_EPOCH));
@@ -116,6 +123,7 @@ fn main() {
         let tick = Rc::new(Cell::new(0u32));
 
         glib::timeout_add_local(Duration::from_millis(250), move || {
+            if REFRESH_WX.swap(false, Ordering::Relaxed) { u_weather(); }
             if TOGGLE_LAYER.swap(false, Ordering::Relaxed) {
                 let top = !is_top.get(); is_top.set(top);
                 let lyr = if top { Layer::Overlay } else { Layer::Bottom };
@@ -145,6 +153,7 @@ fn main() {
                 if wins[15].1.is_visible() || wins[16].1.is_visible() { u_clocks(); }
                 if wins[17].1.is_visible() { u_orbit(); }
                 if wins[18].1.is_visible() { u_tpulse(); }
+                if wins[19].1.is_visible() { u_weather(); }
             }
             if n % 60 == 0 { unsafe { libc::malloc_trim(0); } }
             glib::ControlFlow::Continue

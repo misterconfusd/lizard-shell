@@ -43,7 +43,7 @@ pub fn fetch_weather() -> String {
     let city = get_kv("wx_city", "Colombo");
     let lat = get_kv("wx_lat", "6.9271");
     let lon = get_kv("wx_lon", "79.8612");
-    let url = format!("https://open-meteo.com{}&longitude={}&current_weather=true", lat, lon);
+    let url = format!("https://open-meteo.com{}https://open-meteo.com{}&longitude=longitude={}&current_weather=true", lat, lon);
     if let Ok(out) = Command::new("curl").args(["-fsSL", "--max-time", "5", &url]).output() {
         if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
             if let Some(t) = v["current_weather"]["temperature"].as_f64() {
@@ -156,4 +156,93 @@ pub fn read_power_details() -> (Option<f64>, String) {
         }
     }
     (bat, "AC Power  •  Optimal".into())
+}
+
+#[derive(Clone)]
+pub struct WeatherReport {
+    pub city: String,
+    pub temp: f64,
+    pub feels: f64,
+    pub hum: i64,
+    pub wind: f64,
+    pub code: i64,
+    pub cond: String,
+    pub updated: String,
+}
+
+pub fn weather_cache_path() -> String {
+    format!("{}/.cache/niri-weather.json", env::var("HOME").unwrap_or_default())
+}
+
+pub fn load_cached_weather() -> WeatherReport {
+    let city_def = get_kv("wx_city", "Colombo");
+    if let Ok(raw) = fs::read_to_string(weather_cache_path()) {
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) {
+            return WeatherReport {
+                city: v["city"].as_str().unwrap_or(&city_def).to_string(),
+                temp: v["temp"].as_f64().unwrap_or(29.0),
+                feels: v["feels"].as_f64().unwrap_or(31.0),
+                hum: v["hum"].as_i64().unwrap_or(72),
+                wind: v["wind"].as_f64().unwrap_or(11.0),
+                code: v["code"].as_i64().unwrap_or(1),
+                cond: v["cond"].as_str().unwrap_or("Partly Cloudy").to_string(),
+                updated: v["updated"].as_str().unwrap_or("Tap ↻ to sync").to_string(),
+            };
+        }
+    }
+    WeatherReport {
+        city: city_def, temp: 29.0, feels: 31.0, hum: 72, wind: 11.0,
+        code: 1, cond: "Partly Cloudy".into(), updated: "Tap ↻ to sync".into(),
+    }
+}
+
+pub fn refresh_weather_now() -> WeatherReport {
+    let city = get_kv("wx_city", "Colombo");
+    let lat = get_kv("wx_lat", "6.9271");
+    let lon = get_kv("wx_lon", "79.8612");
+    let url = format!(
+        "https://open-meteo.com{}https://open-meteo.com{}&longitude=longitude={}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m",
+        lat, lon
+    );
+    if let Ok(out) = Command::new("curl").args(["-fsSL", "--max-time", "6", &url]).output() {
+        if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
+            let cur = &v["current"];
+            if let Some(t) = cur["temperature_2m"].as_f64() {
+                let code = cur["weather_code"].as_i64().unwrap_or(0);
+                let cond = match code {
+                    0 => "Clear Sky",
+                    1..=3 => "Partly Cloudy",
+                    45 | 48 => "Foggy",
+                    51..=67 => "Rain",
+                    71..=77 => "Snow",
+                    80..=82 => "Showers",
+                    95..=99 => "Thunderstorm",
+                    _ => "Mild",
+                }.to_string();
+                let now_s = Command::new("date").args(["+%H:%M"]).output().ok()
+                    .map(|o| format!("Synced {}", String::from_utf8_lossy(&o.stdout).trim()))
+                    .unwrap_or_else(|| "Synced now".into());
+                let rep = WeatherReport {
+                    city: city.clone(),
+                    temp: t,
+                    feels: cur["apparent_temperature"].as_f64().unwrap_or(t),
+                    hum: cur["relative_humidity_2m"].as_i64().unwrap_or(70),
+                    wind: cur["wind_speed_10m"].as_f64().unwrap_or(8.0),
+                    code,
+                    cond,
+                    updated: now_s,
+                };
+                let json = format!(
+                    "{{\"city\":\"{}\",\"temp\":{:.1},\"feels\":{:.1},\"hum\":{},\"wind\":{:.1},\"code\":{},\"cond\":\"{}\",\"updated\":\"{}\"}}\n",
+                    rep.city.replace('"', ""), rep.temp, rep.feels, rep.hum, rep.wind, rep.code, rep.cond, rep.updated
+                );
+                let _ = fs::write(weather_cache_path(), json);
+                return rep;
+            }
+        }
+    }
+    let mut cached = load_cached_weather();
+    cached.city = city;
+    cached.updated = "Offline (cached)".into();
+    cached
 }
