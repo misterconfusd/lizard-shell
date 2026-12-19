@@ -540,7 +540,8 @@ fn open_editor(app: &Application, cropped_pb: Pixbuf) {
              .ns-btn {{ background-color: alpha({txt}, 0.10); color: {txt}; border: none; }}
              .ns-btn:hover {{ background-color: alpha({txt}, 0.18); }}
              .ns-btn.primary {{ background-color: {pri}; color: {on_pri}; font-weight: bold; }}
-             button.ns-swatch {{ background-image: none; min-width: 22px; min-height: 22px; border-radius: 999px; border: 2px solid {brd}; padding: 0; margin: 0 1px; box-shadow: none; }}
+             button.ns-swatch {{ background-image: none; min-width: 24px; min-height: 24px; border-radius: 9999px; border: 2px solid {brd}; padding: 0; margin: 0 2px; box-shadow: none; }}
+             colorbutton, colorbutton > button, colorbutton color-swatch, colorbutton color-swatch > overlay {{ min-width: 26px; min-height: 26px; border-radius: 9999px; padding: 0; margin: 0 2px; }}
              .ns-entry {{ background-color: {bg}; color: {txt}; border: 2px solid {pri}; border-radius: 10px; padding: 5px 12px; }}"
         );
         let prov = CssProvider::new();
@@ -612,7 +613,7 @@ fn open_editor(app: &Application, cropped_pb: Pixbuf) {
         }
 
         let cd = ColorDialog::new();
-        let cb = ColorDialogButton::builder()
+        let cb = ColorDialogButton::builder().valign(Align::Center).width_request(26).height_request(26)
             .dialog(&cd)
             .rgba(&RGBA::new(0.95, 0.55, 0.66, 1.0))
             .build();
