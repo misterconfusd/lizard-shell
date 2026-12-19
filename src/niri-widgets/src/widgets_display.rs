@@ -645,6 +645,189 @@ pub fn build_digital_and_binary_clocks(dig_box: &GtkBox, bin_box: &GtkBox) -> Rc
     })
 }
 
+fn draw_weather_icon(cr: &gtk4::cairo::Context, code: i64, cx: f64, cy: f64, sc: f64, phase: f64, fg: (f64, f64, f64), acc: (f64, f64, f64), sec: (f64, f64, f64)) {
+    let draw_cloud = |ox: f64, oy: f64, s: f64, alpha: f64| {
+        cr.new_sub_path();
+        cr.arc(cx + ox - 8.5 * s, cy + oy + 2.5 * s, 7.2 * s, 0.5 * PI, 1.5 * PI);
+        cr.arc(cx + ox - 2.0 * s, cy + oy - 3.5 * s, 9.2 * s, PI, 2.0 * PI);
+        cr.arc(cx + ox + 7.5 * s, cy + oy + 0.5 * s, 7.5 * s, 1.5 * PI, 0.5 * PI);
+        cr.close_path();
+        cr.set_source_rgba(fg.0, fg.1, fg.2, alpha);
+        let _ = cr.fill_preserve();
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.45);
+        cr.set_line_width(1.1 * s);
+        let _ = cr.stroke();
+    };
+    let draw_sun = |ox: f64, oy: f64, s: f64| {
+        let pulse = 1.0 + 0.08 * (phase * 2.0).sin();
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.18);
+        cr.new_sub_path(); cr.arc(cx + ox, cy + oy, 15.0 * s * pulse, 0.0, 2.0 * PI); let _ = cr.fill();
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.90);
+        cr.set_line_width(1.8 * s);
+        for k in 0..8 {
+            let a = phase * 0.45 + (k as f64) * (PI / 4.0);
+            cr.move_to(cx + ox + a.cos() * 11.0 * s, cy + oy + a.sin() * 11.0 * s);
+            cr.line_to(cx + ox + a.cos() * 14.5 * s, cy + oy + a.sin() * 14.5 * s);
+            let _ = cr.stroke();
+        }
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.98);
+        cr.new_sub_path(); cr.arc(cx + ox, cy + oy, 8.2 * s, 0.0, 2.0 * PI); let _ = cr.fill();
+    };
+    match code {
+        0 => draw_sun(0.0, 0.0, sc),
+        1..=3 => {
+            let drift = (phase * 1.1).sin() * 1.8 * sc;
+            draw_sun(-6.5 * sc, -6.5 * sc, sc * 0.78);
+            draw_cloud(drift, 2.5 * sc, sc * 0.95, 0.94);
+        }
+        45 | 48 => {
+            draw_cloud(0.0, -3.5 * sc, sc * 0.85, 0.72);
+            cr.set_line_width(1.8 * sc);
+            for (i, dy) in [6.0, 10.5, 15.0].iter().enumerate() {
+                let shift = (phase * 1.4 + i as f64).sin() * 3.0 * sc;
+                cr.set_source_rgba(sec.0, sec.1, sec.2, 0.75);
+                cr.move_to(cx - 11.0 * sc + shift, cy + dy * sc);
+                cr.line_to(cx + 11.0 * sc + shift, cy + dy * sc);
+                let _ = cr.stroke();
+            }
+        }
+        51..=67 | 80..=82 => {
+            draw_cloud(0.0, -4.5 * sc, sc * 0.92, 0.92);
+            cr.set_line_width(1.7 * sc);
+            for (i, dx) in [-7.5, -1.5, 4.5, 10.0].iter().enumerate() {
+                let t = ((phase * 1.8 + i as f64 * 0.31) % 1.0 + 1.0) % 1.0;
+                let ry = cy + (4.5 + t * 11.0) * sc;
+                let rx = cx + dx * sc - t * 3.5 * sc;
+                cr.set_source_rgba(acc.0, acc.1, acc.2, (1.0 - t * 0.65) * 0.95);
+                cr.move_to(rx, ry);
+                cr.line_to(rx - 2.2 * sc, ry + 5.2 * sc);
+                let _ = cr.stroke();
+            }
+        }
+        95..=99 => {
+            draw_cloud(0.0, -5.0 * sc, sc * 0.94, 0.90);
+            let flash = ((phase * 3.5).sin() * 0.5 + 0.5).powf(2.0);
+            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.45 + 0.55 * flash);
+            cr.new_sub_path();
+            cr.move_to(cx + 1.0 * sc, cy + 2.0 * sc);
+            cr.line_to(cx - 4.0 * sc, cy + 10.0 * sc);
+            cr.line_to(cx + 0.5 * sc, cy + 10.0 * sc);
+            cr.line_to(cx - 2.5 * sc, cy + 19.0 * sc);
+            cr.line_to(cx + 6.5 * sc, cy + 8.5 * sc);
+            cr.line_to(cx + 1.8 * sc, cy + 8.5 * sc);
+            cr.close_path();
+            let _ = cr.fill();
+        }
+        71..=77 => {
+            draw_cloud(0.0, -4.5 * sc, sc * 0.92, 0.92);
+            for (i, dx) in [-7.0, 0.0, 7.0].iter().enumerate() {
+                let t = ((phase * 1.1 + i as f64 * 0.37) % 1.0 + 1.0) % 1.0;
+                let sy = cy + (5.0 + t * 12.0) * sc;
+                let sx = cx + dx * sc + (phase * 2.0 + i as f64).sin() * 2.0 * sc;
+                cr.set_source_rgba(fg.0, fg.1, fg.2, 0.95);
+                cr.new_sub_path(); cr.arc(sx, sy, 1.8 * sc, 0.0, 2.0 * PI); let _ = cr.fill();
+            }
+        }
+        _ => draw_cloud(0.0, 0.0, sc, 0.92),
+    }
+}
+
+pub fn build_weather_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
+    let report = Arc::new(Mutex::new(load_cached_weather()));
+    let syncing = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let phase = Rc::new(Cell::new(0.0f64));
+
+    let top_row = GtkBox::new(Orientation::Horizontal, 6);
+    let city_lbl = Label::new(Some(&get_kv("wx_city", "Local Weather").to_uppercase()));
+    city_lbl.add_css_class("nw-hdr"); city_lbl.set_xalign(0.0); city_lbl.set_hexpand(true);
+    let btn_ref = Button::with_label("↻ Refresh");
+    btn_ref.add_css_class("nw-pill-btn");
+    top_row.append(&city_lbl); top_row.append(&btn_ref);
+    box_in.append(&top_row);
+
+    let area = DrawingArea::new();
+    area.set_content_width(256);
+    area.set_content_height(132);
+    {
+        let (rep_c, sync_c, ph_c) = (report.clone(), syncing.clone(), phase.clone());
+        area.set_draw_func(move |_, cr, w, _| {
+            let pal = read_matugen();
+            let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
+            let r = rep_c.lock().map(|g| g.clone()).unwrap_or_else(|_| load_cached_weather());
+            let wf = w as f64;
+            let ph = ph_c.get();
+            cr.set_line_cap(gtk4::cairo::LineCap::Round);
+
+            draw_weather_icon(cr, r.code, wf - 36.0, 30.0, 1.35, ph, fg, acc, sec);
+
+            cr.select_font_face("JetBrainsMono Nerd Font", FontSlant::Normal, FontWeight::Bold);
+            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.98);
+            cr.set_font_size(24.0);
+            cr.move_to(2.0, 26.0);
+            let _ = cr.show_text(&format!("{:.1}°C", r.temp));
+
+            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.96);
+            cr.set_font_size(10.5);
+            cr.move_to(2.0, 44.0);
+            let _ = cr.show_text(&r.cond);
+
+            cr.select_font_face("JetBrainsMono Nerd Font", FontSlant::Normal, FontWeight::Normal);
+            cr.set_source_rgba(sec.0, sec.1, sec.2, 0.92);
+            cr.set_font_size(9.0);
+            cr.move_to(2.0, 61.0);
+            let _ = cr.show_text(&format!("Feels {:.0}° • Hum {}% • {:.0} km/h", r.feels, r.hum, r.wind));
+
+            let slot_w = (wf - 8.0) / 3.0;
+            for (i, sl) in r.slots.iter().take(3).enumerate() {
+                let sx = i as f64 * (slot_w + 4.0);
+                let sy = 71.0;
+                let sh = 42.0;
+                cr.set_source_rgba(acc.0, acc.1, acc.2, 0.11);
+                cr.rectangle(sx, sy, slot_w, sh);
+                let _ = cr.fill();
+
+                cr.select_font_face("JetBrainsMono Nerd Font", FontSlant::Normal, FontWeight::Bold);
+                cr.set_source_rgba(sec.0, sec.1, sec.2, 0.90);
+                cr.set_font_size(8.2);
+                cr.move_to(sx + 6.0, sy + 13.0);
+                let _ = cr.show_text(&sl.label);
+
+                draw_weather_icon(cr, sl.code, sx + slot_w - 18.0, sy + 16.0, 0.58, ph + i as f64, fg, acc, sec);
+
+                cr.set_source_rgba(fg.0, fg.1, fg.2, 0.96);
+                cr.set_font_size(10.5);
+                cr.move_to(sx + 6.0, sy + 33.0);
+                let _ = cr.show_text(&format!("{:.0}°", sl.temp));
+            }
+
+            cr.select_font_face("JetBrainsMono Nerd Font", FontSlant::Normal, FontWeight::Normal);
+            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.62);
+            cr.set_font_size(8.2);
+            cr.move_to(2.0, 126.0);
+            let st = if sync_c.load(Ordering::Relaxed) { "Syncing from Open-Meteo..." } else { &r.updated };
+            let _ = cr.show_text(st);
+        });
+    }
+    box_in.append(&area);
+
+    {
+        let (ac_anim, ph_anim) = (area.clone(), phase);
+        glib::timeout_add_local(Duration::from_millis(33), move || {
+            if ac_anim.is_visible() {
+                ph_anim.set(ph_anim.get() + 0.08);
+                ac_anim.queue_draw();
+            }
+            glib::ControlFlow::Continue
+        });
+    }
+
+    let trigger_sync = {
+        let (rep_c, sync_c, br_c, cl_c, ac_c) = (report.clone(), syncing.clone(), btn_ref.clone(), city_lbl.clone(), area.clone());
+        Rc::new(move || {
+            if sync_c.swap(true, Ordering::Relaxed) { return; }
+            br_c.set_label("Syncing...");
+            cl_c.set_text(&get_kv("wx_city", "Local Weather").to_uppercase());
+            ac_c.queue_draw();
             let (rep_t, sync_t) = (rep_c.clone(), sync_c.clone());
             std::thread::spawn(move || {
                 let fresh = refresh_weather_now();
@@ -661,6 +844,7 @@ pub fn build_digital_and_binary_clocks(dig_box: &GtkBox, bin_box: &GtkBox) -> Rc
                 }
                 glib::ControlFlow::Continue
             });
+        })
     };
 
     {
