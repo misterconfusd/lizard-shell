@@ -541,7 +541,7 @@ fn open_editor(app: &Application, cropped_pb: Pixbuf) {
              .ns-btn:hover {{ background-color: alpha({txt}, 0.18); }}
              .ns-btn.primary {{ background-color: {pri}; color: {on_pri}; font-weight: bold; }}
              button.ns-swatch {{ background-image: none; min-width: 24px; min-height: 24px; border-radius: 9999px; border: 2px solid {brd}; padding: 0; margin: 0 2px; box-shadow: none; }}
-             colorbutton, colorbutton > button, colorbutton color-swatch, colorbutton color-swatch > overlay {{ min-width: 26px; min-height: 26px; border-radius: 9999px; padding: 0; margin: 0 2px; }}
+             colordialogbutton, colordialogbutton > button, colordialogbutton colorswatch, colordialogbutton colorswatch > overlay {{ min-width: 24px; min-height: 24px; border-radius: 9999px; padding: 0; margin: 0 2px; border: none; }}
              .ns-entry {{ background-color: {bg}; color: {txt}; border: 2px solid {pri}; border-radius: 10px; padding: 5px 12px; }}"
         );
         let prov = CssProvider::new();
@@ -626,7 +626,7 @@ fn open_editor(app: &Application, cropped_pb: Pixbuf) {
         for hex in ["#f38ba8", "#fab387", "#a6e3a1", "#89b4fa", &pri] {
             let sw = Button::new();
             let cls = format!("sw-{}", hex.trim_start_matches('#'));
-            sw.add_css_class("ns-swatch");
+            sw.add_css_class("ns-swatch"); sw.set_valign(Align::Center); sw.set_halign(Align::Center); sw.set_size_request(24, 24);
             sw.add_css_class(&cls);
             let p_sw = CssProvider::new();
             p_sw.load_from_data(&format!("button.ns-swatch.{} {{ background-image: none; background-color: {}; }}", cls, hex));
