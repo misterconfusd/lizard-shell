@@ -324,10 +324,10 @@ pub fn refresh_weather_now() -> WeatherReport {
                     slots,
                 };
                 let slots_json: Vec<String> = rep.slots.iter()
-                    .map(|s| format!("{\"label\":\"{}\",\"temp\":{:.1},\"code\":{}}", s.label, s.temp, s.code))
+                    .map(|s| format!("{{\"label\":\"{}\",\"temp\":{:.1},\"code\":{}}}", s.label, s.temp, s.code))
                     .collect();
                 let json = format!(
-                    "{\"city\":\"{}\",\"temp\":{:.1},\"feels\":{:.1},\"hum\":{},\"wind\":{:.1},\"code\":{},\"cond\":\"{}\",\"updated\":\"{}\",\"slots\":[{}]}\n",
+                    "{{\"city\":\"{}\",\"temp\":{:.1},\"feels\":{:.1},\"hum\":{},\"wind\":{:.1},\"code\":{},\"cond\":\"{}\",\"updated\":\"{}\",\"slots\":[{}]}}\n",
                     rep.city.replace('"', ""), rep.temp, rep.feels, rep.hum, rep.wind, rep.code, rep.cond, rep.updated, slots_json.join(",")
                 );
                 let _ = fs::write(weather_cache_path(), json);
