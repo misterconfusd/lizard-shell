@@ -3,23 +3,17 @@ set -e
 
 SRC="$HOME/.themes/Graphite-Mocha"
 CURRENT=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'")
-
 if [ "$CURRENT" = "Graphite-Dynamic-A" ]; then
-    NEXT="Graphite-Dynamic-B"
-    OLD="Graphite-Dynamic-A"
+    NEXT="Graphite-Dynamic-B"; OLD="Graphite-Dynamic-A"
 else
-    NEXT="Graphite-Dynamic-A"
-    OLD="Graphite-Dynamic-B"
+    NEXT="Graphite-Dynamic-A"; OLD="Graphite-Dynamic-B"
 fi
 
 DST="$HOME/.themes/$NEXT"
-
-# Build fresh theme folder under the new name
 rm -rf "$DST" "$HOME/.themes/Graphite-Dynamic"
 cp -r "$SRC" "$DST"
 sed -i "s/Graphite-Mocha/$NEXT/g" "$DST/index.theme"
 
-# Recolor all CSS, RC, and SVG assets with live Matugen palette
 find "$DST" -type f \( -name "*.css" -o -name "*.rc" -o -name "gtkrc" -o -name "*.svg" \) -exec sed -i \
     -e 's/#cba6f7/{{colors.primary.default.hex}}/Ig' \
     -e 's/#b4befe/{{colors.primary.default.hex}}/Ig' \
@@ -39,71 +33,60 @@ find "$DST" -type f \( -name "*.css" -o -name "*.rc" -o -name "gtkrc" -o -name "
     -e 's/#a6adc8/{{colors.outline.default.hex}}/Ig' \
     {} +
 
-MATTE_OVERRIDES='
+LIBADWAITA_DEFS='
+@define-color accent_color {{colors.primary.default.hex}};
+@define-color accent_bg_color {{colors.primary.default.hex}};
+@define-color accent_fg_color {{colors.on_primary.default.hex}};
+@define-color destructive_color {{colors.error.default.hex}};
+@define-color destructive_bg_color {{colors.error.default.hex}};
+@define-color destructive_fg_color {{colors.on_error.default.hex}};
+@define-color window_bg_color {{colors.surface_container_lowest.default.hex}};
+@define-color window_fg_color {{colors.on_surface.default.hex}};
+@define-color view_bg_color {{colors.surface_container_low.default.hex}};
+@define-color view_fg_color {{colors.on_surface.default.hex}};
+@define-color headerbar_bg_color {{colors.surface_container_low.default.hex}};
+@define-color headerbar_fg_color {{colors.on_surface.default.hex}};
+@define-color headerbar_border_color {{colors.outline_variant.default.hex}};
+@define-color card_bg_color {{colors.surface_container.default.hex}};
+@define-color card_fg_color {{colors.on_surface.default.hex}};
+@define-color popover_bg_color {{colors.surface_container_low.default.hex}};
+@define-color popover_fg_color {{colors.on_surface.default.hex}};
+@define-color dialog_bg_color {{colors.surface_container_low.default.hex}};
+@define-color dialog_fg_color {{colors.on_surface.default.hex}};
+@define-color sidebar_bg_color {{colors.surface_container_lowest.default.hex}};
+@define-color sidebar_fg_color {{colors.on_surface.default.hex}};
 menu, .menu, .context-menu, popover, popover.background, tooltip, tooltip.background {
-    background-color: {{colors.surface_container_low.default.hex}};
-    background-image: none;
-    color: {{colors.on_surface.default.hex}};
-    border: 1px solid {{colors.outline_variant.default.hex}};
+    background-color: {{colors.surface_container_low.default.hex}}; background-image: none;
+    color: {{colors.on_surface.default.hex}}; border: 1px solid {{colors.outline_variant.default.hex}};
 }
 menu menuitem:hover, .menu menuitem:hover, .context-menu menuitem:hover, popover modelbutton:hover {
-    background-color: {{colors.surface_container_high.default.hex}};
-    color: {{colors.primary.default.hex}};
+    background-color: {{colors.surface_container_high.default.hex}}; color: {{colors.primary.default.hex}};
 }
-XfdesktopWindow, XfdesktopWindow > *, .xfdesktop-icon-view {
-    background-color: transparent;
-    background-image: none;
-}
-menu separator, .menu separator, popover separator {
-    background-color: {{colors.surface_container_high.default.hex}};
-}
-NemoDesktopWindow,
-NemoDesktopWindow > *,
-.nemo-desktop.nemo-window,
-.nemo-desktop.nemo-window > widget,
-.nemo-desktop .view,
-.nemo-desktop GtkLayout {
-    background-color: transparent;
-    background-image: none;
+XfdesktopWindow, XfdesktopWindow > *, .xfdesktop-icon-view, NemoDesktopWindow, .nemo-desktop .view {
+    background-color: transparent; background-image: none;
 }
 '
 
-echo "$MATTE_OVERRIDES" >> "$DST/gtk-3.0/gtk.css"
-echo "$MATTE_OVERRIDES" >> "$DST/gtk-4.0/gtk.css"
-
-# Keep a symlink ~/.themes/Graphite-Dynamic -> active theme for root & settings.ini fallback
+echo "$LIBADWAITA_DEFS" >> "$DST/gtk-3.0/gtk.css"
+echo "$LIBADWAITA_DEFS" >> "$DST/gtk-4.0/gtk.css"
+echo "$LIBADWAITA_DEFS" >> "$DST/gtk-4.0/gtk-dark.css"
 ln -sfn "$DST" "$HOME/.themes/Graphite-Dynamic"
 
-# Update GTK3 & GTK4 user CSS and settings.ini
-rm -rf ~/.config/gtk-4.0/assets ~/.config/gtk-4.0/gtk.css ~/.config/gtk-4.0/gtk-dark.css
-ln -s "$DST/gtk-4.0/assets" ~/.config/gtk-4.0/assets
+rm -rf ~/.config/gtk-3.0/assets ~/.config/gtk-4.0/assets
+ln -sfn "$DST/gtk-3.0/assets" ~/.config/gtk-3.0/assets
+ln -sfn "$DST/gtk-4.0/assets" ~/.config/gtk-4.0/assets
 cp -f "$DST/gtk-3.0/gtk.css" ~/.config/gtk-3.0/gtk.css
 cp -f "$DST/gtk-4.0/gtk.css" ~/.config/gtk-4.0/gtk.css
 cp -f "$DST/gtk-4.0/gtk-dark.css" ~/.config/gtk-4.0/gtk-dark.css
 chmod u+w ~/.config/gtk-3.0/gtk.css ~/.config/gtk-4.0/gtk.css ~/.config/gtk-4.0/gtk-dark.css
 
 sed -i "s/^gtk-theme-name=.*/gtk-theme-name=$NEXT/" ~/.config/gtk-3.0/settings.ini ~/.config/gtk-4.0/settings.ini
+[ -f ~/.gtkrc-2.0 ] && sed -i "s/^gtk-theme-name=.*/gtk-theme-name=\"$NEXT\"/" ~/.gtkrc-2.0
 
-# Trigger live GTK3/GTK4 repaint across all open windows!
-gsettings set org.gnome.desktop.interface gtk-theme "$NEXT"
-rm -rf "$HOME/.themes/$OLD"
-
-
-
-
-# Live hot-reload GTK3/GTK4/Brave windows without restarting them
-if command -v gsettings >/dev/null 2>&1; then
-    gsettings set org.gnome.desktop.interface gtk-theme "Adwaita" 2>/dev/null || true
-    sleep 0.1
-    gsettings set org.gnome.desktop.interface gtk-theme "Graphite-Dynamic" 2>/dev/null || true
-    gsettings set org.gnome.desktop.interface color-scheme "prefer-dark" 2>/dev/null || true
-fi
-
+gsettings set org.gnome.desktop.interface gtk-theme "$NEXT" 2>/dev/null || true
+gsettings set org.gnome.desktop.interface color-scheme "prefer-dark" 2>/dev/null || true
 if [ -f ~/.config/xsettingsd/xsettingsd.conf ]; then
-    sed -i 's|^Net/ThemeName .*|Net/ThemeName "Adwaita"|' ~/.config/xsettingsd/xsettingsd.conf
-    pkill -HUP xsettingsd 2>/dev/null || true
-    sleep 0.1
-    sed -i 's|^Net/ThemeName .*|Net/ThemeName "Graphite-Dynamic"|' ~/.config/xsettingsd/xsettingsd.conf
+    sed -i "s|^Net/ThemeName .*|Net/ThemeName \"$NEXT\"|" ~/.config/xsettingsd/xsettingsd.conf
     pkill -HUP xsettingsd 2>/dev/null || (xsettingsd >/dev/null 2>&1 &)
 fi
-
+rm -rf "$HOME/.themes/$OLD"
