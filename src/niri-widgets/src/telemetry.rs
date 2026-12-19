@@ -226,8 +226,7 @@ pub fn load_cached_weather() -> WeatherReport {
 }
 
 pub fn detect_exact_location() -> Option<(String, String, String)> {
-    let geo_ip = "http://" + "https://ip-api.com";
-    let out = Command::new("curl").args(["-fsSL", "--max-time", "5", &geo_ip]).output().ok()?;
+    let out = Command::new("curl").args(["-fsSL", "--max-time", "5", "http://ip-api.com/json/?fields=city,lat,lon,status"]).output().ok()?;
     let v: serde_json::Value = serde_json::from_slice(&out.stdout).ok()?;
     if v["status"].as_str() == Some("success") {
         let city = v["city"].as_str()?.trim().to_string();
@@ -264,10 +263,9 @@ pub fn refresh_weather_now() -> WeatherReport {
             slots: default_slots(),
         };
     }
-    let api_base = String::from("https://") + "https://open-meteo.com";
     let url = format!(
-        "{}?latitude={}&longitude={}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code&forecast_days=2&timezone=auto",
-        api_base, lat, lon
+        "https://api.open-meteo.com/v1/forecast?latitude={}&longitude={}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code&forecast_days=2&timezone=auto",
+        lat, lon
     );
     if let Ok(out) = Command::new("curl").args(["-fsSL", "--max-time", "6", &url]).output() {
         if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
@@ -326,11 +324,10 @@ pub fn refresh_weather_now() -> WeatherReport {
                     slots,
                 };
                 let slots_json: Vec<String> = rep.slots.iter()
-                    .map(|s| format!("{{"label":"{}","temp":{:.1},"code":{}}}", s.label, s.temp, s.code))
+                    .map(|s| format!("{\"label\":\"{}\",\"temp\":{:.1},\"code\":{}}", s.label, s.temp, s.code))
                     .collect();
                 let json = format!(
-                    "{{"city":"{}","temp":{:.1},"feels":{:.1},"hum":{},"wind":{:.1},"code":{},"cond":"{}","updated":"{}","slots":[{}]}}
-",
+                    "{\"city\":\"{}\",\"temp\":{:.1},\"feels\":{:.1},\"hum\":{},\"wind\":{:.1},\"code\":{},\"cond\":\"{}\",\"updated\":\"{}\",\"slots\":[{}]}\n",
                     rep.city.replace('"', ""), rep.temp, rep.feels, rep.hum, rep.wind, rep.code, rep.cond, rep.updated, slots_json.join(",")
                 );
                 let _ = fs::write(weather_cache_path(), json);
