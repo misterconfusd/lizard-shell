@@ -39,7 +39,7 @@ fn base_css(pal: &MatugenPalette) -> String {
         .nw-card {{ box-shadow: 0 4px 18px alpha({acc}, 0.14), inset 0 0 0 1px alpha({acc}, 0.12); }}
         .nw-hdr {{ color: {acc}; letter-spacing: 1.3px; font-weight: 800; }}
         .nw-row-txt {{ color: {fg}; }}
-        .nw-app-lbl {{ color: {sec}; }}
+        .nw-app-lbl {{ color: alpha({fg}, 0.72); }}
         .nw-pill-btn, .nw-mitem {{ background: alpha({acc}, 0.12); background-image: none; color: {fg}; border: 1px solid alpha({acc}, 0.28); border-radius: 9999px; padding: 3px 10px; box-shadow: 0 1px 6px alpha({acc}, 0.16); }}
         .nw-pill-btn:hover, .nw-mitem:hover {{ background: alpha({acc}, 0.24); border-color: {acc}; }}
         .nw-app-tile {{ background: alpha({acc}, 0.09); background-image: none; border: 1px solid alpha({acc}, 0.22); border-radius: 14px; box-shadow: 0 2px 8px alpha({acc}, 0.12); }}
