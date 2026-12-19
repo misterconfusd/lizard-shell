@@ -255,3 +255,8 @@ cursor {
     xcursor-theme "Vimix-cursors"
     xcursor-size 24
 }
+
+layer-rule {
+    match namespace="niri-shot-select"
+    geometry-corner-radius 0
+}
