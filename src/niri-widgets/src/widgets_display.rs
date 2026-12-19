@@ -645,75 +645,165 @@ pub fn build_digital_and_binary_clocks(dig_box: &GtkBox, bin_box: &GtkBox) -> Rc
     })
 }
 
-fn draw_weather_icon(cr: &gtk4::cairo::Context, code: i64, cx: f64, cy: f64, sc: f64, _phase: f64, fg: (f64, f64, f64), acc: (f64, f64, f64), sec: (f64, f64, f64)) {
+fn draw_weather_icon(cr: &gtk4::cairo::Context, code: i64, cx: f64, cy: f64, sc: f64, phase: f64, fg: (f64, f64, f64), acc: (f64, f64, f64), sec: (f64, f64, f64)) {
     cr.set_line_cap(gtk4::cairo::LineCap::Round);
     cr.set_line_join(gtk4::cairo::LineJoin::Round);
 
-    let draw_cloud_stroke = |ox: f64, oy: f64, s: f64, col: (f64, f64, f64), alpha: f64| {
-        cr.new_sub_path();
-        cr.arc(cx + ox - 7.5 * s, cy + oy + 2.0 * s, 5.5 * s, 0.5 * PI, 1.5 * PI);
-        cr.arc(cx + ox - 1.5 * s, cy + oy - 2.5 * s, 7.2 * s, PI, 2.0 * PI);
-        cr.arc(cx + ox + 6.5 * s, cy + oy + 0.5 * s, 5.8 * s, 1.5 * PI, 0.5 * PI);
-        cr.close_path();
-        cr.set_source_rgba(col.0, col.1, col.2, alpha * 0.14);
-        let _ = cr.fill_preserve();
-        cr.set_source_rgba(col.0, col.1, col.2, alpha);
-        cr.set_line_width(1.65 * s.max(0.75));
-        let _ = cr.stroke();
-    };
-
-    let draw_sun_stroke = |ox: f64, oy: f64, s: f64| {
-        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.16);
-        cr.new_sub_path(); cr.arc(cx + ox, cy + oy, 7.5 * s, 0.0, 2.0 * PI); let _ = cr.fill();
-        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.95);
-        cr.set_line_width(1.65 * s.max(0.75));
-        cr.new_sub_path(); cr.arc(cx + ox, cy + oy, 7.5 * s, 0.0, 2.0 * PI); let _ = cr.stroke();
-        for k in 0..8 {
-            let a = (k as f64) * (PI / 4.0);
-            cr.move_to(cx + ox + a.cos() * 10.5 * s, cy + oy + a.sin() * 10.5 * s);
-            cr.line_to(cx + ox + a.cos() * 13.2 * s, cy + oy + a.sin() * 13.2 * s);
-            let _ = cr.stroke();
-        }
-    };
-
-    match code {
-        0 => draw_sun_stroke(0.0, 0.0, sc),
-        1..=3 => {
-            draw_sun_stroke(-5.5 * sc, -5.0 * sc, sc * 0.72);
-            draw_cloud_stroke(1.5 * sc, 2.5 * sc, sc * 0.92, fg, 0.92);
-        }
-        45 | 48 => {
-            draw_cloud_stroke(0.0, -3.5 * sc, sc * 0.85, sec, 0.85);
-            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.85);
-            cr.set_line_width(1.55 * sc.max(0.75));
-            for dy in [6.0, 10.0] {
-                cr.move_to(cx - 9.0 * sc, cy + dy * sc);
-                cr.line_to(cx + 9.0 * sc, cy + dy * sc);
+    // Mini version for the 3 forecast cards (sc < 0.85)
+    if sc < 0.85 {
+        let r = 9.5 * sc;
+        cr.set_line_width(1.1);
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.28);
+        cr.new_sub_path(); cr.arc(cx, cy, r, 0.0, 2.0 * PI); let _ = cr.stroke();
+        match code {
+            0 => {
+                cr.set_source_rgba(acc.0, acc.1, acc.2, 0.95);
+                cr.new_sub_path(); cr.arc(cx, cy, r * 0.48, 0.0, 2.0 * PI); let _ = cr.fill();
+            }
+            51..=67 | 80..=82 | 95..=99 => {
+                cr.set_source_rgba(acc.0, acc.1, acc.2, 0.95);
+                for dx in [-3.2, 0.0, 3.2] {
+                    cr.move_to(cx + dx * sc, cy - 3.5 * sc);
+                    cr.line_to(cx + (dx - 2.0) * sc, cy + 4.0 * sc);
+                    let _ = cr.stroke();
+                }
+            }
+            _ => {
+                cr.set_source_rgba(sec.0, sec.1, sec.2, 0.92);
+                cr.move_to(cx - r * 0.65, cy);
+                cr.curve_to(cx - r * 0.2, cy - r * 0.55, cx + r * 0.2, cy + r * 0.55, cx + r * 0.65, cy);
                 let _ = cr.stroke();
             }
         }
+        return;
+    }
+
+    // Full-size Atmospheric Telemetry Radar & Harmonic Particle Field
+    let rad = 25.0 * sc;
+    cr.save().ok();
+
+    // Outer ambient ring & concentric polar grid
+    cr.set_line_width(1.0);
+    for (ring_f, al) in [(1.0, 0.32), (0.68, 0.18), (0.36, 0.14)] {
+        cr.set_source_rgba(acc.0, acc.1, acc.2, al);
+        cr.new_sub_path(); cr.arc(cx, cy, rad * ring_f, 0.0, 2.0 * PI); let _ = cr.stroke();
+    }
+
+    // Hairline crosshair axes
+    cr.set_source_rgba(fg.0, fg.1, fg.2, 0.10);
+    cr.move_to(cx - rad, cy); cr.line_to(cx + rad, cy); let _ = cr.stroke();
+    cr.move_to(cx, cy - rad); cr.line_to(cx, cy + rad); let _ = cr.stroke();
+
+    // Clip interior to circular radar aperture
+    cr.new_sub_path(); cr.arc(cx, cy, rad - 1.0, 0.0, 2.0 * PI); cr.clip();
+
+    // Subtle rotating radar sweep sector
+    let sweep = phase * 0.65;
+    for s in 0..10 {
+        let a0 = sweep - (s as f64) * 0.07;
+        let a1 = a0 - 0.075;
+        let al = (1.0 - s as f64 / 10.0) * 0.14;
+        cr.set_source_rgba(acc.0, acc.1, acc.2, al);
+        cr.new_sub_path();
+        cr.move_to(cx, cy);
+        cr.arc_negative(cx, cy, rad, a0, a1);
+        cr.close_path();
+        let _ = cr.fill();
+    }
+
+    match code {
+        0 => {
+            // Clear Sky: Harmonic expanding solar wavefronts + orbiting photon nodes
+            for k in 0..3 {
+                let t = ((phase * 0.42 + k as f64 * 0.333) % 1.0 + 1.0) % 1.0;
+                cr.set_line_width(1.3);
+                cr.set_source_rgba(acc.0, acc.1, acc.2, (1.0 - t) * 0.65);
+                cr.new_sub_path(); cr.arc(cx, cy, rad * (0.18 + t * 0.78), 0.0, 2.0 * PI); let _ = cr.stroke();
+            }
+            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.96);
+            cr.new_sub_path(); cr.arc(cx, cy, 4.2, 0.0, 2.0 * PI); let _ = cr.fill();
+            for n in 0..4 {
+                let a = phase * 0.8 + n as f64 * (PI / 2.0);
+                let ox = cx + a.cos() * rad * 0.68;
+                let oy = cy + a.sin() * rad * 0.68;
+                cr.set_source_rgba(fg.0, fg.1, fg.2, 0.90);
+                cr.new_sub_path(); cr.arc(ox, oy, 2.0, 0.0, 2.0 * PI); let _ = cr.fill();
+            }
+        }
         51..=67 | 80..=82 => {
-            draw_cloud_stroke(0.0, -4.0 * sc, sc * 0.92, fg, 0.92);
-            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.92);
-            cr.set_line_width(1.55 * sc.max(0.75));
-            for dx in [-5.5, 0.0, 5.5] {
-                cr.move_to(cx + dx * sc, cy + 5.5 * sc);
-                cr.line_to(cx + (dx - 2.0) * sc, cy + 11.5 * sc);
+            // Rain / Showers: High-precision diagonal Doppler precipitation vectors
+            for i in 0..14 {
+                let fi = i as f64;
+                let lane = ((fi * 0.37) % 1.0) * 2.0 - 1.0;
+                let spd = 1.25 + (i % 4) as f64 * 0.32;
+                let t = ((phase * spd + fi * 0.19) % 1.0 + 1.0) % 1.0;
+                let base_x = cx + lane * rad * 0.88;
+                let y0 = cy - rad + t * (rad * 2.15);
+                let x0 = base_x - t * rad * 0.42;
+                let len = 5.5 + (i % 3) as f64 * 2.5;
+                let alpha = (1.0 - (t - 0.5).abs() * 1.6).clamp(0.15, 0.98);
+
+                cr.set_line_width(if i % 3 == 0 { 1.7 } else { 1.15 });
+                cr.set_source_rgba(acc.0, acc.1, acc.2, alpha);
+                cr.move_to(x0, y0);
+                cr.line_to(x0 - len * 0.38, y0 + len);
                 let _ = cr.stroke();
             }
         }
         95..=99 => {
-            draw_cloud_stroke(0.0, -4.5 * sc, sc * 0.92, fg, 0.92);
-            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.96);
-            cr.set_line_width(1.65 * sc.max(0.75));
-            cr.move_to(cx + 1.0 * sc, cy + 3.5 * sc);
-            cr.line_to(cx - 2.5 * sc, cy + 9.5 * sc);
-            cr.line_to(cx + 1.5 * sc, cy + 9.5 * sc);
-            cr.line_to(cx - 1.5 * sc, cy + 15.5 * sc);
+            // Thunderstorm: Doppler rain + jagged fractal plasma discharge
+            for i in 0..9 {
+                let fi = i as f64;
+                let lane = ((fi * 0.43) % 1.0) * 2.0 - 1.0;
+                let t = ((phase * 1.9 + fi * 0.23) % 1.0 + 1.0) % 1.0;
+                let y0 = cy - rad + t * (rad * 2.1);
+                let x0 = cx + lane * rad * 0.85 - t * rad * 0.45;
+                cr.set_line_width(1.2);
+                cr.set_source_rgba(sec.0, sec.1, sec.2, 0.55);
+                cr.move_to(x0, y0);
+                cr.line_to(x0 - 2.6, y0 + 6.5);
+                let _ = cr.stroke();
+            }
+            let pulse = ((phase * 3.8).sin() * 0.5 + 0.5).powf(2.5);
+            cr.set_line_width(1.8);
+            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.35 + 0.65 * pulse);
+            cr.move_to(cx + 4.0, cy - rad * 0.65);
+            cr.line_to(cx - 5.0, cy - 2.0);
+            cr.line_to(cx + 3.0, cy + 1.0);
+            cr.line_to(cx - 6.0, cy + rad * 0.68);
             let _ = cr.stroke();
         }
-        _ => draw_cloud_stroke(0.0, 0.0, sc * 0.95, fg, 0.92),
+        _ => {
+            // Partly Cloudy / Mist / Mild: Dual Lissajous harmonic atmospheric waves
+            for (layer, (freq, amp, spd, col, lw)) in [
+                (2.0, 0.34,  0.9, acc, 1.75),
+                (3.0, 0.22, -0.7, sec, 1.30),
+                (1.0, 0.16,  0.5, fg,  1.00),
+            ].iter().enumerate() {
+                cr.set_source_rgba(col.0, col.1, col.2, 0.85 - layer as f64 * 0.18);
+                cr.set_line_width(*lw);
+                cr.new_path();
+                let steps = 36;
+                for s in 0..=steps {
+                    let u = s as f64 / steps as f64;
+                    let x = cx - rad + u * (rad * 2.0);
+                    let env = (u * PI).sin();
+                    let y = cy + (u * PI * freq + phase * spd + layer as f64).sin() * rad * amp * env;
+                    if s == 0 { cr.move_to(x, y); } else { cr.line_to(x, y); }
+                }
+                let _ = cr.stroke();
+            }
+        }
     }
+
+    cr.restore().ok();
+
+    // Leading radar sweep hairline
+    cr.set_line_width(1.2);
+    cr.set_source_rgba(acc.0, acc.1, acc.2, 0.78);
+    cr.move_to(cx, cy);
+    cr.line_to(cx + sweep.cos() * rad, cy + sweep.sin() * rad);
+    let _ = cr.stroke();
 }
 
 pub fn build_weather_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
