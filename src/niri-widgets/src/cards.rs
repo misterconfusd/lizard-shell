@@ -58,22 +58,35 @@ pub fn make_widget_win(
     card.append(&inner);
     win.set_child(Some(&card));
 
+    card.set_size_request(w_est, -1);
+    inner.set_hexpand(true);
     let apply_align = {
         let (inn, ho, k) = (inner.clone(), hdr_opt.clone(), key.to_string());
         move || {
             let g_al = get_kv("align", "left");
-            let val = get_kv(&format!("{}_align", k), &g_al);
+            let per = get_kv(&format!("{}_align", k), "");
+            let val = if per.is_empty() { g_al } else { per };
             let (al, xa) = match val.as_str() {
                 "center" => (gtk4::Align::Center, 0.5f32),
                 "right"  => (gtk4::Align::End, 1.0f32),
                 _        => (gtk4::Align::Start, 0.0f32),
             };
-            inn.set_halign(al);
-            if let Some(ref h) = ho { h.set_xalign(xa); }
+            inn.set_halign(gtk4::Align::Fill);
+            if let Some(ref h) = ho {
+                h.set_hexpand(true);
+                h.set_halign(gtk4::Align::Fill);
+                h.set_xalign(xa);
+            }
             let mut ch = inn.first_child();
             while let Some(w) = ch {
                 w.set_halign(al);
-                if let Some(lbl) = w.downcast_ref::<Label>() { lbl.set_xalign(xa); }
+                if let Some(lbl) = w.downcast_ref::<Label>() {
+                    lbl.set_halign(gtk4::Align::Fill);
+                    lbl.set_xalign(xa);
+                }
+                if let Some(bx) = w.downcast_ref::<GtkBox>() {
+                    bx.set_halign(al);
+                }
                 ch = w.next_sibling();
             }
         }
