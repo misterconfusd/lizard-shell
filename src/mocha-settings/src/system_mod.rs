@@ -1157,10 +1157,14 @@ pub fn build_widgets_section() -> GtkBox {
     }
     st_card.append(&make_action_row("format-justify-center-symbolic", "Inner Content Alignment", "Align this widget's inner content to Left, Center, or Right", &dd_w_al));
     {
-        let dda = dd_w_al.clone();
+        let (dda, cp_al) = (dd_w_al.clone(), cfg_path.clone());
         dd_w.connect_selected_notify(move |d| {
             let k = w_keys.get(d.selected() as usize).copied().unwrap_or("mond");
-            dda.set_selected(match get_kv(&format!("{}_align", k), "").as_str() { "left" => 1, "center" => 2, "right" => 3, _ => 0 });
+            let pfx = format!("{}_align=", k);
+            let cur = fs::read_to_string(&cp_al).unwrap_or_default().lines()
+                .find_map(|l| l.strip_prefix(&pfx).map(|v| v.trim().to_string()))
+                .unwrap_or_default();
+            dda.set_selected(match cur.as_str() { "left" => 1, "center" => 2, "right" => 3, _ => 0 });
         });
     }
     root.append(&st_card);
