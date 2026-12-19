@@ -30,9 +30,9 @@ input_path = '~/.config/matugen/templates/qt6ct-colors.conf'
 output_path = '~/.config/qt6ct/style-colors.conf'
 
 [templates.graphite_gtk]
-input_path = '~/.config/matugen/templates/recolor-graphite.sh'
-output_path = '~/.cache/matugen/recolor-graphite.sh'
-post_hook = 'bash ~/.cache/matugen/recolor-graphite.sh'
+input_path = '~/.config/matugen/templates/build-lizardwaita.sh'
+output_path = '~/.cache/matugen/build-lizardwaita.sh'
+post_hook = 'bash ~/.cache/matugen/build-lizardwaita.sh'
 
 [templates.foot_live]
 input_path = '~/.config/matugen/templates/foot-live.sh'
