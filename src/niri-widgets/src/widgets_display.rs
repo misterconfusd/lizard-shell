@@ -68,51 +68,61 @@ pub fn build_media_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
     box_in.append(&lbl);
     let bands = Arc::new(Mutex::new([0.04f64; 32]));
     start_audio_thread(bands.clone());
-    let smooth = Rc::new(RefCell::new([0.04f64; 32]));
-    let area = DrawingArea::new(); area.set_content_width(278); area.set_content_height(66);
-    let (bc, sm) = (bands.clone(), smooth);
+    let state = Rc::new(RefCell::new(([0.04f64; 32], [0.0f64; 32], 0.0f64)));
+    let area = DrawingArea::new(); area.set_content_width(278); area.set_content_height(72);
+    let (bc, st) = (bands.clone(), state);
     area.set_draw_func(move |_, cr, w, h| {
         if get_kv("media_show_bars", "1") == "0" { return; }
-        let pal = read_matugen(); let (acc, sec) = (pal.acc_rgb, pal.sec_rgb);
+        let pal = read_matugen(); let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
         let (wf, hf) = (w as f64, h as f64);
+        let cy = hf * 0.54;
         let raw = bc.lock().map(|g| *g).unwrap_or([0.04; 32]);
-        let mut cur = sm.borrow_mut();
-        for i in 0..32 { cur[i] = cur[i] * 0.65 + raw[i].clamp(0.02, 1.0) * 0.35; }
+        let (ref mut pos, ref mut vel, ref mut ph) = *st.borrow_mut();
+        *ph += 0.09;
 
-        let step = wf / 31.0;
-        let pts: Vec<(f64, f64)> = (0..32).map(|i| {
-            let env = ((i as f64 / 31.0) * PI).sin().powf(0.35);
-            let y = hf - 4.0 - cur[i] * env * (hf - 12.0);
-            (i as f64 * step, y)
-        }).collect();
+        for i in 0..32 {
+            let l = pos[i.saturating_sub(1)];
+            let r = pos[(i + 1).min(31)];
+            let target = raw[i].clamp(0.02, 1.0) * 0.6 + (l + r) * 0.2;
+            vel[i] = (vel[i] + (target - pos[i]) * 0.28) * 0.72;
+            pos[i] = (pos[i] + vel[i]).clamp(0.01, 1.0);
+        }
 
-        let trace = |ps: &[(f64, f64)]| {
-            cr.move_to(ps[0].0, ps[0].1);
-            for i in 0..ps.len() - 1 {
-                let (x0, y0) = ps[i]; let (x1, y1) = ps[i + 1];
-                let mx = (x0 + x1) * 0.5;
-                cr.curve_to(mx, y0, mx, y1, x1, y1);
+        let bass: f64 = pos[0..8].iter().sum::<f64>() / 8.0;
+        let mids: f64 = pos[8..20].iter().sum::<f64>() / 12.0;
+        let highs: f64 = pos[20..32].iter().sum::<f64>() / 12.0;
+
+        let draw_silk = |amp_mul: f64, freq: f64, spd: f64, energy: f64, col: (f64, f64, f64), fill_a: f64, stroke_a: f64| {
+            let steps = 96;
+            let mut pts = Vec::with_capacity(steps + 1);
+            for k in 0..=steps {
+                let u = k as f64 / steps as f64;
+                let bi = (u * 31.0) as usize;
+                let env = (u * PI).sin().powf(1.35);
+                let wave = (u * PI * freq + *ph * spd).sin() * 0.65 + (u * PI * (freq * 1.7) - *ph * spd * 0.8).cos() * 0.35;
+                let amp = (0.08 + pos[bi] * 0.65 + energy * 0.55) * amp_mul * env * (cy - 6.0);
+                pts.push((u * wf, cy - wave * amp));
             }
+            cr.new_path(); cr.move_to(0.0, hf);
+            for &(x, y) in &pts { cr.line_to(x, y); }
+            cr.line_to(wf, hf); cr.close_path();
+            let grad = gtk4::cairo::LinearGradient::new(0.0, cy - 28.0, 0.0, hf);
+            grad.add_color_stop_rgba(0.0, col.0, col.1, col.2, fill_a);
+            grad.add_color_stop_rgba(1.0, col.0, col.1, col.2, 0.0);
+            let _ = cr.set_source(&grad); let _ = cr.fill();
+
+            cr.new_path();
+            for (k, &(x, y)) in pts.iter().enumerate() { if k == 0 { cr.move_to(x, y); } else { cr.line_to(x, y); } }
+            cr.set_source_rgba(col.0, col.1, col.2, stroke_a); cr.set_line_width(1.7); let _ = cr.stroke();
         };
 
-        // Soft vertical gradient fill under smooth curve
-        cr.new_path(); trace(&pts);
-        cr.line_to(wf, hf); cr.line_to(0.0, hf); cr.close_path();
-        let grad = gtk4::cairo::LinearGradient::new(0.0, 0.0, 0.0, hf);
-        grad.add_color_stop_rgba(0.0, acc.0, acc.1, acc.2, 0.38);
-        grad.add_color_stop_rgba(0.7, sec.0, sec.1, sec.2, 0.14);
-        grad.add_color_stop_rgba(1.0, acc.0, acc.1, acc.2, 0.0);
-        let _ = cr.set_source(&grad); let _ = cr.fill();
-
-        // Secondary harmonic ribbon + glowing primary stroke
-        let pts2: Vec<(f64, f64)> = pts.iter().enumerate().map(|(i, &(x, y))| (x, hf - (hf - y) * 0.62 - (i as f64 * 0.35).sin().abs() * 2.0)).collect();
-        cr.new_path(); trace(&pts2); cr.set_source_rgba(sec.0, sec.1, sec.2, 0.45); cr.set_line_width(1.3); let _ = cr.stroke();
-        cr.new_path(); trace(&pts); cr.set_source_rgba(acc.0, acc.1, acc.2, 0.24); cr.set_line_width(5.0); let _ = cr.stroke();
-        cr.new_path(); trace(&pts); cr.set_source_rgba(acc.0, acc.1, acc.2, 0.96); cr.set_line_width(2.0); let _ = cr.stroke();
+        draw_silk(0.85, 2.5, -0.75, highs, fg,  0.10, 0.32);
+        draw_silk(1.05, 3.2,  1.15, mids,  sec, 0.18, 0.58);
+        draw_silk(1.22, 2.0,  0.85, bass,  acc, 0.28, 0.96);
     });
     box_in.append(&area);
     let ac = area.clone();
-    glib::timeout_add_local(Duration::from_millis(33), move || {
+    glib::timeout_add_local(Duration::from_millis(16), move || {
         if ac.is_visible() && AUDIO_RUNNING.load(Ordering::Relaxed) { ac.queue_draw(); }
         glib::ControlFlow::Continue
     });
