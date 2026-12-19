@@ -72,3 +72,10 @@ pub fn load_style(pfx: &str) -> WidgetStyle {
         border_a: get_kv(&format!("{}_ba", pfx), &ba.to_string()).parse().unwrap_or(ba),
     }
 }
+
+pub fn get_align_x(k: &str) -> f64 {
+    let g = get_kv("align", "left");
+    let p = get_kv(&format!("{}_align", k), "");
+    let v = if p.is_empty() { g } else { p };
+    match v.as_str() { "center" => 0.5, "right" => 1.0, _ => 0.0 }
+}
