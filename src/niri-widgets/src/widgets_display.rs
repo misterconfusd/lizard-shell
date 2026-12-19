@@ -76,14 +76,14 @@ pub fn build_media_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
         if get_kv("media_show_bars", "1") == "0" { return; }
         let acc = ac_col.get();
         let (wf, hf) = (w as f64, h as f64);
-        let cy = hf * 0.72;
+        let cy = hf * 0.64;
         let raw = bc.lock().map(|g| *g).unwrap_or([0.0; 32]);
         let active = AUDIO_RUNNING.load(Ordering::Relaxed);
         let (ref mut pos, ref mut vel, ref mut ph, ref mut last_us) = *st.borrow_mut();
         let now_us = glib::monotonic_time();
         let dt = if *last_us == 0 { 0.016 } else { ((now_us - *last_us) as f64 / 1_000_000.0).clamp(0.004, 0.05) };
         *last_us = now_us;
-        *ph += dt * 1.45;
+        *ph += dt * 0.72;
 
         for i in 0..12usize {
             let b0 = (i * 32) / 12;
@@ -101,8 +101,8 @@ pub fn build_media_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
         let mut pts = [(0.0f64, 0.0f64); 12];
         for i in 0..12usize {
             let u = i as f64 / 11.0;
-            let swell = (u * PI * 1.25 - *ph).sin() * 0.65 + (u * PI * 2.1 + *ph * 0.55).cos() * 0.35;
-            let amp = (0.10 + pos[i] * 0.85) * (cy - 10.0);
+            let swell = (u * PI * 1.15 - *ph).sin() * 0.82 + (u * PI * 1.8 - *ph * 0.5).cos() * 0.18;
+            let amp = (0.13 + pos[i] * 0.85) * (cy - 9.0);
             pts[i] = (u * wf, cy - swell * amp);
         }
 
