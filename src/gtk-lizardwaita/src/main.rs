@@ -46,9 +46,23 @@ fn build_gtk_full(c: &HashMap<String, String>, cfg: &HashMap<String, String>, gt
     )
 }
 
+fn load_m3_palette(home: &str) -> HashMap<String, String> {
+    let mut m = read_kv_file(&format!("{}/.cache/matugen/lizardwaita-m3.conf", home), false);
+    if m.is_empty() {
+        let w = read_kv_file(&format!("{}/.config/waybar/colors.css", home), true);
+        let map = [("primary","mauve"),("secondary","pink"),("tertiary","teal"),("error","red"),
+                   ("surface_container_lowest","base"),("surface_container_low","base"),
+                   ("surface_container","surface"),("surface_container_high","surface-hi"),
+                   ("surface_container_highest","surface-hi"),("on_surface","text"),
+                   ("on_surface_variant","subtext"),("outline","dim"),("outline_variant","border")];
+        for (dst_k, src_k) in map { if let Some(v) = w.get(src_k) { m.insert(dst_k.into(), v.clone()); } }
+    }
+    m
+}
+
 fn main() {
     let home = env::var("HOME").unwrap_or_default();
-    let colors = read_kv_file(&format!("{}/.config/waybar/colors.css", home), true);
+    let colors = load_m3_palette(&home);
     let cfg = read_kv_file(&format!("{}/.config/mocha-settings.conf", home), false);
     let (g3, g4, qss) = (build_gtk_full(&colors, &cfg, false), build_gtk_full(&colors, &cfg, true), css_qt::render(&colors, &cfg));
 
