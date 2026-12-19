@@ -647,99 +647,95 @@ pub fn build_digital_and_binary_clocks(dig_box: &GtkBox, bin_box: &GtkBox) -> Rc
 
 fn draw_weather_icon(cr: &gtk4::cairo::Context, code: i64, cx: f64, cy: f64, sc: f64, phase: f64, fg: (f64, f64, f64), acc: (f64, f64, f64), sec: (f64, f64, f64)) {
     cr.set_line_cap(gtk4::cairo::LineCap::Round);
+    cr.set_line_join(gtk4::cairo::LineJoin::Round);
 
-    // Compact glowing indicator pill for the 3 forecast cards
-    if sc < 0.85 {
-        let r = 6.5 * sc;
-        let grad = gtk4::cairo::RadialGradient::new(cx - r * 0.25, cy - r * 0.25, 0.5, cx, cy, r * 1.4);
-        match code {
-            0 => {
-                grad.add_color_stop_rgba(0.0, fg.0, fg.1, fg.2, 0.95);
-                grad.add_color_stop_rgba(0.6, acc.0, acc.1, acc.2, 0.85);
-                grad.add_color_stop_rgba(1.0, acc.0, acc.1, acc.2, 0.0);
-            }
-            51..=67 | 80..=82 | 95..=99 => {
-                grad.add_color_stop_rgba(0.0, acc.0, acc.1, acc.2, 0.95);
-                grad.add_color_stop_rgba(0.65, sec.0, sec.1, sec.2, 0.65);
-                grad.add_color_stop_rgba(1.0, sec.0, sec.1, sec.2, 0.0);
-            }
-            _ => {
-                grad.add_color_stop_rgba(0.0, fg.0, fg.1, fg.2, 0.80);
-                grad.add_color_stop_rgba(0.65, sec.0, sec.1, sec.2, 0.50);
-                grad.add_color_stop_rgba(1.0, sec.0, sec.1, sec.2, 0.0);
-            }
+    let draw_cloud = |ox: f64, oy: f64, s: f64, alpha: f64| {
+        cr.new_sub_path();
+        cr.arc(cx + ox - 8.5 * s, cy + oy + 2.5 * s, 7.2 * s, 0.5 * PI, 1.5 * PI);
+        cr.arc(cx + ox - 2.0 * s, cy + oy - 3.5 * s, 9.2 * s, PI, 2.0 * PI);
+        cr.arc(cx + ox + 7.5 * s, cy + oy + 0.5 * s, 7.5 * s, 1.5 * PI, 0.5 * PI);
+        cr.close_path();
+        cr.set_source_rgba(fg.0, fg.1, fg.2, alpha);
+        let _ = cr.fill_preserve();
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.35);
+        cr.set_line_width(1.0 * s.max(0.7));
+        let _ = cr.stroke();
+    };
+
+    let draw_sun = |ox: f64, oy: f64, s: f64| {
+        let glow = 1.0 + 0.05 * (phase * 1.1).sin();
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.16);
+        cr.new_sub_path(); cr.arc(cx + ox, cy + oy, 14.5 * s * glow, 0.0, 2.0 * PI); let _ = cr.fill();
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.88);
+        cr.set_line_width(1.5 * s.max(0.7));
+        for k in 0..8 {
+            let a = phase * 0.22 + (k as f64) * (PI / 4.0);
+            cr.move_to(cx + ox + a.cos() * 10.8 * s, cy + oy + a.sin() * 10.8 * s);
+            cr.line_to(cx + ox + a.cos() * 13.8 * s, cy + oy + a.sin() * 13.8 * s);
+            let _ = cr.stroke();
         }
-        let _ = cr.set_source(&grad);
-        cr.new_sub_path(); cr.arc(cx, cy, r * 1.4, 0.0, 2.0 * PI); let _ = cr.fill();
-        return;
-    }
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.96);
+        cr.new_sub_path(); cr.arc(cx + ox, cy + oy, 8.0 * s, 0.0, 2.0 * PI); let _ = cr.fill();
+    };
 
-    // Full-size Organic Fluid Aura Orb (smooth radial gradients + glowing orbital arcs + floating motes)
-    let rad = 24.0 * sc;
-    let breath = 1.0 + 0.06 * (phase * 1.6).sin();
+    let glide = (phase * 0.65).sin() * 1.4 * sc;
 
-    // 1. Ambient outer aura halo
-    let halo = gtk4::cairo::RadialGradient::new(cx, cy, rad * 0.2, cx, cy, rad * 1.35 * breath);
-    halo.add_color_stop_rgba(0.0, acc.0, acc.1, acc.2, 0.34);
-    halo.add_color_stop_rgba(0.6, sec.0, sec.1, sec.2, 0.12);
-    halo.add_color_stop_rgba(1.0, acc.0, acc.1, acc.2, 0.0);
-    let _ = cr.set_source(&halo);
-    cr.new_sub_path(); cr.arc(cx, cy, rad * 1.35 * breath, 0.0, 2.0 * PI); let _ = cr.fill();
-
-    // 2. Smooth 3D glass sphere body
-    let sphere = gtk4::cairo::RadialGradient::new(
-        cx - rad * 0.28 + (phase * 0.9).cos() * 2.0,
-        cy - rad * 0.28 + (phase * 0.9).sin() * 2.0,
-        rad * 0.12,
-        cx,
-        cy,
-        rad * 0.92,
-    );
     match code {
-        0 => {
-            sphere.add_color_stop_rgba(0.0, fg.0, fg.1, fg.2, 0.96);
-            sphere.add_color_stop_rgba(0.45, acc.0, acc.1, acc.2, 0.92);
-            sphere.add_color_stop_rgba(1.0, sec.0, sec.1, sec.2, 0.25);
+        0 => draw_sun(0.0, 0.0, sc),
+        1..=3 => {
+            draw_sun(-6.5 * sc, -6.5 * sc, sc * 0.78);
+            draw_cloud(glide, 2.5 * sc, sc * 0.95, 0.94);
         }
-        51..=67 | 80..=82 | 95..=99 => {
-            sphere.add_color_stop_rgba(0.0, acc.0, acc.1, acc.2, 0.92);
-            sphere.add_color_stop_rgba(0.55, sec.0, sec.1, sec.2, 0.68);
-            sphere.add_color_stop_rgba(1.0, acc.0, acc.1, acc.2, 0.14);
+        45 | 48 => {
+            draw_cloud(glide * 0.7, -3.5 * sc, sc * 0.85, 0.78);
+            cr.set_line_width(1.5 * sc.max(0.7));
+            for (i, dy) in [6.0, 10.2].iter().enumerate() {
+                let shift = (phase * 0.75 + i as f64 * 1.4).sin() * 2.0 * sc;
+                cr.set_source_rgba(sec.0, sec.1, sec.2, 0.72);
+                cr.move_to(cx - 10.0 * sc + shift, cy + dy * sc);
+                cr.line_to(cx + 10.0 * sc + shift, cy + dy * sc);
+                let _ = cr.stroke();
+            }
         }
-        _ => {
-            sphere.add_color_stop_rgba(0.0, fg.0, fg.1, fg.2, 0.85);
-            sphere.add_color_stop_rgba(0.55, sec.0, sec.1, sec.2, 0.58);
-            sphere.add_color_stop_rgba(1.0, acc.0, acc.1, acc.2, 0.16);
+        51..=67 | 80..=82 => {
+            draw_cloud(glide * 0.6, -4.5 * sc, sc * 0.92, 0.93);
+            cr.set_line_width(1.5 * sc.max(0.7));
+            for (i, dx) in [-6.5, -1.5, 3.5, 8.5].iter().enumerate() {
+                let t = ((phase * 1.15 + i as f64 * 0.27) % 1.0 + 1.0) % 1.0;
+                let ry = cy + (4.5 + t * 10.5) * sc;
+                let rx = cx + dx * sc - t * 3.2 * sc;
+                let alpha = (1.0 - (t - 0.5).abs() * 1.7).clamp(0.12, 0.92);
+                cr.set_source_rgba(acc.0, acc.1, acc.2, alpha);
+                cr.move_to(rx, ry);
+                cr.line_to(rx - 2.0 * sc, ry + 4.8 * sc);
+                let _ = cr.stroke();
+            }
         }
-    }
-    let _ = cr.set_source(&sphere);
-    cr.new_sub_path(); cr.arc(cx, cy, rad * 0.92, 0.0, 2.0 * PI); let _ = cr.fill();
-
-    // 3. Smooth counter-rotating luminous orbital ribbons
-    let a1 = phase * 0.65;
-    cr.set_line_width(2.0);
-    cr.set_source_rgba(fg.0, fg.1, fg.2, 0.52);
-    cr.new_sub_path(); cr.arc(cx, cy, rad * 1.05, a1, a1 + 1.35); let _ = cr.stroke();
-
-    let a2 = -phase * 0.45 + PI;
-    cr.set_line_width(1.6);
-    cr.set_source_rgba(acc.0, acc.1, acc.2, 0.72);
-    cr.new_sub_path(); cr.arc(cx, cy, rad * 1.16, a2, a2 + 1.15); let _ = cr.stroke();
-
-    // 4. Floating glowing droplets / light motes around the orb
-    let count = match code { 51..=67 | 80..=82 | 95..=99 => 5, 0 => 3, _ => 4 };
-    for i in 0..count {
-        let fi = i as f64;
-        let ang = phase * (0.55 + (i % 2) as f64 * 0.25) + fi * (2.0 * PI / count as f64);
-        let dist = rad * (0.82 + 0.24 * (phase * 1.4 + fi).sin());
-        let mx = cx + ang.cos() * dist;
-        let my = cy + ang.sin() * dist;
-        let mr = 1.6 + (i % 2) as f64 * 0.8;
-
-        cr.set_source_rgba(fg.0, fg.1, fg.2, 0.28);
-        cr.new_sub_path(); cr.arc(mx, my, mr * 2.1, 0.0, 2.0 * PI); let _ = cr.fill();
-        cr.set_source_rgba(fg.0, fg.1, fg.2, 0.92);
-        cr.new_sub_path(); cr.arc(mx, my, mr, 0.0, 2.0 * PI); let _ = cr.fill();
+        95..=99 => {
+            draw_cloud(glide * 0.6, -5.0 * sc, sc * 0.94, 0.92);
+            let pulse = 0.55 + 0.45 * ((phase * 2.2).sin() * 0.5 + 0.5);
+            cr.set_source_rgba(acc.0, acc.1, acc.2, pulse);
+            cr.new_sub_path();
+            cr.move_to(cx + 1.0 * sc, cy + 2.0 * sc);
+            cr.line_to(cx - 3.5 * sc, cy + 9.5 * sc);
+            cr.line_to(cx + 0.5 * sc, cy + 9.5 * sc);
+            cr.line_to(cx - 2.0 * sc, cy + 17.5 * sc);
+            cr.line_to(cx + 5.8 * sc, cy + 8.0 * sc);
+            cr.line_to(cx + 1.6 * sc, cy + 8.0 * sc);
+            cr.close_path();
+            let _ = cr.fill();
+        }
+        71..=77 => {
+            draw_cloud(glide * 0.6, -4.5 * sc, sc * 0.92, 0.92);
+            for (i, dx) in [-6.5, 0.0, 6.5].iter().enumerate() {
+                let t = ((phase * 0.75 + i as f64 * 0.33) % 1.0 + 1.0) % 1.0;
+                let sy = cy + (5.0 + t * 11.0) * sc;
+                let sx = cx + dx * sc + (phase * 1.2 + i as f64).sin() * 1.5 * sc;
+                cr.set_source_rgba(fg.0, fg.1, fg.2, 0.88);
+                cr.new_sub_path(); cr.arc(sx, sy, 1.5 * sc, 0.0, 2.0 * PI); let _ = cr.fill();
+            }
+        }
+        _ => draw_cloud(glide, 0.0, sc, 0.93),
     }
 }
 
