@@ -473,7 +473,7 @@ pub fn build_simple_cards(th_box: &GtkBox, q_box: &GtkBox, tr_box: &GtkBox) -> R
 
     let tac = th_area.clone();
     Rc::new(move || {
-        *th_sc.borrow_mut() = (read_cpu_temp_c(), read_power_details());
+        *th_state.borrow_mut() = (read_cpu_temp_c(), read_power_details());
         tac.queue_draw();
         l_tr.set_text(&format!("{} items", count_trash()));
     })
