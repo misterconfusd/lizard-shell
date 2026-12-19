@@ -1,268 +1,3 @@
-menu,
-.menu,
-.context-menu,
-popover,
-popover.background,
-tooltip,
-tooltip.background {
-    background-color: #181c25;
-    background-image: none;
-    color: #dfe2ef;
-    border: 1px solid #31353f;
-}
-
-menu menuitem:hover,
-.menu menuitem:hover,
-.context-menu menuitem:hover,
-popover modelbutton:hover {
-    background-color: #262a33;
-    color: #adc6ff;
-}
-
-menu separator,
-.menu separator,
-popover separator {
-    background-color: #262a33;
-}
-menu,
-.menu,
-.context-menu,
-popover,
-popover.background,
-tooltip,
-tooltip.background {
-    background-color: #181c25;
-    background-image: none;
-    color: #dfe2ef;
-    border: 1px solid #31353f;
-}
-
-menu menuitem:hover,
-.menu menuitem:hover,
-.context-menu menuitem:hover,
-popover modelbutton:hover {
-    background-color: #262a33;
-    color: #adc6ff;
-}
-
-menu separator,
-.menu separator,
-popover separator {
-    background-color: #262a33;
-}
-menu,
-.menu,
-.context-menu,
-popover,
-popover.background,
-tooltip,
-tooltip.background {
-    background-color: #181c25;
-    background-image: none;
-    color: #dfe2ef;
-    border: 1px solid #31353f;
-}
-
-menu menuitem:hover,
-.menu menuitem:hover,
-.context-menu menuitem:hover,
-popover modelbutton:hover {
-    background-color: #262a33;
-    color: #adc6ff;
-}
-
-menu separator,
-.menu separator,
-popover separator {
-    background-color: #262a33;
-}
-
-/* Dialogs, Confirmation Boxes & Action Bars */
-dialog,
-messagedialog,
-dialog.background,
-messagedialog.background,
-.dialog-vbox,
-.dialog-action-area,
-headerbar,
-actionbar {
-    background-color: #0a0e17;
-    background-image: none;
-    color: #dfe2ef;
-}
-
-messagedialog .dialog-action-area button,
-dialog .dialog-action-area button {
-    background-color: #262a33;
-    background-image: none;
-    color: #dfe2ef;
-    border: 1px solid #31353f;
-    border-radius: 6px;
-}
-
-messagedialog .dialog-action-area button:hover,
-dialog .dialog-action-area button:hover {
-    background-color: #31353f;
-    border-color: #adc6ff;
-    color: #adc6ff;
-}
-
-messagedialog .dialog-action-area button.destructive-action {
-    background-color: #ffb4ab;
-    color: #0a0e17;
-    border-color: #ffb4ab;
-}
-menu,
-.menu,
-.context-menu,
-popover,
-popover.background,
-tooltip,
-tooltip.background {
-    background-color: #181c25;
-    background-image: none;
-    color: #dfe2ef;
-    border: 1px solid #31353f;
-}
-
-menu menuitem:hover,
-.menu menuitem:hover,
-.context-menu menuitem:hover,
-popover modelbutton:hover {
-    background-color: #262a33;
-    color: #adc6ff;
-}
-
-menu separator,
-.menu separator,
-popover separator {
-    background-color: #262a33;
-}
-
-/* Dialogs, Confirmation Boxes & Action Bars */
-dialog,
-messagedialog,
-dialog.background,
-messagedialog.background,
-.dialog-vbox,
-.dialog-action-area,
-headerbar,
-actionbar {
-    background-color: #0a0e17;
-    background-image: none;
-    color: #dfe2ef;
-}
-
-messagedialog .dialog-action-area button,
-dialog .dialog-action-area button {
-    background-color: #262a33;
-    background-image: none;
-    color: #dfe2ef;
-    border: 1px solid #31353f;
-    border-radius: 6px;
-}
-
-messagedialog .dialog-action-area button:hover,
-dialog .dialog-action-area button:hover {
-    background-color: #31353f;
-    border-color: #adc6ff;
-    color: #adc6ff;
-}
-
-messagedialog .dialog-action-area button.destructive-action {
-    background-color: #ffb4ab;
-    color: #0a0e17;
-    border-color: #ffb4ab;
-}
-
-/* Dialog & Window CSD Titlebars */
-window.csd > headerbar.titlebar,
-messagedialog.csd > headerbar.titlebar,
-dialog.csd > headerbar.titlebar,
-.titlebar,
-headerbar.titlebar {
-    background-color: #181c25;
-    background-image: none;
-    color: #dfe2ef;
-    border-bottom: 1px solid #262a33;
-    box-shadow: none;
-}
-menu,
-.menu,
-.context-menu,
-popover,
-popover.background,
-tooltip,
-tooltip.background {
-    background-color: #181c25;
-    background-image: none;
-    color: #dfe2ef;
-    border: 1px solid #31353f;
-}
-
-menu menuitem:hover,
-.menu menuitem:hover,
-.context-menu menuitem:hover,
-popover modelbutton:hover {
-    background-color: #262a33;
-    color: #adc6ff;
-}
-
-menu separator,
-.menu separator,
-popover separator {
-    background-color: #262a33;
-}
-
-/* Dialogs, Confirmation Boxes & Action Bars */
-dialog,
-messagedialog,
-dialog.background,
-messagedialog.background,
-.dialog-vbox,
-.dialog-action-area,
-headerbar,
-actionbar {
-    background-color: #0a0e17;
-    background-image: none;
-    color: #dfe2ef;
-}
-
-messagedialog .dialog-action-area button,
-dialog .dialog-action-area button {
-    background-color: #262a33;
-    background-image: none;
-    color: #dfe2ef;
-    border: 1px solid #31353f;
-    border-radius: 6px;
-}
-
-messagedialog .dialog-action-area button:hover,
-dialog .dialog-action-area button:hover {
-    background-color: #31353f;
-    border-color: #adc6ff;
-    color: #adc6ff;
-}
-
-messagedialog .dialog-action-area button.destructive-action {
-    background-color: #ffb4ab;
-    color: #0a0e17;
-    border-color: #ffb4ab;
-}
-
-/* Dialog & Window CSD Titlebars */
-window.csd > headerbar.titlebar,
-messagedialog.csd > headerbar.titlebar,
-dialog.csd > headerbar.titlebar,
-.titlebar,
-headerbar.titlebar {
-    background-color: #181c25;
-    background-image: none;
-    color: #dfe2ef;
-    border-bottom: 1px solid #262a33;
-    box-shadow: none;
-}
-
 @define-color accent_color #adc6ff;
 @define-color accent_bg_color #adc6ff;
 @define-color accent_fg_color #002e69;
@@ -280,18 +15,47 @@ headerbar.titlebar {
 @define-color card_fg_color #dfe2ef;
 @define-color popover_bg_color #181c25;
 @define-color popover_fg_color #dfe2ef;
-@define-color dialog_bg_color #181c25;
-@define-color dialog_fg_color #dfe2ef;
 @define-color sidebar_bg_color #0a0e17;
 @define-color sidebar_fg_color #dfe2ef;
-menu, .menu, .context-menu, popover, popover.background, tooltip, tooltip.background {
-    background-color: #181c25; background-image: none;
-    color: #dfe2ef; border: 1px solid #434751;
-}
-menu menuitem:hover, .menu menuitem:hover, .context-menu menuitem:hover, popover modelbutton:hover {
-    background-color: #262a33; color: #adc6ff;
-}
-XfdesktopWindow, XfdesktopWindow > *, .xfdesktop-icon-view, NemoDesktopWindow, .nemo-desktop .view {
-    background-color: transparent; background-image: none;
-}
+@define-color theme_bg_color @window_bg_color;
+@define-color theme_fg_color @window_fg_color;
+@define-color theme_base_color @view_bg_color;
+@define-color theme_text_color @view_fg_color;
+@define-color theme_selected_bg_color @accent_bg_color;
+@define-color theme_selected_fg_color @accent_fg_color;
+@define-color borders #434751;
 
+* { outline-color: alpha(@accent_color, 0.55); outline-offset: -2px; }
+window, .background { background-color: @window_bg_color; color: @window_fg_color; }
+headerbar, .titlebar { background-color: @headerbar_bg_color; background-image: none; color: @headerbar_fg_color; border-bottom: 1px solid @headerbar_border_color; box-shadow: none; padding: 4px 8px; }
+headerbar button.titlebutton { min-width: 24px; min-height: 24px; border-radius: 9999px; background: alpha(@window_fg_color, 0.08); }
+headerbar button.titlebutton:hover { background: @accent_bg_color; color: @accent_fg_color; }
+.view, textview, iconview, treeview { background-color: @view_bg_color; color: @view_fg_color; }
+.view:selected, treeview:selected, row:selected, flowboxchild:selected { background-color: @accent_bg_color; color: @accent_fg_color; border-radius: 10px; }
+.sidebar, placessidebar, stacksidebar { background-color: @sidebar_bg_color; color: @sidebar_fg_color; border-right: 1px solid @borders; }
+.sidebar row:selected, placessidebar row:selected { background-color: alpha(@accent_bg_color, 0.22); color: @accent_color; border-radius: 10px; }
+button { background-color: #262a33; background-image: none; color: @window_fg_color; border: 1px solid @borders; border-radius: 9999px; padding: 5px 14px; box-shadow: none; transition: all 140ms ease; }
+button:hover { background-color: #31353f; border-color: @accent_color; }
+button:checked, button.suggested-action { background-color: @accent_bg_color; color: @accent_fg_color; border-color: @accent_bg_color; font-weight: 700; }
+button.destructive-action { background-color: @destructive_bg_color; color: @destructive_fg_color; border-color: @destructive_bg_color; }
+entry, spinbutton, searchbar > revealer > box { background-color: #1c2029; color: @window_fg_color; border: 1px solid @borders; border-radius: 12px; padding: 5px 10px; box-shadow: none; }
+entry:focus { border-color: @accent_color; box-shadow: 0 0 0 2px alpha(@accent_color, 0.25); }
+switch { background-color: #31353f; border: 1px solid @borders; border-radius: 9999px; min-width: 42px; min-height: 22px; }
+switch:checked { background-color: @accent_bg_color; border-color: @accent_bg_color; }
+switch slider { background-color: @window_fg_color; border-radius: 9999px; min-width: 18px; min-height: 18px; margin: 1px; }
+switch:checked slider { background-color: @accent_fg_color; }
+check, radio { background-color: #1c2029; border: 1.5px solid @borders; min-width: 16px; min-height: 16px; }
+check { border-radius: 5px; } radio { border-radius: 9999px; }
+check:checked, radio:checked { background-color: @accent_bg_color; border-color: @accent_bg_color; color: @accent_fg_color; }
+scale trough, progressbar trough { background-color: #31353f; border-radius: 9999px; min-height: 6px; }
+scale highlight, progressbar progress { background-color: @accent_bg_color; border-radius: 9999px; }
+scale slider { background-color: @accent_bg_color; border: 2px solid @window_bg_color; border-radius: 9999px; min-width: 16px; min-height: 16px; }
+notebook > header { background-color: @headerbar_bg_color; border-bottom: 1px solid @borders; }
+notebook > header tab { padding: 6px 14px; border-radius: 9999px; margin: 3px; color: #c3c6d3; }
+notebook > header tab:checked { background-color: @accent_bg_color; color: @accent_fg_color; font-weight: 700; }
+menu, .menu, .context-menu, popover, popover.background, tooltip, tooltip.background { background-color: @popover_bg_color; background-image: none; color: @popover_fg_color; border: 1px solid @borders; border-radius: 14px; padding: 4px; box-shadow: 0 8px 24px rgba(0,0,0,0.42); }
+menuitem, modelbutton { border-radius: 10px; padding: 5px 10px; }
+menuitem:hover, modelbutton:hover { background-color: alpha(@accent_bg_color, 0.22); color: @accent_color; }
+scrollbar slider { background-color: alpha(@window_fg_color, 0.25); border-radius: 9999px; min-width: 6px; min-height: 6px; }
+scrollbar slider:hover { background-color: @accent_bg_color; }
+XfdesktopWindow, XfdesktopWindow > *, .xfdesktop-icon-view, NemoDesktopWindow, .nemo-desktop .view { background-color: transparent; background-image: none; }
