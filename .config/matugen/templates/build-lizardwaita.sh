@@ -60,8 +60,10 @@ headerbar button.titlebutton:hover { background: @accent_bg_color; color: @accen
 iconview { padding: 8px; }
 .view:selected, treeview:selected, iconview:selected, flowboxchild:selected { background-color: @accent_bg_color; color: @accent_fg_color; border-radius: ${BTN_R}px; }
 .sidebar, placessidebar, stacksidebar { background-color: @sidebar_bg_color; color: @sidebar_fg_color; }
-placessidebar list, stacksidebar list { background: transparent; padding: 6px; }
-placessidebar row, stacksidebar row, .sidebar row { min-height: 30px; padding: 5px 10px; margin: 2px 4px; border-radius: ${BTN_R}px; }
+placessidebar list, stacksidebar list, list.sidebar { background: transparent; padding: 8px 6px; }
+placessidebar row, placessidebar row.sidebar-row, stacksidebar row, .sidebar row { min-height: 32px; padding: 6px 12px; margin: 2px 4px; border-radius: ${BTN_R}px; }
+placessidebar row image, .sidebar row image { margin-right: 10px; }
+placessidebar label.sidebar-label, placessidebar > viewport > box > label { margin: 10px 12px 4px 12px; font-weight: 700; opacity: 0.72; }
 placessidebar row:hover, stacksidebar row:hover, .sidebar row:hover { background-color: alpha(@window_fg_color, 0.07); }
 placessidebar row:selected, stacksidebar row:selected, .sidebar row:selected { background-color: alpha(@accent_bg_color, 0.22); color: @accent_color; font-weight: 600; }
 frame > border, .frame, scrolledwindow.frame { border-radius: ${CARD_R}px; border: ${BW}px solid @borders; }
@@ -94,7 +96,11 @@ menu, .menu, .context-menu, popover, popover.background, tooltip, tooltip.backgr
 popover listview, popover list { background: transparent; }
 menuitem, modelbutton, popover listview > row, popover list > row { border-radius: ${BTN_R}px; padding: 6px 10px; margin: 1px 0; min-height: 26px; }
 menuitem:hover, modelbutton:hover, popover listview > row:hover, popover list > row:hover, popover listview > row:selected { background-color: alpha(@accent_bg_color, 0.22); color: @accent_color; }
-statusbar { background-color: @headerbar_bg_color; border-top: ${BW}px solid @borders; padding: 4px 10px; min-height: 24px; color: {{colors.on_surface_variant.default.hex}}; }
+.path-bar { margin-left: 8px; }
+statusbar { background-color: @headerbar_bg_color; border-top: ${BW}px solid @borders; padding: 6px 14px; min-height: 28px; color: {{colors.on_surface_variant.default.hex}}; }
+statusbar frame, statusbar frame > border { border: none; box-shadow: none; padding: 0; margin: 0; }
+statusbar label { padding: 0 4px; }
+statusbar separator { margin: 2px 10px; background-color: @borders; min-width: 1px; }
 scrollbar slider { background-color: alpha(@window_fg_color, 0.25); border-radius: ${SB_R}px; min-width: ${SB_W}px; min-height: ${SB_W}px; }
 scrollbar slider:hover { background-color: @accent_bg_color; }
 XfdesktopWindow, XfdesktopWindow > *, .xfdesktop-icon-view, NemoDesktopWindow, .nemo-desktop .view { background-color: transparent; background-image: none; }
