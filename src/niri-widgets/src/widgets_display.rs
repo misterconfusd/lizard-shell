@@ -80,7 +80,7 @@ pub fn build_media_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
         let (ref mut pos, ref mut vel, ref mut ph) = *st.borrow_mut();
         *ph += 0.09;
 
-        for i in 0..32 {
+        for i in 0..32usize {
             let l = pos[i.saturating_sub(1)];
             let r = pos[(i + 1).min(31)];
             let target = raw[i].clamp(0.02, 1.0) * 0.6 + (l + r) * 0.2;
