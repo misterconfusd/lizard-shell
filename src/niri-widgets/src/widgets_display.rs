@@ -63,32 +63,59 @@ pub fn build_mond_clock(box_in: &GtkBox) -> Rc<dyn Fn()> {
 }
 
 pub fn build_media_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
-    let lbl = Label::new(Some("No Active Media")); lbl.add_css_class("nw-row-txt"); lbl.set_xalign(0.0); lbl.set_max_width_chars(28); lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+    let lbl = Label::new(Some("No Active Media")); lbl.add_css_class("nw-row-txt");
+    lbl.set_xalign(get_align_x("media") as f32); lbl.set_max_width_chars(28); lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
     box_in.append(&lbl);
     let bands = Arc::new(Mutex::new([0.04f64; 32]));
     start_audio_thread(bands.clone());
-    let area = DrawingArea::new(); area.set_content_width(278); area.set_content_height(68);
-    let bc = bands.clone();
+    let peaks = Rc::new(RefCell::new([0.04f64; 32]));
+    let area = DrawingArea::new(); area.set_content_width(278); area.set_content_height(74);
+    let (bc, pc) = (bands.clone(), peaks);
     area.set_draw_func(move |_, cr, w, h| {
         if get_kv("media_show_bars", "1") == "0" { return; }
-        let pal = read_matugen(); let acc = pal.acc_rgb;
+        let pal = read_matugen(); let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
+        let (wf, hf) = (w as f64, h as f64);
+        let cy = hf * 0.5;
+        cr.set_line_cap(gtk4::cairo::LineCap::Round);
+
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.14); cr.set_line_width(1.0);
+        cr.move_to(2.0, cy); cr.line_to(wf - 2.0, cy); let _ = cr.stroke();
+
         let b = bc.lock().map(|g| *g).unwrap_or([0.04; 32]);
-        let bw = (w as f64 - 2.5 * 31.0) / 32.0;
+        let mut pk = pc.borrow_mut();
+        let step = wf / 32.0;
+        let bw = (step * 0.54).clamp(2.2, 5.2);
         for (i, &v) in b.iter().enumerate() {
-            let bh = (v * (h as f64 - 4.0)).max(4.0);
-            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.35 + 0.65 * v);
-            cr.rectangle(i as f64 * (bw + 2.5), h as f64 - bh, bw, bh); let _ = cr.fill();
+            let amp = v.clamp(0.03, 1.0);
+            pk[i] = if amp > pk[i] { amp } else { (pk[i] - 0.018).max(amp) };
+            let x = step * (i as f64 + 0.5);
+            let half_h = (amp * (cy - 7.0)).max(2.0);
+            let t = i as f64 / 31.0;
+            let (r, g, bl) = (sec.0 * (1.0 - t) + acc.0 * t, sec.1 * (1.0 - t) + acc.1 * t, sec.2 * (1.0 - t) + acc.2 * t);
+
+            if amp > 0.12 {
+                cr.set_line_width(bw + 3.4); cr.set_source_rgba(r, g, bl, 0.18 * amp);
+                cr.move_to(x, cy - half_h); cr.line_to(x, cy + half_h); let _ = cr.stroke();
+            }
+            cr.set_line_width(bw); cr.set_source_rgba(r, g, bl, 0.45 + 0.55 * amp);
+            cr.move_to(x, cy - half_h); cr.line_to(x, cy + half_h); let _ = cr.stroke();
+
+            let py = (pk[i] * (cy - 7.0)).max(2.5);
+            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.35 + 0.60 * pk[i]);
+            cr.new_sub_path(); cr.arc(x, cy - py - 3.0, 1.35, 0.0, 2.0 * PI); let _ = cr.fill();
+            cr.new_sub_path(); cr.arc(x, cy + py + 3.0, 1.35, 0.0, 2.0 * PI); let _ = cr.fill();
         }
     });
     box_in.append(&area);
     let ac = area.clone();
-    glib::timeout_add_local(Duration::from_millis(45), move || {
+    glib::timeout_add_local(Duration::from_millis(33), move || {
         if ac.is_visible() && AUDIO_RUNNING.load(Ordering::Relaxed) { ac.queue_draw(); }
         glib::ControlFlow::Continue
     });
-    let (lc, ac2) = (lbl.clone(), area.clone());
+    let (lc, ac2) = (lbl, area);
     Rc::new(move || {
         lc.set_visible(get_kv("media_show_title", "1") != "0");
+        lc.set_xalign(get_align_x("media") as f32);
         if lc.is_visible() { lc.set_text(&read_now_playing()); }
         ac2.set_visible(get_kv("media_show_bars", "1") != "0");
         ac2.queue_draw();
