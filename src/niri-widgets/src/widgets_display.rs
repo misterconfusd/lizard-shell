@@ -275,3 +275,88 @@ pub fn build_simple_cards(th_box: &GtkBox, q_box: &GtkBox, tr_box: &GtkBox) -> R
         l_tr.set_text(&format!("{} items", count_trash()));
     })
 }
+
+pub fn build_digital_and_binary_clocks(dig_box: &GtkBox, bin_box: &GtkBox) -> Rc<dyn Fn()> {
+    // 1. Minimal Digital Clock
+    let dig_area = DrawingArea::new();
+    dig_area.set_content_width(210);
+    dig_area.set_content_height(76);
+    dig_area.set_draw_func(|_, cr, _, _| {
+        let pal = read_matugen();
+        let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
+        let bf = get_kv("clock_body_font", "JetBrainsMono Nerd Font");
+        let is_24 = get_kv("clock_24h", "0") == "1";
+        if let Ok(dt) = glib::DateTime::now_local() {
+            let hm = dt.format(if is_24 { "%H:%M" } else { "%I:%M" }).map(|s| s.to_string()).unwrap_or_default();
+            let ss = dt.format(":%S").map(|s| s.to_string()).unwrap_or_default();
+            let ampm = if is_24 { "24H".into() } else { dt.format("%p").map(|s| s.to_string()).unwrap_or_default() };
+            let sub = dt.format("%a  •  %d %b %Y").map(|s| s.to_uppercase()).unwrap_or_default();
+
+            cr.select_font_face(&bf, FontSlant::Normal, FontWeight::Bold);
+            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.97);
+            cr.set_font_size(34.0);
+            cr.move_to(4.0, 38.0);
+            let _ = cr.show_text(&hm);
+
+            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.95);
+            cr.set_font_size(16.0);
+            cr.move_to(118.0, 26.0);
+            let _ = cr.show_text(&ss);
+
+            cr.set_source_rgba(sec.0, sec.1, sec.2, 0.90);
+            cr.set_font_size(10.0);
+            cr.move_to(120.0, 39.0);
+            let _ = cr.show_text(&ampm);
+
+            cr.select_font_face(&bf, FontSlant::Normal, FontWeight::Normal);
+            cr.set_source_rgba(sec.0, sec.1, sec.2, 0.92);
+            cr.set_font_size(10.2);
+            cr.move_to(4.0, 62.0);
+            let _ = cr.show_text(&sub);
+        }
+    });
+    dig_box.append(&dig_area);
+
+    // 2. Binary BCD Clock (6 columns: H1 H2 M1 M2 S1 S2, 4 rows: 8 4 2 1)
+    let bin_area = DrawingArea::new();
+    bin_area.set_content_width(184);
+    bin_area.set_content_height(98);
+    bin_area.set_draw_func(|_, cr, w, _| {
+        let pal = read_matugen();
+        let (acc, sec) = (pal.acc_rgb, pal.sec_rgb);
+        let (h, m, s) = glib::DateTime::now_local()
+            .map(|d| (d.hour() as u8, d.minute() as u8, d.second() as u8))
+            .unwrap_or((12, 0, 0));
+        let digits = [h / 10, h % 10, m / 10, m % 10, s / 10, s % 10];
+        let col_w = w as f64 / 6.0;
+        for (ci, &d) in digits.iter().enumerate() {
+            let cx = col_w * (ci as f64 + 0.5);
+            for bit in 0..4 {
+                let row = 3 - bit;
+                let cy = 12.0 + row as f64 * 18.0;
+                let on = ((d >> bit) & 1) == 1;
+                cr.new_sub_path();
+                cr.arc(cx, cy, 5.5, 0.0, 2.0 * PI);
+                if on {
+                    cr.set_source_rgba(acc.0, acc.1, acc.2, 0.96);
+                    let _ = cr.fill();
+                } else {
+                    cr.set_source_rgba(acc.0, acc.1, acc.2, 0.16);
+                    let _ = cr.fill();
+                }
+            }
+        }
+        cr.select_font_face("JetBrainsMono Nerd Font", FontSlant::Normal, FontWeight::Bold);
+        cr.set_source_rgba(sec.0, sec.1, sec.2, 0.90);
+        cr.set_font_size(9.5);
+        cr.move_to(w as f64 * 0.5 - 26.0, 92.0);
+        let _ = cr.show_text(&format!("{:02}:{:02}:{:02}", h, m, s));
+    });
+    bin_box.append(&bin_area);
+
+    let (da, ba) = (dig_area, bin_area);
+    Rc::new(move || {
+        if da.is_visible() { da.queue_draw(); }
+        if ba.is_visible() { ba.queue_draw(); }
+    })
+}
