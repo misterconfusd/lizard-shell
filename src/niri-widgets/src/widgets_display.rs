@@ -661,7 +661,6 @@ pub fn build_digital_and_binary_clocks(dig_box: &GtkBox, bin_box: &GtkBox) -> Rc
                 }
                 glib::ControlFlow::Continue
             });
-        })
     };
 
     {
