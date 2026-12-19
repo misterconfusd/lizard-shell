@@ -206,12 +206,12 @@ let val = v.clone();
 b.connect_clicked(move |_| { let _ = Command::new("wl-copy").arg(&val).spawn(); });
 let del = Button::with_label("×");
 del.add_css_class("nw-pill-btn");
-let (p2, lbc, line_key) = (path.clone(), lb.clone(), format!("{}|{}", n, v));
+let (p2, lbc, del_c, line_key) = (path.clone(), lb.clone(), del.clone(), format!("{}|{}", n, v));
 del.connect_clicked(move |_| {
 let kept: Vec<String> = fs::read_to_string(&p2).unwrap_or_default().lines()
 .filter(|l| l.trim() != line_key).map(|s| s.to_string()).collect();
 let _ = fs::write(&p2, if kept.is_empty() { String::new() } else { kept.join("\n") + "\n" });
-if let Some(parent) = del.parent() { lbc.remove(&parent); }
+if let Some(parent) = del_c.parent() { lbc.remove(&parent); }
 });
 r.append(&b); r.append(&del);
 lb.append(&r);
