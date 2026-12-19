@@ -755,7 +755,7 @@ let fname = scan_system_fonts().get(c.font_idx as usize).cloned().unwrap_or_else
             write_if_changed(&sp, &(lines.join("\n") + "\n"));
         }
     }
-    spawn_sh("[ -x ~/.cache/matugen/build-lizardwaita.sh ] && bash ~/.cache/matugen/build-lizardwaita.sh >/dev/null 2>&1");
+    spawn_sh("[ -x ~/.cache/matugen/gtk-lizardwaita ] && bash ~/.cache/matugen/gtk-lizardwaita >/dev/null 2>&1");
     static LAST_DESKTOP_SETTINGS: std::sync::OnceLock<
         std::sync::Mutex<Option<(String, i32, String, i32)>>
     > = std::sync::OnceLock::new();
