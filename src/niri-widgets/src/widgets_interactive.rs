@@ -208,7 +208,7 @@ let del = Button::with_label("×");
 del.add_css_class("nw-pill-btn");
 let (p2, lbc, line_key) = (path.clone(), lb.clone(), format!("{}|{}", n, v));
 del.connect_clicked(move |_| {
-let kept: Vec = fs::read_to_string(&p2).unwrap_or_default().lines()
+let kept: Vec<String> = fs::read_to_string(&p2).unwrap_or_default().lines()
 .filter(|l| l.trim() != line_key).map(|s| s.to_string()).collect();
 let _ = fs::write(&p2, if kept.is_empty() { String::new() } else { kept.join("\n") + "\n" });
 if let Some(parent) = del.parent() { lbc.remove(&parent); }
@@ -255,11 +255,11 @@ btn.connect_clicked(move |_| {
 match k.as_str() {
 "C" => { a.set(0.0); c.borrow_mut().clear(); o.set('\0'); d.set_text("0"); }
 "+" | "-" | "" | "/" => {
-if let Ok(v) = c.borrow().parse::() { a.set(v); }
+if let Ok(v) = c.borrow().parse::<f64>() { a.set(v); }
 c.borrow_mut().clear(); o.set(k.chars().next().unwrap());
 }
 "=" => {
-let rhs = c.borrow().parse::().unwrap_or(0.0);
+let rhs = c.borrow().parse::<f64>().unwrap_or(0.0);
 let res = match o.get() { '+' => a.get() + rhs, '-' => a.get() - rhs, '*' => a.get() * rhs, '/' if rhs != 0.0 => a.get() / rhs, _ => rhs };
 a.set(res); *c.borrow_mut() = format!("{}", (res * 10000.0).round() / 10000.0);
 o.set('\0'); d.set_text(&c.borrow());
