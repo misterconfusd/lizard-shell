@@ -113,13 +113,25 @@ pub fn build_media_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
                 let amp = (base_amp + sample(u) * 0.75 + energy * 0.65) * env * (cy - 8.0);
                 pts.push((u * wf, cy - wave * amp));
             }
+            cr.save().ok();
+            let br = 12.0;
+            cr.new_sub_path();
+            cr.move_to(0.0, 0.0);
+            cr.line_to(wf, 0.0);
+            cr.line_to(wf, hf - br);
+            cr.arc(wf - br, hf - br, br, 0.0, PI / 2.0);
+            cr.arc(br, hf - br, br, PI / 2.0, PI);
+            cr.close_path();
+            cr.clip();
+
             cr.new_path(); cr.move_to(0.0, hf);
             for &(x, y) in &pts { cr.line_to(x, y); }
             cr.line_to(wf, hf); cr.close_path();
             let grad = gtk4::cairo::LinearGradient::new(0.0, cy - 22.0, 0.0, hf);
             grad.add_color_stop_rgba(0.0, col.0, col.1, col.2, fill_a);
-            grad.add_color_stop_rgba(1.0, col.0, col.1, col.2, 0.0);
+            grad.add_color_stop_rgba(1.0, col.0, col.1, col.2, 0.02);
             let _ = cr.set_source(&grad); let _ = cr.fill();
+            cr.restore().ok();
 
             cr.new_path();
             for (k, &(x, y)) in pts.iter().enumerate() { if k == 0 { cr.move_to(x, y); } else { cr.line_to(x, y); } }
