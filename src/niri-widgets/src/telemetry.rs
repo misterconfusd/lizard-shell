@@ -121,3 +121,39 @@ pub fn read_uptime() -> String {
 pub fn count_trash() -> usize {
     fs::read_dir(format!("{}/.local/share/Trash/files", env::var("HOME").unwrap_or_default())).map(|r| r.count()).unwrap_or(0)
 }
+
+pub fn read_cpu_temp_c() -> f64 {
+    for z in 0..8 {
+        if let Ok(s) = fs::read_to_string(format!("/sys/class/thermal/thermal_zone{}/temp", z)) {
+            if let Ok(mc) = s.trim().parse::<f64>() {
+                if mc > 1000.0 && mc < 130000.0 { return mc / 1000.0; }
+            }
+        }
+    }
+    44.0
+}
+
+pub fn read_power_details() -> (Option<f64>, String) {
+    let bat = read_bat_pct();
+    for b in ["BAT0", "BAT1"] {
+        let base = format!("/sys/class/power_supply/{}", b);
+        if std::path::Path::new(&base).exists() {
+            let status = fs::read_to_string(format!("{}/status", base)).unwrap_or_default().trim().to_string();
+            let watts = fs::read_to_string(format!("{}/power_now", base)).ok()
+                .and_then(|s| s.trim().parse::<f64>().ok())
+                .map(|uw| uw / 1_000_000.0)
+                .or_else(|| {
+                    let cur = fs::read_to_string(format!("{}/current_now", base)).ok()?.trim().parse::<f64>().ok()?;
+                    let vol = fs::read_to_string(format!("{}/voltage_now", base)).ok()?.trim().parse::<f64>().ok()?;
+                    Some((cur * vol) / 1_000_000_000_000.0)
+                });
+            let txt = match (bat, watts) {
+                (Some(p), Some(w)) if w > 0.1 => format!("{:.0}%  •  {:.1}W {}", p * 100.0, w, status),
+                (Some(p), _) => format!("{:.0}%  •  {}", p * 100.0, if status.is_empty() { "Battery" } else { &status }),
+                _ => "AC Power  •  Optimal".into(),
+            };
+            return (bat, txt);
+        }
+    }
+    (bat, "AC Power  •  Optimal".into())
+}

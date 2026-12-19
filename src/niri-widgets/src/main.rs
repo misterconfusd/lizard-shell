@@ -81,6 +81,7 @@ fn main() {
             ("digital", "DIGITAL CLOCK", (sw / 2 - 105).max(20), 305, 220, 95, false),
             ("binary", "BINARY CLOCK", (sw - 450).max(20), 185, 200, 120, false),
             ("sys_orbit", "ORBIT RINGS", (sw - 280).max(20), 395, 260, 130, false),
+            ("thermals_pulse", "THERMAL PULSE", (sw - 530).max(20), 495, 250, 125, false),
         ];
 
         let mut wins: Vec<(String, Window, Rc<dyn Fn()>)> = Vec::with_capacity(specs.len());
@@ -106,6 +107,7 @@ fn main() {
         build_contacts_and_calc(&boxes[13], &boxes[14]);
         let u_clocks = build_digital_and_binary_clocks(&boxes[15], &boxes[16]);
         let u_orbit = build_sys_orbit(&boxes[17]);
+        let u_tpulse = build_thermal_pulse(&boxes[18]);
 
         let is_top = Rc::new(Cell::new(false));
         let last_cfg = Rc::new(Cell::new(SystemTime::UNIX_EPOCH));
@@ -142,6 +144,7 @@ fn main() {
                 if wins[8].1.is_visible() { u_analog(); }
                 if wins[15].1.is_visible() || wins[16].1.is_visible() { u_clocks(); }
                 if wins[17].1.is_visible() { u_orbit(); }
+                if wins[18].1.is_visible() { u_tpulse(); }
             }
             if n % 60 == 0 { unsafe { libc::malloc_trim(0); } }
             glib::ControlFlow::Continue
