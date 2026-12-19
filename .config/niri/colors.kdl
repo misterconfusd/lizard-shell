@@ -1,11 +1,11 @@
 layout {
     border {
-        active-color "#34d399FF"
-        inactive-color "#13221bFF"
-        urgent-color "#f38ba8FF"
+        active-color "#554240FF"
+        inactive-color "#554240FF"
+        urgent-color "#554240FF"
     }
 }
 
 overview {
-    backdrop-color "#0b1410"
+    backdrop-color "#180b09"
 }
