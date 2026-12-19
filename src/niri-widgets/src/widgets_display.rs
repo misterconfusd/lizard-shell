@@ -645,114 +645,34 @@ pub fn build_digital_and_binary_clocks(dig_box: &GtkBox, bin_box: &GtkBox) -> Rc
     })
 }
 
-pub fn build_weather_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
-    let report = Arc::new(Mutex::new(load_cached_weather()));
-    let syncing = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let (rep_t, sync_t) = (rep_c.clone(), sync_c.clone());
+            std::thread::spawn(move || {
+                let fresh = refresh_weather_now();
+                if let Ok(mut g) = rep_t.lock() { *g = fresh; }
+                sync_t.store(false, Ordering::Relaxed);
+            });
+            let (br_r, cl_r, ac_r, sync_p) = (br_c.clone(), cl_c.clone(), ac_c.clone(), sync_c.clone());
+            glib::timeout_add_local(Duration::from_millis(180), move || {
+                if !sync_p.load(Ordering::Relaxed) {
+                    br_r.set_label("↻ Refresh");
+                    cl_r.set_text(&get_kv("wx_city", "Local Weather").to_uppercase());
+                    ac_r.queue_draw();
+                    return glib::ControlFlow::Break;
+                }
+                glib::ControlFlow::Continue
+            });
+        })
+    };
 
-    let top_row = GtkBox::new(Orientation::Horizontal, 6);
-    let city_lbl = Label::new(Some(&get_kv("wx_city", "Colombo").to_uppercase()));
-    city_lbl.add_css_class("nw-hdr"); city_lbl.set_xalign(0.0); city_lbl.set_hexpand(true);
-    let btn_ref = Button::with_label("↻ Refresh");
-    btn_ref.add_css_class("nw-pill-btn");
-    top_row.append(&city_lbl); top_row.append(&btn_ref);
-    box_in.append(&top_row);
+    {
+        let ts = trigger_sync.clone();
+        btn_ref.connect_clicked(move |_| ts());
+    }
 
-let area = DrawingArea::new();
-area.set_content_width(248);
-area.set_content_height(86);
-{
-let (rep_c, sync_c) = (report.clone(), syncing.clone());
-area.set_draw_func(move |_, cr, w, _| {
-let pal = read_matugen();
-let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
-let r = rep_c.lock().map(|g| g.clone()).unwrap_or_else(|_| load_cached_weather());
-let wf = w as f64;
-cr.set_line_cap(gtk4::cairo::LineCap::Round);
-// Vector Weather Emblem on right
-let (ix, iy) = (wf - 34.0, 28.0);
-match r.code {
-0 => {
-cr.set_source_rgba(acc.0, acc.1, acc.2, 0.22);
-cr.new_sub_path(); cr.arc(ix, iy, 18.0, 0.0, 2.0 * PI); let _ = cr.fill();
-cr.set_source_rgba(acc.0, acc.1, acc.2, 0.96);
-cr.new_sub_path(); cr.arc(ix, iy, 11.0, 0.0, 2.0 * PI); let _ = cr.fill();
-}
-51..=67 | 80..=82 | 95..=99 => {
-cr.set_source_rgba(sec.0, sec.1, sec.2, 0.90);
-cr.new_sub_path(); cr.arc(ix - 5.0, iy - 2.0, 9.0, 0.0, 2.0 * PI); let _ = cr.fill();
-cr.new_sub_path(); cr.arc(ix + 6.0, iy, 8.0, 0.0, 2.0 * PI); let _ = cr.fill();
-cr.set_source_rgba(acc.0, acc.1, acc.2, 0.95);
-cr.set_line_width(2.0);
-for dx in [-6.0, 1.0, 8.0] {
-cr.move_to(ix + dx, iy + 11.0); cr.line_to(ix + dx - 3.0, iy + 19.0); let _ = cr.stroke();
-}
-}
-_ => {
-cr.set_source_rgba(acc.0, acc.1, acc.2, 0.85);
-cr.new_sub_path(); cr.arc(ix - 6.0, iy - 6.0, 8.5, 0.0, 2.0 * PI); let _ = cr.fill();
-cr.set_source_rgba(fg.0, fg.1, fg.2, 0.92);
-cr.new_sub_path(); cr.arc(ix - 2.0, iy + 2.0, 9.5, 0.0, 2.0 * PI); let _ = cr.fill();
-cr.new_sub_path(); cr.arc(ix + 8.0, iy + 4.0, 7.5, 0.0, 2.0 * PI); let _ = cr.fill();
-}
-}
-// Large temperature + condition
-cr.select_font_face("JetBrainsMono Nerd Font", FontSlant::Normal, FontWeight::Bold);
-cr.set_source_rgba(fg.0, fg.1, fg.2, 0.98);
-cr.set_font_size(24.0);
-cr.move_to(2.0, 26.0);
-let _ = cr.show_text(&format!("{:.1}°C", r.temp));
-cr.set_source_rgba(acc.0, acc.1, acc.2, 0.95);
-cr.set_font_size(10.5);
-cr.move_to(2.0, 44.0);
-let _ = cr.show_text(&r.cond);
-// Details: Feels, Humidity, Wind
-cr.select_font_face("JetBrainsMono Nerd Font", FontSlant::Normal, FontWeight::Normal);
-cr.set_source_rgba(sec.0, sec.1, sec.2, 0.92);
-cr.set_font_size(9.2);
-cr.move_to(2.0, 63.0);
-let _ = cr.show_text(&format!("Feels {:.0}°  •  Hum {}%  •  {:.0} km/h", r.feels, r.hum, r.wind));
-// Sync status footer
-cr.set_source_rgba(fg.0, fg.1, fg.2, 0.62);
-cr.set_font_size(8.4);
-cr.move_to(2.0, 79.0);
-let st = if sync_c.load(Ordering::Relaxed) { "Syncing from Open-Meteo..." } else { &r.updated };
-let _ = cr.show_text(st);
-});
-}
-box_in.append(&area);
-let trigger_sync = {
-let (rep_c, sync_c, br_c, cl_c, ac_c) = (report.clone(), syncing.clone(), btn_ref.clone(), city_lbl.clone(), area.clone());
-Rc::new(move || {
-if sync_c.swap(true, Ordering::Relaxed) { return; }
-br_c.set_label("Syncing...");
-cl_c.set_text(&get_kv("wx_city", "Colombo").to_uppercase());
-ac_c.queue_draw();
-let (rep_t, sync_t) = (rep_c.clone(), sync_c.clone());
-std::thread::spawn(move || {
-let fresh = refresh_weather_now();
-if let Ok(mut g) = rep_t.lock() { *g = fresh; }
-sync_t.store(false, Ordering::Relaxed);
-});
-let (br_r, cl_r, ac_r, sync_p) = (br_c.clone(), cl_c.clone(), ac_c.clone(), sync_c.clone());
-glib::timeout_add_local(Duration::from_millis(180), move || {
-if !sync_p.load(Ordering::Relaxed) {
-br_r.set_label("↻ Refresh");
-cl_r.set_text(&get_kv("wx_city", "Colombo").to_uppercase());
-ac_r.queue_draw();
-return glib::ControlFlow::Break;
-}
-glib::ControlFlow::Continue
-});
-})
-};
-{
-let ts = trigger_sync.clone();
-btn_ref.connect_clicked(move |_| ts());
-}
-let (cl_u, ac_u) = (city_lbl, area);
-Rc::new(move || {
-let cfg_city = get_kv("wx_city", "Colombo");
-cl_u.set_text(&cfg_city.to_uppercase());
-ac_u.queue_draw();
-})
+    let (cl_u, ac_u) = (city_lbl, area);
+    Rc::new(move || {
+        let cfg_city = get_kv("wx_city", "Local Weather");
+        cl_u.set_text(&cfg_city.to_uppercase());
+        ac_u.queue_draw();
+    })
 }
