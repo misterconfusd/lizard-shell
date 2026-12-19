@@ -1091,6 +1091,17 @@ pub fn build_widgets_section() -> GtkBox {
         sc.connect_value_changed(move |s| { set_kv(&cp, &ks, &format!("{:.2}", s.value())); });
         srv_card.append(&make_action_row("preferences-desktop-appearance-symbolic", title, desc, &sc));
     }
+    let dd_g_al = DropDown::from_strings(&["Left", "Center", "Right"]);
+    dd_g_al.set_valign(Align::Center);
+    dd_g_al.set_selected(match get_kv("align", "left").as_str() { "center" => 1, "right" => 2, _ => 0 });
+    {
+        let cp = cfg_path.clone();
+        dd_g_al.connect_selected_notify(move |d| {
+            let v = match d.selected() { 1 => "center", 2 => "right", _ => "left" };
+            set_kv(&cp, "align", v);
+        });
+    }
+    srv_card.append(&make_action_row("format-justify-center-symbolic", "Global Default Content Alignment", "Default inner alignment across all widgets (Left / Center / Right)", &dd_g_al));
     root.append(&srv_card);
 
     let st_hdr = Label::new(Some("Per-Widget Customizer (All 20 Optional Widgets)"));
@@ -1132,6 +1143,25 @@ pub fn build_widgets_section() -> GtkBox {
             set_kv(&cp, &format!("{}_{}", k, sf), &format!("{:.2}", s.value()));
         });
         st_card.append(&make_action_row("zoom-in-symbolic", title, desc, sc));
+    }
+    let dd_w_al = DropDown::from_strings(&["Default (Global)", "Left", "Center", "Right"]);
+    dd_w_al.set_valign(Align::Center);
+    dd_w_al.set_selected(match get_kv("mond_align", "").as_str() { "left" => 1, "center" => 2, "right" => 3, _ => 0 });
+    {
+        let (cp, ddw) = (cfg_path.clone(), dd_w.clone());
+        dd_w_al.connect_selected_notify(move |d| {
+            let k = w_keys.get(ddw.selected() as usize).copied().unwrap_or("mond");
+            let v = match d.selected() { 1 => "left", 2 => "center", 3 => "right", _ => "" };
+            set_kv(&cp, &format!("{}_align", k), v);
+        });
+    }
+    st_card.append(&make_action_row("format-justify-center-symbolic", "Inner Content Alignment", "Align this widget's inner content to Left, Center, or Right", &dd_w_al));
+    {
+        let dda = dd_w_al.clone();
+        dd_w.connect_selected_notify(move |d| {
+            let k = w_keys.get(d.selected() as usize).copied().unwrap_or("mond");
+            dda.set_selected(match get_kv(&format!("{}_align", k), "").as_str() { "left" => 1, "center" => 2, "right" => 3, _ => 0 });
+        });
     }
     root.append(&st_card);
 

@@ -47,15 +47,38 @@ pub fn make_widget_win(
     let card = GtkBox::new(Orientation::Vertical, 6);
     card.add_css_class("nw-card");
     card.set_margin_top(26); card.set_margin_bottom(26); card.set_margin_start(26); card.set_margin_end(26);
-    if !title.is_empty() {
+    let hdr_opt = if !title.is_empty() {
         let hdr = Label::new(Some(title));
         hdr.add_css_class("nw-hdr"); hdr.set_xalign(0.0);
         card.append(&hdr);
-    }
+        Some(hdr)
+    } else { None };
     let inner = GtkBox::new(Orientation::Vertical, 6);
     inner.add_css_class("nw-inner");
     card.append(&inner);
     win.set_child(Some(&card));
+
+    let apply_align = {
+        let (inn, ho, k) = (inner.clone(), hdr_opt.clone(), key.to_string());
+        move || {
+            let g_al = get_kv("align", "left");
+            let val = get_kv(&format!("{}_align", k), &g_al);
+            let (al, xa) = match val.as_str() {
+                "center" => (gtk4::Align::Center, 0.5f32),
+                "right"  => (gtk4::Align::End, 1.0f32),
+                _        => (gtk4::Align::Start, 0.0f32),
+            };
+            inn.set_halign(al);
+            if let Some(ref h) = ho { h.set_xalign(xa); }
+            let mut ch = inn.first_child();
+            while let Some(w) = ch {
+                w.set_halign(al);
+                if let Some(lbl) = w.downcast_ref::<Label>() { lbl.set_xalign(xa); }
+                ch = w.next_sibling();
+            }
+        }
+    };
+    apply_align();
 
     let pos = Rc::new(RefCell::new((ix, iy)));
     let start = Rc::new(RefCell::new((ix, iy)));
@@ -64,8 +87,8 @@ pub fn make_widget_win(
     let wob_vx = Rc::new(Cell::new(0.0f64));
 
     let refresh_fn: Rc<dyn Fn()> = {
-        let ac = apply_css.clone();
-        Rc::new(move || ac(0.0))
+        let (ac, aa) = (apply_css.clone(), apply_align);
+        Rc::new(move || { ac(0.0); aa(); })
     };
 
     {
