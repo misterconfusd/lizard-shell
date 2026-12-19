@@ -782,9 +782,18 @@ pub fn build_weather_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
                 let sx = i as f64 * (slot_w + 4.0);
                 let sy = 71.0;
                 let sh = 42.0;
-                cr.set_source_rgba(acc.0, acc.1, acc.2, 0.11);
-                cr.rectangle(sx, sy, slot_w, sh);
-                let _ = cr.fill();
+                let rad = 8.0;
+                cr.new_sub_path();
+                cr.arc(sx + slot_w - rad, sy + rad, rad, -PI / 2.0, 0.0);
+                cr.arc(sx + slot_w - rad, sy + sh - rad, rad, 0.0, PI / 2.0);
+                cr.arc(sx + rad, sy + sh - rad, rad, PI / 2.0, PI);
+                cr.arc(sx + rad, sy + rad, rad, PI, 1.5 * PI);
+                cr.close_path();
+                cr.set_source_rgba(acc.0, acc.1, acc.2, 0.12);
+                let _ = cr.fill_preserve();
+                cr.set_source_rgba(acc.0, acc.1, acc.2, 0.22);
+                cr.set_line_width(1.0);
+                let _ = cr.stroke();
 
                 cr.select_font_face("JetBrainsMono Nerd Font", FontSlant::Normal, FontWeight::Bold);
                 cr.set_source_rgba(sec.0, sec.1, sec.2, 0.90);
