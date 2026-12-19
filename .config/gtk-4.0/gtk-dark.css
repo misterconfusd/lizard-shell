@@ -1,83 +1,86 @@
-@define-color accent_color #cba6f7; @define-color accent_bg_color #cba6f7; @define-color accent_fg_color #11111b;
-@define-color destructive_color #f38ba8; @define-color destructive_bg_color #f38ba8; @define-color destructive_fg_color #11111b;
-@define-color window_bg_color #11111b; @define-color window_fg_color #cdd6f4; @define-color view_bg_color #181825; @define-color view_fg_color #cdd6f4;
-@define-color headerbar_bg_color #11111b; @define-color headerbar_fg_color #cdd6f4; @define-color card_bg_color #1e1e2e; @define-color card_fg_color #cdd6f4;
-@define-color popover_bg_color #1e1e2e; @define-color popover_fg_color #cdd6f4; @define-color dialog_bg_color #1e1e2e; @define-color dialog_fg_color #cdd6f4;
-@define-color sidebar_bg_color #11111b; @define-color sidebar_fg_color #cdd6f4; @define-color borders alpha(#585b70, 0.42);
-@define-color theme_bg_color #11111b; @define-color theme_fg_color #cdd6f4; @define-color theme_base_color #181825; @define-color theme_text_color #cdd6f4;
-@define-color theme_selected_bg_color alpha(#cba6f7, 0.16); @define-color theme_selected_fg_color #cba6f7;
-window, .background { background-color: #11111b; color: #cdd6f4; }
-decoration, window.csd { border-radius: 10px; background-color: transparent; }
+@define-color accent_color #ffb4ab; @define-color accent_bg_color #ffb4ab; @define-color accent_fg_color #561e19;
+@define-color destructive_color #ffb4ab; @define-color destructive_bg_color #ffb4ab; @define-color destructive_fg_color #690005;
+@define-color window_bg_color #140c0b; @define-color window_fg_color #f1dedc; @define-color view_bg_color #231918; @define-color view_fg_color #f1dedc;
+@define-color headerbar_bg_color #140c0b; @define-color headerbar_fg_color #f1dedc; @define-color card_bg_color #271d1c; @define-color card_fg_color #f1dedc;
+@define-color popover_bg_color #271d1c; @define-color popover_fg_color #f1dedc; @define-color dialog_bg_color #271d1c; @define-color dialog_fg_color #f1dedc;
+@define-color sidebar_bg_color #140c0b; @define-color sidebar_fg_color #f1dedc; @define-color borders alpha(#534341, 0.42);
+@define-color theme_bg_color #140c0b; @define-color theme_fg_color #f1dedc; @define-color theme_base_color #231918; @define-color theme_text_color #f1dedc;
+@define-color theme_selected_bg_color alpha(#ffb4ab, 0.16); @define-color theme_selected_fg_color #ffb4ab;
+window, .background { background-color: #140c0b; color: #f1dedc; }
+decoration, window.csd, window.csd > box { border-radius: 10px; background-clip: padding-box; }
+decoration { background-color: transparent; box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
 window.popup, window.popup decoration, menu decoration, .menu decoration, .context-menu decoration, popover decoration, tooltip decoration { background-color: transparent; background-image: none; border: none; border-radius: 0; box-shadow: none; }
-paned > separator { min-width: 1px; min-height: 1px; background-color: alpha(#585b70, 0.22); }
-headerbar, .titlebar, toolbar, .primary-toolbar, menubar { background-color: #11111b; background-image: none; color: #cdd6f4; border: none; border-bottom: 1px solid alpha(#585b70, 0.20); box-shadow: none; padding: 6px 12px; }
-headerbar button.titlebutton { min-width: 24px; min-height: 24px; padding: 0; margin: 0 3px; border-radius: 999px; background: alpha(#cdd6f4, 0.08); border: none; box-shadow: none; }
-headerbar button.titlebutton:hover { background: #cba6f7; color: #11111b; }
+paned > separator { min-width: 1px; min-height: 1px; background-color: alpha(#534341, 0.22); }
+headerbar, .titlebar { border-top-left-radius: 10px; border-top-right-radius: 10px; }
+headerbar, .titlebar, toolbar, .primary-toolbar, menubar { background-color: #140c0b; background-image: none; color: #f1dedc; border: none; box-shadow: none; padding: 6px 12px; }
+headerbar button.titlebutton { min-width: 24px; min-height: 24px; padding: 0; margin: 0 3px; border-radius: 999px; background: alpha(#f1dedc, 0.08); border: none; box-shadow: none; }
+headerbar button.titlebutton:hover { background: #ffb4ab; color: #561e19; }
 menubar > menuitem { padding: 4px 10px; margin: 0 3px; border-radius: 8px; }
-menubar > menuitem:hover { background-color: alpha(#cba6f7, 0.14); color: #cba6f7; }
-.view, textview, iconview, treeview { background-color: #181825; color: #cdd6f4; }
+menubar > menuitem:hover { background-color: alpha(#ffb4ab, 0.14); color: #ffb4ab; }
+.view, textview, iconview, treeview { background-color: #231918; color: #f1dedc; }
 iconview, .view { padding: 10px; }
-.view:selected, treeview:selected, iconview:selected, flowboxchild:selected, row:selected { background-color: alpha(#cba6f7, 0.14); color: #cba6f7; font-weight: 700; border-radius: 8px; background-clip: padding-box; }
-treeview header button { background-color: #1e1e2e; border: none; border-bottom: 1px solid alpha(#585b70, 0.25); border-radius: 0; padding: 6px 10px; margin: 0; font-weight: 700; box-shadow: none; }
-.sidebar, placessidebar, stacksidebar { background-color: #11111b; color: #cdd6f4; border: none; }
+.view:selected, treeview:selected, iconview:selected, flowboxchild:selected, row:selected { background-color: alpha(#ffb4ab, 0.14); color: #ffb4ab; font-weight: 700; border-radius: 8px; background-clip: padding-box; }
+treeview header button { background-color: #271d1c; border: none; border-bottom: 1px solid alpha(#534341, 0.25); border-radius: 0; padding: 6px 10px; margin: 0; font-weight: 700; box-shadow: none; }
+.sidebar, placessidebar, stacksidebar { background-color: #140c0b; color: #f1dedc; border: none; }
 placessidebar scrolledwindow, placessidebar viewport, placessidebar .frame, scrolledwindow.frame { border: none; box-shadow: none; background: transparent; }
 placessidebar list, stacksidebar list, list.sidebar { background: transparent; padding: 8px 10px; }
 placessidebar row, placessidebar row.sidebar-row, stacksidebar row, .sidebar row { min-height: 30px; padding: 5px 10px; margin: 2px 6px; border-radius: 8px; border: none; }
 placessidebar row image, .sidebar row image { margin-right: 10px; }
-placessidebar row:hover, stacksidebar row:hover, .sidebar row:hover { background-color: alpha(#cdd6f4, 0.06); }
-placessidebar row:selected, stacksidebar row:selected, .sidebar row:selected { background-color: alpha(#cba6f7, 0.14); color: #cba6f7; font-weight: 700; background-clip: padding-box; }
-frame > border, .frame, .card { background-color: #1e1e2e; border-radius: 10px; border: 1px solid alpha(#585b70, 0.25); background-clip: padding-box; }
-.path-bar { margin-left: 10px; background-color: #1e1e2e; border-radius: 8px; padding: 2px 4px; border: none; }
+placessidebar row:hover, stacksidebar row:hover, .sidebar row:hover { background-color: alpha(#f1dedc, 0.06); }
+placessidebar row:selected, stacksidebar row:selected, .sidebar row:selected { background-color: alpha(#ffb4ab, 0.14); color: #ffb4ab; font-weight: 700; background-clip: padding-box; }
+frame > border, .frame, .card { background-color: #271d1c; border-radius: 10px; border: 1px solid alpha(#534341, 0.25); background-clip: padding-box; }
+.path-bar { margin-left: 10px; background-color: #271d1c; border-radius: 8px; padding: 2px 4px; border: none; }
 .path-bar button { padding: 4px 10px; margin: 1px 2px; border-radius: 8px; background-color: transparent; border: none; box-shadow: none; }
-.path-bar button:checked, .path-bar button.current-dir { background-color: alpha(#cba6f7, 0.14); color: #cba6f7; font-weight: 700; }
-notebook > header { background-color: #11111b; border: none; border-bottom: 1px solid alpha(#585b70, 0.22); padding: 8px 14px; }
-notebook > header tab { padding: 6px 14px; margin: 2px 5px; border-radius: 8px; color: #bac2de; background: transparent; border: none; box-shadow: none; }
-notebook > header tab:hover { background-color: alpha(#cdd6f4, 0.06); color: #cdd6f4; }
-notebook > header tab:checked { background-color: alpha(#cba6f7, 0.14); color: #cba6f7; font-weight: 700; background-clip: padding-box; }
-notebook > stack { padding: 12px; background-color: #181825; }
+.path-bar button:checked, .path-bar button.current-dir { background-color: alpha(#ffb4ab, 0.14); color: #ffb4ab; font-weight: 700; }
+notebook > header { background-color: #140c0b; border: none; padding: 8px 14px; }
+notebook > stack { border-radius: 10px; background-clip: padding-box; }
+notebook > header tab { padding: 6px 14px; margin: 2px 5px; border-radius: 8px; color: #d8c2bf; background: transparent; border: none; box-shadow: none; }
+notebook > header tab:hover { background-color: alpha(#f1dedc, 0.06); color: #f1dedc; }
+notebook > header tab:checked { background-color: alpha(#ffb4ab, 0.14); color: #ffb4ab; font-weight: 700; background-clip: padding-box; }
+notebook > stack { padding: 12px; background-color: #231918; }
 dialog > box, messagedialog > box { padding: 14px 16px; }
-dialog .dialog-action-area, dialog actionbar, actionbar { padding: 10px 14px; border-top: 1px solid alpha(#585b70, 0.18); }
+dialog .dialog-action-area, dialog actionbar, actionbar { padding: 10px 14px; border-top: 1px solid alpha(#534341, 0.18); }
 dialog .dialog-action-area button, actionbar button { margin: 0 5px; }
-menu, .menu, .context-menu, popover, popover.background, tooltip, tooltip.background { background-color: #1e1e2e; background-image: none; color: #cdd6f4; border: 1px solid alpha(#585b70, 0.45); border-radius: 10px; background-clip: padding-box; padding: 6px; box-shadow: none; }
+menu, .menu, .context-menu, popover, popover.background, tooltip, tooltip.background { background-color: #271d1c; background-image: none; color: #f1dedc; border: 1px solid alpha(#534341, 0.45); border-radius: 10px; background-clip: padding-box; padding: 6px; box-shadow: none; }
 menuitem, modelbutton, popover listview > row, popover list > row { border-radius: 8px; padding: 5px 12px; margin: 2px 4px; min-height: 24px; }
-menuitem:hover, modelbutton:hover, popover listview > row:hover, popover list > row:hover, popover listview > row:selected { background-color: alpha(#cba6f7, 0.14); color: #cba6f7; font-weight: 700; background-clip: padding-box; }
-statusbar { background-color: #11111b; border-top: 1px solid alpha(#585b70, 0.20); padding: 6px 14px; min-height: 28px; color: #bac2de; }
+menuitem:hover, modelbutton:hover, popover listview > row:hover, popover list > row:hover, popover listview > row:selected { background-color: alpha(#ffb4ab, 0.14); color: #ffb4ab; font-weight: 700; background-clip: padding-box; }
+statusbar { background-color: #140c0b; border: none; border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; padding: 6px 14px; min-height: 28px; color: #d8c2bf; }
 statusbar frame, statusbar frame > border { border: none; box-shadow: none; background: transparent; padding: 0; }
-scrollbar slider { background-color: alpha(#cdd6f4, 0.22); border-radius: 99px; min-width: 6px; min-height: 6px; }
-scrollbar slider:hover { background-color: #cba6f7; }
+scrollbar slider { background-color: alpha(#f1dedc, 0.22); border-radius: 99px; min-width: 6px; min-height: 6px; }
+scrollbar slider:hover { background-color: #ffb4ab; }
 XfdesktopWindow, XfdesktopWindow > *, .xfdesktop-icon-view, NemoDesktopWindow, .nemo-desktop .view { background-color: transparent; background-image: none; }
-button { background-color: #313244; background-image: none; color: #cdd6f4; border: none; border-radius: 8px; background-clip: padding-box; padding: 4px 8px; margin: 3px 4px; min-height: 28px; box-shadow: none; outline: none; transition: all 140ms ease; }
-button:hover { background-color: #45475a; color: #cdd6f4; box-shadow: none; }
-button:active { background-color: alpha(#cba6f7, 0.24); color: #cba6f7; }
-button:checked { background-color: alpha(#cba6f7, 0.16); color: #cba6f7; font-weight: 700; }
+button { background-color: #322826; background-image: none; color: #f1dedc; border: none; border-radius: 8px; background-clip: padding-box; padding: 4px 8px; margin: 3px 4px; min-height: 28px; box-shadow: none; outline: none; transition: all 140ms ease; }
+button:hover { background-color: #3d3231; color: #f1dedc; box-shadow: none; }
+button:active { background-color: alpha(#ffb4ab, 0.24); color: #ffb4ab; }
+button:checked { background-color: alpha(#ffb4ab, 0.16); color: #ffb4ab; font-weight: 700; }
 button:disabled { opacity: 0.42; }
 button.flat, toolbar button, headerbar button:not(.suggested-action):not(.destructive-action) { background-color: transparent; border: none; box-shadow: none; padding: 4px 8px; margin: 2px 3px; }
-button.flat:hover, toolbar button:hover, headerbar button:not(.suggested-action):not(.destructive-action):hover { background-color: alpha(#cdd6f4, 0.09); }
+button.flat:hover, toolbar button:hover, headerbar button:not(.suggested-action):not(.destructive-action):hover { background-color: alpha(#f1dedc, 0.09); }
 button.image-button { min-width: 28px; min-height: 28px; padding: 4px 7px; }
 button.circular { border-radius: 999px; }
-button.suggested-action { background-color: #cba6f7; color: #11111b; font-weight: 700; }
-button.suggested-action:hover { background-color: alpha(#cba6f7, 0.85); color: #11111b; }
-button.destructive-action { background-color: #f38ba8; color: #11111b; font-weight: 700; }
-button.destructive-action:hover { background-color: alpha(#f38ba8, 0.85); color: #11111b; }
+button.suggested-action { background-color: #ffb4ab; color: #561e19; font-weight: 700; }
+button.suggested-action:hover { background-color: alpha(#ffb4ab, 0.85); color: #561e19; }
+button.destructive-action { background-color: #ffb4ab; color: #690005; font-weight: 700; }
+button.destructive-action:hover { background-color: alpha(#ffb4ab, 0.85); color: #690005; }
 .linked > button, .linked > entry { margin: 0 3px; border-radius: 8px; border: none; box-shadow: none; }
-entry, spinbutton, searchbar > revealer > box { background-color: #1e1e2e; color: #cdd6f4; border: 1px solid transparent; border-radius: 8px; background-clip: padding-box; padding: 4px 8px; margin: 2px 3px; min-height: 28px; box-shadow: none; }
-entry:focus, spinbutton:focus-within { background-color: #313244; border-color: #cba6f7; box-shadow: none; }
-entry selection { background-color: alpha(#cba6f7, 0.24); color: #cba6f7; }
+entry, spinbutton, searchbar > revealer > box { background-color: #271d1c; color: #f1dedc; border: 1px solid transparent; border-radius: 8px; background-clip: padding-box; padding: 4px 8px; margin: 2px 3px; min-height: 28px; box-shadow: none; }
+entry:focus, spinbutton:focus-within { background-color: #322826; border-color: #ffb4ab; box-shadow: none; }
+entry selection { background-color: alpha(#ffb4ab, 0.24); color: #ffb4ab; }
 spinbutton button { min-width: 24px; min-height: 24px; padding: 2px 6px; margin: 1px 2px; background-color: transparent; border: none; }
-spinbutton button:hover { background-color: alpha(#cba6f7, 0.16); color: #cba6f7; }
-combobox button.combo, dropdown > button { background-color: #313244; color: #cdd6f4; border: none; border-radius: 8px; background-clip: padding-box; padding: 4px 8px; margin: 2px 3px; min-height: 28px; box-shadow: none; }
-combobox button.combo:hover, dropdown > button:hover { background-color: #45475a; color: #cba6f7; }
-switch { background-color: #313244; border: none; border-radius: 999px; min-width: 42px; min-height: 22px; margin: 2px 4px; box-shadow: none; }
-switch:checked { background-color: #cba6f7; }
-switch slider { background-color: #cdd6f4; border: none; border-radius: 999px; min-width: 16px; min-height: 16px; margin: 3px; box-shadow: none; }
-switch:checked slider { background-color: #11111b; }
-check, radio { background-color: #313244; border: none; min-width: 16px; min-height: 16px; margin-right: 6px; box-shadow: none; }
+spinbutton button:hover { background-color: alpha(#ffb4ab, 0.16); color: #ffb4ab; }
+combobox button.combo, dropdown > button { background-color: #322826; color: #f1dedc; border: none; border-radius: 8px; background-clip: padding-box; padding: 4px 8px; margin: 2px 3px; min-height: 28px; box-shadow: none; }
+combobox button.combo:hover, dropdown > button:hover { background-color: #3d3231; color: #ffb4ab; }
+switch { background-color: #322826; border: none; border-radius: 999px; min-width: 42px; min-height: 22px; margin: 2px 4px; box-shadow: none; }
+switch:checked { background-color: #ffb4ab; }
+switch slider { background-color: #f1dedc; border: none; border-radius: 999px; min-width: 16px; min-height: 16px; margin: 3px; box-shadow: none; }
+switch:checked slider { background-color: #561e19; }
+check, radio { background-color: #322826; border: none; min-width: 16px; min-height: 16px; margin-right: 6px; box-shadow: none; }
 check { border-radius: 5px; } radio { border-radius: 999px; }
-check:checked, radio:checked { background-color: #cba6f7; color: #11111b; }
+check:checked, radio:checked { background-color: #ffb4ab; color: #561e19; }
 check:checked { -gtk-icon-source: -gtk-icontheme("object-select-symbolic"); }
 radio:checked { -gtk-icon-source: -gtk-icontheme("bullet-symbolic"); }
-scale trough, progressbar trough { background-color: #313244; border: none; border-radius: 999px; min-height: 6px; min-width: 6px; }
-scale highlight, progressbar progress { background-color: #cba6f7; border-radius: 999px; }
-scale slider { background-color: #cba6f7; border: 2px solid #11111b; border-radius: 999px; min-width: 15px; min-height: 15px; margin: -5px; box-shadow: none; }
-label.dim-label { color: #bac2de; }
-separator { background-color: alpha(#585b70, 0.22); min-width: 1px; min-height: 1px; }
+scale trough, progressbar trough { background-color: #322826; border: none; border-radius: 999px; min-height: 6px; min-width: 6px; }
+scale highlight, progressbar progress { background-color: #ffb4ab; border-radius: 999px; }
+scale slider { background-color: #ffb4ab; border: 2px solid #140c0b; border-radius: 999px; min-width: 15px; min-height: 15px; margin: -5px; box-shadow: none; }
+label.dim-label { color: #d8c2bf; }
+separator { background-color: alpha(#534341, 0.22); min-width: 1px; min-height: 1px; }

@@ -78,3 +78,7 @@ output_path = '~/.config/qt5ct/qss/graphite-dynamic.qss'
 input_path = '~/.config/matugen/templates/recolor-kvantum.sh'
 output_path = '~/.cache/matugen/recolor-kvantum.sh'
 post_hook = 'bash ~/.cache/matugen/recolor-kvantum.sh'
+
+[templates.lizardwaita_m3]
+input_path = "~/.config/matugen/templates/lizardwaita-m3.conf"
+output_path = "~/.cache/matugen/lizardwaita-m3.conf"
