@@ -68,81 +68,63 @@ pub fn build_media_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
     box_in.append(&lbl);
     let bands = Arc::new(Mutex::new([0.0f64; 32]));
     start_audio_thread(bands.clone());
-    let state = Rc::new(RefCell::new(([0.0f64; 32], [0.0f64; 32], 0.0f64)));
-    let area = DrawingArea::new(); area.set_content_width(278); area.set_content_height(68);
-    let (bc, st) = (bands.clone(), state);
+    let cached_acc = Rc::new(Cell::new(read_matugen().acc_rgb));
+    let state = Rc::new(RefCell::new(([0.0f64; 32], [0.0f64; 32], 0.0f64, 0i64)));
+    let area = DrawingArea::new(); area.set_content_width(278); area.set_content_height(64);
+    let (bc, st, ac_col) = (bands.clone(), state, cached_acc.clone());
     area.set_draw_func(move |_, cr, w, h| {
         if get_kv("media_show_bars", "1") == "0" { return; }
-        let pal = read_matugen(); let (_fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
+        let acc = ac_col.get();
         let (wf, hf) = (w as f64, h as f64);
         let cy = hf * 0.56;
-        cr.set_line_cap(gtk4::cairo::LineCap::Round); cr.set_line_join(gtk4::cairo::LineJoin::Round);
-
         let raw = bc.lock().map(|g| *g).unwrap_or([0.0; 32]);
         let active = AUDIO_RUNNING.load(Ordering::Relaxed);
-        let (ref mut pos, ref mut vel, ref mut ph) = *st.borrow_mut();
-        *ph += 0.065;
+        let (ref mut pos, ref mut vel, ref mut ph, ref mut last_us) = *st.borrow_mut();
+        let now_us = glib::monotonic_time();
+        let dt = if *last_us == 0 { 0.016 } else { ((now_us - *last_us) as f64 / 1_000_000.0).clamp(0.004, 0.05) };
+        *last_us = now_us;
+        *ph += dt * 4.2;
 
         for i in 0..32usize {
-            let target = if active && raw[i] > 0.045 { raw[i].clamp(0.0, 1.0) } else { 0.0 };
-            let l = pos[i.saturating_sub(1)];
-            let r = pos[(i + 1).min(31)];
-            let sm_t = target * 0.5 + (l + r) * 0.25;
-            vel[i] = (vel[i] + (sm_t - pos[i]) * 0.22) * 0.74;
+            let target = if active && raw[i] > 0.04 { raw[i].clamp(0.0, 1.0) } else { 0.0 };
+            let sm_t = target * 0.5 + (pos[i.saturating_sub(1)] + pos[(i + 1).min(31)]) * 0.25;
+            vel[i] = (vel[i] + (sm_t - pos[i]) * 18.0 * dt) * (1.0 - 9.0 * dt).max(0.5);
             pos[i] = (pos[i] + vel[i]).clamp(0.0, 1.0);
         }
 
-        let sample = |u: f64| -> f64 {
+        let bass: f64 = pos[0..8].iter().sum::<f64>() / 8.0;
+        let br = 12.0;
+        cr.new_sub_path(); cr.move_to(0.0, 0.0); cr.line_to(wf, 0.0); cr.line_to(wf, hf - br);
+        cr.arc(wf - br, hf - br, br, 0.0, PI / 2.0); cr.arc(br, hf - br, br, PI / 2.0, PI);
+        cr.close_path(); cr.clip();
+
+        cr.new_path(); cr.move_to(0.0, hf);
+        for k in 0..=72 {
+            let u = k as f64 / 72.0;
             let f = u * 31.0;
             let i0 = (f.floor() as usize).min(31);
-            let i1 = (i0 + 1).min(31);
             let t = (1.0 - ((f - i0 as f64) * PI).cos()) * 0.5;
-            pos[i0] * (1.0 - t) + pos[i1] * t
-        };
-
-        let bass: f64 = pos[0..8].iter().sum::<f64>() / 8.0;
-        let mids: f64 = pos[8..20].iter().sum::<f64>() / 12.0;
-
-        let draw_fluid = |base_amp: f64, freq: f64, spd: f64, energy: f64, col_top: (f64, f64, f64), col_bot: (f64, f64, f64), alpha_top: f64, alpha_bot: f64| {
-            let steps = 84;
-            cr.save().ok();
-            let br = 12.0;
-            cr.new_sub_path();
-            cr.move_to(0.0, 0.0);
-            cr.line_to(wf, 0.0);
-            cr.line_to(wf, hf - br);
-            cr.arc(wf - br, hf - br, br, 0.0, PI / 2.0);
-            cr.arc(br, hf - br, br, PI / 2.0, PI);
-            cr.close_path();
-            cr.clip();
-
-            cr.new_path();
-            cr.move_to(0.0, hf);
-            for k in 0..=steps {
-                let u = k as f64 / steps as f64;
-                let env = (u * PI).sin().powf(1.25);
-                let wave = (u * PI * freq + *ph * spd).sin() * 0.72 + (u * PI * (freq * 1.6) - *ph * spd * 0.75).cos() * 0.28;
-                let amp = (base_amp + sample(u) * 0.80 + energy * 0.65) * env * (cy - 6.0);
-                cr.line_to(u * wf, cy - wave * amp);
-            }
-            cr.line_to(wf, hf);
-            cr.close_path();
-
-            let grad = gtk4::cairo::LinearGradient::new(0.0, cy - 24.0, 0.0, hf);
-            grad.add_color_stop_rgba(0.0, col_top.0, col_top.1, col_top.2, alpha_top);
-            grad.add_color_stop_rgba(1.0, col_bot.0, col_bot.1, col_bot.2, alpha_bot);
-            let _ = cr.set_source(&grad);
-            let _ = cr.fill();
-            cr.restore().ok();
-        };
-
-        // Deep back liquid swell + vibrant foreground solid fluid (zero lines)
-        draw_fluid(0.14, 1.8, -0.65, mids, sec, acc, 0.34, 0.06);
-        draw_fluid(0.20, 1.4,  0.85, bass, acc, sec, 0.88, 0.22);
+            let bv = pos[i0] * (1.0 - t) + pos[(i0 + 1).min(31)] * t;
+            let env = (u * PI).sin().powf(1.2);
+            let wave = (u * PI * 1.6 + *ph).sin() * 0.72 + (u * PI * 2.8 - *ph * 0.7).cos() * 0.28;
+            let amp = (0.16 + bv * 0.85 + bass * 0.65) * env * (cy - 5.0);
+            cr.line_to(u * wf, cy - wave * amp);
+        }
+        cr.line_to(wf, hf); cr.close_path();
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.92);
+        let _ = cr.fill();
     });
     box_in.append(&area);
-    let ac = area.clone();
-    Rc::new(move || ac.queue_draw())
+    area.add_tick_callback(|w, _| { if w.is_visible() { w.queue_draw(); } glib::ControlFlow::Continue });
+    let (lc, ac2) = (lbl, area);
+    Rc::new(move || {
+        cached_acc.set(read_matugen().acc_rgb);
+        lc.set_visible(get_kv("media_show_title", "1") != "0");
+        lc.set_xalign(get_align_x("media") as f32);
+        if lc.is_visible() { lc.set_text(&read_now_playing()); }
+        ac2.set_visible(get_kv("media_show_bars", "1") != "0");
+        ac2.queue_draw();
+    })
 }
 
 pub fn build_sys_rings(box_in: &GtkBox) -> Rc<dyn Fn()> {
