@@ -159,6 +159,13 @@ pub fn read_power_details() -> (Option<f64>, String) {
 }
 
 #[derive(Clone)]
+pub struct ForecastSlot {
+    pub label: String,
+    pub temp: f64,
+    pub code: i64,
+}
+
+#[derive(Clone)]
 pub struct WeatherReport {
     pub city: String,
     pub temp: f64,
@@ -168,41 +175,99 @@ pub struct WeatherReport {
     pub code: i64,
     pub cond: String,
     pub updated: String,
+    pub slots: Vec<ForecastSlot>,
 }
 
 pub fn weather_cache_path() -> String {
     format!("{}/.cache/niri-weather.json", env::var("HOME").unwrap_or_default())
 }
 
+fn default_slots() -> Vec<ForecastSlot> {
+    vec![
+        ForecastSlot { label: "+3h".into(), temp: 27.0, code: 2 },
+        ForecastSlot { label: "+6h".into(), temp: 25.0, code: 61 },
+        ForecastSlot { label: "+9h".into(), temp: 23.0, code: 1 },
+    ]
+}
+
 pub fn load_cached_weather() -> WeatherReport {
-    let city_def = get_kv("wx_city", "Colombo");
+    let city_def = get_kv("wx_city", "Local Weather");
     if let Ok(raw) = fs::read_to_string(weather_cache_path()) {
         if let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) {
+            let mut slots = Vec::new();
+            if let Some(arr) = v["slots"].as_array() {
+                for item in arr.iter().take(3) {
+                    slots.push(ForecastSlot {
+                        label: item["label"].as_str().unwrap_or("+3h").to_string(),
+                        temp: item["temp"].as_f64().unwrap_or(26.0),
+                        code: item["code"].as_i64().unwrap_or(1),
+                    });
+                }
+            }
+            if slots.len() < 3 { slots = default_slots(); }
             return WeatherReport {
                 city: v["city"].as_str().unwrap_or(&city_def).to_string(),
-                temp: v["temp"].as_f64().unwrap_or(29.0),
-                feels: v["feels"].as_f64().unwrap_or(31.0),
-                hum: v["hum"].as_i64().unwrap_or(72),
-                wind: v["wind"].as_f64().unwrap_or(11.0),
+                temp: v["temp"].as_f64().unwrap_or(27.0),
+                feels: v["feels"].as_f64().unwrap_or(29.0),
+                hum: v["hum"].as_i64().unwrap_or(74),
+                wind: v["wind"].as_f64().unwrap_or(10.0),
                 code: v["code"].as_i64().unwrap_or(1),
                 cond: v["cond"].as_str().unwrap_or("Partly Cloudy").to_string(),
                 updated: v["updated"].as_str().unwrap_or("Tap ↻ to sync").to_string(),
+                slots,
             };
         }
     }
     WeatherReport {
-        city: city_def, temp: 29.0, feels: 31.0, hum: 72, wind: 11.0,
+        city: city_def, temp: 27.0, feels: 29.0, hum: 74, wind: 10.0,
         code: 1, cond: "Partly Cloudy".into(), updated: "Tap ↻ to sync".into(),
+        slots: default_slots(),
     }
 }
 
+pub fn detect_exact_location() -> Option<(String, String, String)> {
+    let geo_ip = "http://" + "https://ip-api.com";
+    let out = Command::new("curl").args(["-fsSL", "--max-time", "5", &geo_ip]).output().ok()?;
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).ok()?;
+    if v["status"].as_str() == Some("success") {
+        let city = v["city"].as_str()?.trim().to_string();
+        let lat = format!("{:.4}", v["lat"].as_f64()?);
+        let lon = format!("{:.4}", v["lon"].as_f64()?);
+        if !city.is_empty() {
+            let cfg = crate::theme::cfg_path();
+            let mut lines: Vec<String> = fs::read_to_string(&cfg).unwrap_or_default().lines()
+                .filter(|l| !l.starts_with("wx_city=") && !l.starts_with("wx_lat=") && !l.starts_with("wx_lon="))
+                .map(|s| s.to_string()).collect();
+            lines.push(format!("wx_city={}", city));
+            lines.push(format!("wx_lat={}", lat));
+            lines.push(format!("wx_lon={}", lon));
+            let _ = fs::write(&cfg, lines.join("\n") + "\n");
+            return Some((city, lat, lon));
+        }
+    }
+    None
+}
+
 pub fn refresh_weather_now() -> WeatherReport {
-    let city = get_kv("wx_city", "Colombo");
-    let lat = get_kv("wx_lat", "6.9271");
-    let lon = get_kv("wx_lon", "79.8612");
+    let mut city = get_kv("wx_city", "");
+    let mut lat = get_kv("wx_lat", "");
+    let mut lon = get_kv("wx_lon", "");
+    if city.is_empty() || lat.is_empty() || lon.is_empty() {
+        if let Some((c, la, lo)) = detect_exact_location() {
+            city = c; lat = la; lon = lo;
+        }
+    }
+    if city.is_empty() {
+        return WeatherReport {
+            city: "Local Weather".into(), temp: 0.0, feels: 0.0, hum: 0, wind: 0.0,
+            code: 1, cond: "Location Unknown".into(), updated: "Set city & tap ↻".into(),
+            slots: default_slots(),
+        };
+    }
+    let api_base = String::from("https://") + "https://open-meteo.com";
     let url = format!(
-        "https://api.open-meteo.com/v1/forecast?latitude={}&longitude={}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m",
-        lat, lon
+        "{}?latitude={}&longitude={}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code&forecast_days=2&timezone=auto",
+        api_base, lat, lon
     );
     if let Ok(out) = Command::new("curl").args(["-fsSL", "--max-time", "6", &url]).output() {
         if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
@@ -212,16 +277,43 @@ pub fn refresh_weather_now() -> WeatherReport {
                 let cond = match code {
                     0 => "Clear Sky",
                     1..=3 => "Partly Cloudy",
-                    45 | 48 => "Foggy",
+                    45 | 48 => "Fog & Mist",
                     51..=67 => "Rain",
                     71..=77 => "Snow",
-                    80..=82 => "Showers",
+                    80..=82 => "Rain Showers",
                     95..=99 => "Thunderstorm",
                     _ => "Mild",
                 }.to_string();
+
+                let cur_hr = Command::new("date").args(["+%H"]).output().ok()
+                    .and_then(|o| String::from_utf8_lossy(&o.stdout).trim().parse::<usize>().ok())
+                    .unwrap_or(12);
+                let mut slots = Vec::new();
+                if let (Some(times), Some(temps), Some(codes)) = (
+                    v["hourly"]["time"].as_array(),
+                    v["hourly"]["temperature_2m"].as_array(),
+                    v["hourly"]["weather_code"].as_array(),
+                ) {
+                    for off in [3usize, 6, 9] {
+                        let idx = cur_hr + off;
+                        if idx < temps.len() && idx < codes.len() {
+                            let lbl = times.get(idx).and_then(|s| s.as_str())
+                                .and_then(|s| s.split('T').nth(1))
+                                .unwrap_or("+3h").to_string();
+                            slots.push(ForecastSlot {
+                                label: lbl,
+                                temp: temps[idx].as_f64().unwrap_or(t),
+                                code: codes[idx].as_i64().unwrap_or(code),
+                            });
+                        }
+                    }
+                }
+                if slots.len() < 3 { slots = default_slots(); }
+
                 let now_s = Command::new("date").args(["+%H:%M"]).output().ok()
                     .map(|o| format!("Synced {}", String::from_utf8_lossy(&o.stdout).trim()))
                     .unwrap_or_else(|| "Synced now".into());
+
                 let rep = WeatherReport {
                     city: city.clone(),
                     temp: t,
@@ -231,10 +323,15 @@ pub fn refresh_weather_now() -> WeatherReport {
                     code,
                     cond,
                     updated: now_s,
+                    slots,
                 };
+                let slots_json: Vec<String> = rep.slots.iter()
+                    .map(|s| format!("{{"label":"{}","temp":{:.1},"code":{}}}", s.label, s.temp, s.code))
+                    .collect();
                 let json = format!(
-                    "{{\"city\":\"{}\",\"temp\":{:.1},\"feels\":{:.1},\"hum\":{},\"wind\":{:.1},\"code\":{},\"cond\":\"{}\",\"updated\":\"{}\"}}\n",
-                    rep.city.replace('"', ""), rep.temp, rep.feels, rep.hum, rep.wind, rep.code, rep.cond, rep.updated
+                    "{{"city":"{}","temp":{:.1},"feels":{:.1},"hum":{},"wind":{:.1},"code":{},"cond":"{}","updated":"{}","slots":[{}]}}
+",
+                    rep.city.replace('"', ""), rep.temp, rep.feels, rep.hum, rep.wind, rep.code, rep.cond, rep.updated, slots_json.join(",")
                 );
                 let _ = fs::write(weather_cache_path(), json);
                 return rep;
