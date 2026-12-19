@@ -69,16 +69,6 @@ pub fn load_style(pfx: &str) -> WidgetStyle {
         opacity: get_kv(&format!("{}_op", pfx), &op.to_string()).parse().unwrap_or(op),
         radius: get_kv(&format!("{}_rad", pfx), &rad.to_string()).parse().unwrap_or(rad),
         border_w: get_kv(&format!("{}_bw", pfx), &bw.to_string()).parse().unwrap_or(bw),
-        border_a: get_kv(&format!("{}_ba
-        .nw-pomo-seg {{ background: alpha({pal.acc_hex}, 0.08); border: 1px solid alpha({pal.acc_hex}, 0.18); border-radius: 999px; padding: 2px; }}
-        .nw-pomo-tab {{ background: transparent; background-image: none; color: {pal.fg_hex}; border: none; border-radius: 999px; padding: 2px 7px; font-size: 8.0pt; font-weight: 600; min-height: 20px; box-shadow: none; }}
-        .nw-pomo-tab:hover {{ background: alpha({pal.acc_hex}, 0.16); }}
-        .nw-pomo-tab.active {{ background: {pal.acc_hex}; background-image: none; color: {pal.bg_hex}; }}
-        .nw-pomo-entry {{ background: alpha({pal.acc_hex}, 0.10); background-image: none; color: {pal.fg_hex}; border: 1px solid alpha({pal.acc_hex}, 0.28); border-radius: 999px; padding: 2px 10px; font-size: 8.4pt; min-height: 22px; box-shadow: none; }}
-        .nw-pomo-step {{ background: alpha({pal.acc_hex}, 0.12); background-image: none; color: {pal.acc_hex}; border: 1px solid alpha({pal.acc_hex}, 0.26); border-radius: 999px; padding: 2px 8px; font-size: 8.0pt; font-weight: 700; min-height: 24px; box-shadow: none; }}
-        .nw-pomo-step:hover {{ background: alpha({pal.acc_hex}, 0.24); }}
-        .nw-pomo-primary {{ background: {pal.acc_hex}; background-image: none; color: {pal.bg_hex}; border: none; border-radius: 999px; padding: 3px 12px; font-size: 8.5pt; font-weight: 700; min-height: 24px; box-shadow: 0 2px 8px alpha({pal.acc_hex}, 0.35); }}
-        .nw-pomo-primary:hover {{ background: alpha({pal.acc_hex}, 0.88); }}
-", pfx), &ba.to_string()).parse().unwrap_or(ba),
+        border_a: get_kv(&format!("{}_ba", pfx), &ba.to_string()).parse().unwrap_or(ba),
     }
 }
