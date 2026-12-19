@@ -647,7 +647,7 @@ pub fn build_digital_and_binary_clocks(dig_box: &GtkBox, bin_box: &GtkBox) -> Rc
 
 pub fn build_weather_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
     let report = Arc::new(Mutex::new(load_cached_weather()));
-    let syncing = Arc::new(AtomicBool::new(false));
+    let syncing = Arc::new(std::sync::atomic::AtomicBool::new(false));
 
     let top_row = GtkBox::new(Orientation::Horizontal, 6);
     let city_lbl = Label::new(Some(&get_kv("wx_city", "Colombo").to_uppercase()));
@@ -662,10 +662,10 @@ area.set_content_width(248);
 area.set_content_height(86);
 {
 let (rep_c, sync_c) = (report.clone(), syncing.clone());
-area.set_draw_func(move |_, cr, w, | {
+area.set_draw_func(move |_, cr, w, _| {
 let pal = read_matugen();
 let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
-let r = rep_c.lock().map(|g| g.clone()).unwrap_or_else(|| load_cached_weather());
+let r = rep_c.lock().map(|g| g.clone()).unwrap_or_else(|_| load_cached_weather());
 let wf = w as f64;
 cr.set_line_cap(gtk4::cairo::LineCap::Round);
 // Vector Weather Emblem on right
