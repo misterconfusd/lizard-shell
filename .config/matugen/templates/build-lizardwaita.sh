@@ -52,7 +52,8 @@ cat << CSS > "$DST/gtk-3.0/gtk.css"
 
 window, .background { background-color: @window_bg_color; color: @window_fg_color; }
 decoration, window.csd { border-radius: ${WIN_R}px; border: ${BW}px solid @borders; }
-paned > separator { min-width: ${BW}px; min-height: ${BW}px; background-color: @borders; }
+paned > separator { min-width: 1px; min-height: 1px; background-color: @borders; margin: 0; padding: 0; }
+placessidebar scrolledwindow, placessidebar viewport, placessidebar .frame { border: none; box-shadow: none; background: transparent; padding: 0; margin: 0; }
 headerbar, .titlebar, toolbar, .primary-toolbar { background-color: @headerbar_bg_color; background-image: none; color: @headerbar_fg_color; border-bottom: ${BW}px solid @borders; box-shadow: none; min-height: 36px; padding: 4px 8px; }
 headerbar button.titlebutton { min-width: 24px; min-height: 24px; padding: 0; margin: 0 2px; border-radius: 999px; background: alpha(@window_fg_color, 0.08); border: none; }
 headerbar button.titlebutton:hover { background: @accent_bg_color; color: @accent_fg_color; }
@@ -60,11 +61,11 @@ headerbar button.titlebutton:hover { background: @accent_bg_color; color: @accen
 iconview { padding: 8px; }
 .view:selected, treeview:selected, iconview:selected, flowboxchild:selected { background-color: @accent_bg_color; color: @accent_fg_color; border-radius: ${BTN_R}px; }
 .sidebar, placessidebar, stacksidebar { background-color: @sidebar_bg_color; color: @sidebar_fg_color; }
-placessidebar list, stacksidebar list, list.sidebar { background: transparent; padding: 8px; }
-placessidebar row, placessidebar row.sidebar-row, stacksidebar row, .sidebar row { min-height: 30px; padding: 2px 6px; margin: 2px 0; border-radius: ${BTN_R}px; }
-placessidebar row box, .sidebar row box { padding: 4px 6px; }
-placessidebar row image, .sidebar row image { margin-right: 10px; }
-placessidebar row label.sidebar-label { margin-top: 8px; margin-bottom: 2px; font-weight: 700; opacity: 0.72; }
+placessidebar list, stacksidebar list, list.sidebar { background: transparent; padding: 4px; margin: 0; }
+placessidebar row, placessidebar row.sidebar-row, stacksidebar row, .sidebar row { min-height: 28px; padding: 2px 6px; margin: 2px 2px; border-radius: ${BTN_R}px; }
+placessidebar row box, .sidebar row box { padding: 2px 2px; }
+placessidebar row image, .sidebar row image { margin-right: 8px; }
+placessidebar row label.sidebar-label { margin-top: 8px; margin-bottom: 2px; padding-left: 4px; font-weight: 700; opacity: 0.72; }
 dialog > box, messagedialog > box { padding: 12px; }
 flowboxchild { padding: 6px; margin: 3px; border-radius: ${BTN_R}px; }
 placessidebar row:hover, stacksidebar row:hover, .sidebar row:hover { background-color: alpha(@window_fg_color, 0.07); }
