@@ -378,34 +378,34 @@ pub fn build_pomo_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
     let run = Rc::new(Cell::new(false));
     let done_count = Rc::new(Cell::new(0u8));
 
+    // 1. Segmented Mode Bar
     let mode_row = GtkBox::new(Orientation::Horizontal, 4);
-    let b_f = Button::with_label("Focus"); b_f.add_css_class("nw-pomo-tab"); b_f.add_css_class("active"); b_f.set_hexpand(true);
-    let b_s = Button::with_label("Short"); b_s.add_css_class("nw-pomo-tab"); b_s.set_hexpand(true);
-    let b_l = Button::with_label("Long");  b_l.add_css_class("nw-pomo-tab"); b_l.set_hexpand(true);
+    mode_row.add_css_class("nw-pomo-seg");
+    let b_f = Button::with_label("Focus");  b_f.add_css_class("nw-pomo-tab"); b_f.add_css_class("active"); b_f.set_hexpand(true);
+    let b_s = Button::with_label("Short");  b_s.add_css_class("nw-pomo-tab"); b_s.set_hexpand(true);
+    let b_l = Button::with_label("Long");   b_l.add_css_class("nw-pomo-tab"); b_l.set_hexpand(true);
     let b_c = Button::with_label("Custom"); b_c.add_css_class("nw-pomo-tab"); b_c.set_hexpand(true);
     mode_row.append(&b_f); mode_row.append(&b_s); mode_row.append(&b_l); mode_row.append(&b_c);
     box_in.append(&mode_row);
 
-    // Custom minutes bar (shown when Custom tab is clicked)
-    let cust_row = GtkBox::new(Orientation::Horizontal, 4);
+    // 2. Compact Custom Duration Bar (visible only in Custom mode)
+    let cust_row = GtkBox::new(Orientation::Horizontal, 6);
     cust_row.set_visible(false);
     let ent_min = gtk4::Entry::new();
-    ent_min.set_placeholder_text(Some("Minutes (e.g. 45)"));
+    ent_min.add_css_class("nw-pomo-entry");
+    ent_min.set_placeholder_text(Some("Mins"));
     ent_min.set_text("45");
+    ent_min.set_width_chars(5);
     ent_min.set_hexpand(true);
-    let b_set = Button::with_label("Set");
+    let b_set = Button::with_label("Apply");
     b_set.add_css_class("nw-pomo-tab");
     b_set.add_css_class("active");
     cust_row.append(&ent_min); cust_row.append(&b_set);
     box_in.append(&cust_row);
 
-    // Center row: -1m stepper | 270° Glow-Arc Ring | +1m stepper
-    let mid_row = GtkBox::new(Orientation::Horizontal, 2);
-    let b_minus = Button::with_label("−1m"); b_minus.add_css_class("nw-pomo-step"); b_minus.set_valign(gtk4::Align::Center);
-    let b_plus = Button::with_label("+1m");  b_plus.add_css_class("nw-pomo-step");  b_plus.set_valign(gtk4::Align::Center);
-
+    // 3. Full-Width Centered 270° Glow-Arc Ring
     let area = DrawingArea::new();
-    area.set_content_width(142);
+    area.set_content_width(228);
     area.set_content_height(114);
     area.set_hexpand(true);
     {
@@ -414,14 +414,14 @@ pub fn build_pomo_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
             let pal = read_matugen();
             let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
             let col = if mc.get() == 1 || mc.get() == 2 { sec } else { acc };
-            let (cx, cy, r) = (w as f64 * 0.5, 56.0, 42.0);
+            let (cx, cy, r) = (w as f64 * 0.5, 55.0, 42.0);
             let a_start = 0.75 * PI;
             let a_span = 1.50 * PI;
             let tot = tc.get().max(1) as f64;
             let frac = (sc.get() as f64 / tot).clamp(0.0, 1.0);
             cr.set_line_cap(gtk4::cairo::LineCap::Round);
 
-            // Subtle inner dial ticks
+            // Inner dial ticks
             cr.set_line_width(1.0);
             cr.set_source_rgba(fg.0, fg.1, fg.2, 0.14);
             for t in 0..=12 {
@@ -454,9 +454,9 @@ pub fn build_pomo_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
             let s = sc.get();
             cr.select_font_face("JetBrainsMono Nerd Font", FontSlant::Normal, FontWeight::Bold);
             cr.set_source_rgba(fg.0, fg.1, fg.2, 0.98);
-            cr.set_font_size(17.5);
+            cr.set_font_size(18.0);
             let t_str = format!("{:02}:{:02}", s / 60, s % 60);
-            let dx = if s >= 6000 { -32.0 } else { -26.5 };
+            let dx = if s >= 6000 { -32.5 } else { -27.0 };
             cr.move_to(cx + dx, cy + 4.0);
             let _ = cr.show_text(&t_str);
 
@@ -471,28 +471,30 @@ pub fn build_pomo_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
             let done = dc.get() % 4;
             for i in 0..4u8 {
                 let d_x = cx - 15.0 + i as f64 * 10.0;
-                cr.new_sub_path(); cr.arc(d_x, 104.0, 2.6, 0.0, 2.0 * PI);
+                cr.new_sub_path(); cr.arc(d_x, 103.0, 2.6, 0.0, 2.0 * PI);
                 if i < done { cr.set_source_rgba(acc.0, acc.1, acc.2, 0.95); }
                 else { cr.set_source_rgba(fg.0, fg.1, fg.2, 0.20); }
                 let _ = cr.fill();
             }
         });
     }
-    mid_row.append(&b_minus); mid_row.append(&area); mid_row.append(&b_plus);
-    box_in.append(&mid_row);
+    box_in.append(&area);
 
-    let act_row = GtkBox::new(Orientation::Horizontal, 6);
-    let b_tog = Button::with_label("▶  Start"); b_tog.add_css_class("nw-pomo-primary"); b_tog.set_hexpand(true);
-    let b_rst = Button::with_label("↺  Reset"); b_rst.add_css_class("nw-pomo-tab");
-    act_row.append(&b_tog); act_row.append(&b_rst);
-    box_in.append(&act_row);
+    // 4. Unified Bottom Control Dock: [ -1m ] [ ▶ Start ] [ ↺ ] [ +1m ]
+    let dock = GtkBox::new(Orientation::Horizontal, 5);
+    let b_minus = Button::with_label("−1m"); b_minus.add_css_class("nw-pomo-step");
+    let b_tog   = Button::with_label("▶ Start"); b_tog.add_css_class("nw-pomo-primary"); b_tog.set_hexpand(true);
+    let b_rst   = Button::with_label("↺"); b_rst.add_css_class("nw-pomo-step");
+    let b_plus  = Button::with_label("+1m"); b_plus.add_css_class("nw-pomo-step");
+    dock.append(&b_minus); dock.append(&b_tog); dock.append(&b_rst); dock.append(&b_plus);
+    box_in.append(&dock);
 
     let tabs = [b_f.clone(), b_s.clone(), b_l.clone(), b_c.clone()];
     let set_preset = {
         let (mc, tc, sc, rc, bt, ac, cr_box, tbs) = (mode.clone(), total_secs.clone(), secs.clone(), run.clone(), b_tog.clone(), area.clone(), cust_row.clone(), tabs);
         Rc::new(move |m_idx: u8, dur: u32, show_cust: bool| {
             rc.set(false); mc.set(m_idx); tc.set(dur); sc.set(dur);
-            bt.set_label("▶  Start");
+            bt.set_label("▶ Start");
             cr_box.set_visible(show_cust);
             for (i, t) in tbs.iter().enumerate() {
                 if i == m_idx as usize { t.add_css_class("active"); } else { t.remove_css_class("active"); }
@@ -521,7 +523,6 @@ pub fn build_pomo_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
         let ac2 = apply_custom.clone(); ent_min.connect_activate(move |_| ac2());
     }
 
-    // -1m / +1m quick steppers
     {
         let (sc, tc, ac) = (secs.clone(), total_secs.clone(), area.clone());
         b_minus.connect_clicked(move |_| {
@@ -545,14 +546,14 @@ pub fn build_pomo_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
             if sc.get() == 0 { sc.set(tc.get()); }
             let next = !rc.get();
             rc.set(next);
-            bt.set_label(if next { "⏸  Pause" } else { "▶  Start" });
+            bt.set_label(if next { "⏸ Pause" } else { "▶ Start" });
             ac.queue_draw();
         });
     }
     {
         let (sc, tc, rc, bt, ac) = (secs.clone(), total_secs.clone(), run.clone(), b_tog.clone(), area.clone());
         b_rst.connect_clicked(move |_| {
-            rc.set(false); sc.set(tc.get()); bt.set_label("▶  Start"); ac.queue_draw();
+            rc.set(false); sc.set(tc.get()); bt.set_label("▶ Start"); ac.queue_draw();
         });
     }
 
@@ -562,7 +563,7 @@ pub fn build_pomo_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
             secs.set(secs.get() - 1);
             if secs.get() == 0 {
                 run.set(false);
-                bt_u.set_label("▶  Start");
+                bt_u.set_label("▶ Start");
                 if mode.get() == 0 || mode.get() == 3 {
                     done_count.set(done_count.get().wrapping_add(1));
                     let _ = std::process::Command::new("notify-send").args(["Pomodoro Focus", "Focus session complete! Time for a break."]).spawn();
