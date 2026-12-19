@@ -51,7 +51,7 @@ echo "==> 1. Installing Core Compositor, Bar, Launcher & Terminals..."
 sudo pacman -S --needed --noconfirm \
     pkgconf base-devel gtk4 gtk4-layer-shell gammastep xsettingsd \
     niri xwayland-satellite xorg-xhost \
-    rofi foot udisks2 pacman-contrib xdg-utils swaybg wl-clipboard
+    rofi foot udisks2 pacman-contrib xdg-utils swaybg wl-clipboard curl
 
 echo "==> 2. Installing File Manager, Screenshot & Audio/System Essentials..."
 sudo pacman -S --needed --noconfirm \
@@ -192,7 +192,7 @@ else
     fi
 
     INSTALL_WIDGETS=0
-    read -rp "Install optional desktop widgets suite (niri-widgets: Mond clock, audio visualizer, telemetry rings, scratchpad)? [y/N]: " wdg_choice
+    read -rp "Install optional desktop widgets suite (niri-widgets: 20 Matugen-reactive widgets — Weather Station, Orbit Install optional desktop widgets suite (niri-widgets: Mond clock, audio visualizer, telemetry rings, scratchpad)? Glow Rings, Network Graph, Clocks, Spectrum)? [y/N]: " wdg_choice
     if [[ "${wdg_choice:-N}" =~ ^[Yy]$ ]]; then
         INSTALL_WIDGETS=1
         RUST_APPS+=("niri-widgets")

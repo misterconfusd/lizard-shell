@@ -9,25 +9,23 @@ A cozy, lightweight Wayland desktop built around the **Niri** scrollable-tiling 
 ## ✨ Why This Setup Feels Like Home
 
 * **Scrollable Peace of Mind:** Niri arranges windows on an infinite horizontal ribbon—no more squinting at 1/16th-screen terminal panes.
-* **Chameleon Colors:** Pick a wallpaper in **Settings (`mocha-settings`)** and Matugen automatically brews a fresh, matching palette across Niri, GTK3/4, Qt5/6, Foot, Btop, Rofi, and every custom Rust widget.
-* **Pure Rust, Zero Electron:** Every bar, popup, notification island, and settings drawer is written natively in Rust + GTK4.
+* **Chameleon Colors & 10-Role Color Studio:** Pick a wallpaper from the **3-per-row 1:1 rounded square gallery** or dial in all **10 semantic color roles** (`Accent`, `Secondary`, `Bg`, `Card`, `Card Hi`, `Text`, `Subtext`, `Border`, `Dim Edge`, `Urgent`) with HSV sliders and **Auto-Harmonize** in **Settings (`mocha-settings`)**.
+* **Pure Rust, Zero Electron:** Every bar, popup, notification island, desktop widget, and settings drawer is written natively in Rust + GTK4.
 * **Init-System Agnostic:** Built on Artix Linux (`dinit`), with automatic detection and support for `systemd`, `dinit`, `runit`, `openrc`, and `s6`.
 
 ---
 
-## 🛠️ The 10-Piece Rust Toolkit (`src/`)
-
-No bloated Electron apps here—just ten snappy native utilities:
+## 🛠️ The Native Rust Toolkit (`src/`)
 
 * **niri-bar** — Modular status bar with live drag-and-drop pill reordering, per-module right-click menus, USB/Bluetooth mount & eject controls, and animated workspaces.
 * **niri-titlebar** — Top-center hover island with window controls and scroll-wheel column switching.
 * **niri-notify** — On-demand D-Bus notification pill with radial countdown timer and Do-Not-Disturb mode.
 * **start-menu** — Fast app launcher with quick places, pinned items, and built-in math evaluation.
 * **control-center** — Pop-out drawer for Wi-Fi, Bluetooth, audio sliders, brightness, and alert history.
-* **mocha-settings** — Official full-featured System & Rice Settings app merging **Personalization** (wallpapers & Matugen color wheel), **Layout & Geometry** (gaps, radii, bar & popups), **Bar Modules**, **Display & Power**, **Default Apps**, **Storage**, **Updates & Packages**, and **About**.
-* **Optional Desktop & Widgets Suite (`niri-widgets`)** — 12 draggable, 20px grid-snapping GTK4 + Cairo widgets (Rainmeter **Mond**-style clock & configurable local weather, universal 32-band Bluetooth/PipeWire audio spectrum visualizer, CPU/RAM/Disk/Battery rings, network monitor, calendar with events & birthdays, animated greeting banner, compass, recycle bin, scratchpad with note history, Android-style app folder, contacts/mail lister, and calculator) with fluid damped-spring drag wobble, live `widgets.conf` auto-reload, and border/radius customization in **Settings -> Desktop & Widgets**.
-* **Optional Native Rust IME (`niri-ime`)** — Zero-dependency, ultra-lightweight (`~1.2 MB` RAM, `0%` idle CPU) Wayland `zwp_input_method_v2` engine with built-in Helakuru-compatible Sinhala Phonetic rules and custom `.conf` layout support in **Settings -> Input & IME**.
-* **Plus 4 Lightweight Helpers** — `niri-shot` (captures), `niri-memboost` (RAM cleanup), `niri-super` (tap/hold Super key), and `niri-installer` (GTK4 setup wizard).
+* **mocha-settings** — Full-featured System & Rice Settings app with an **A → Z** sidebar covering **About**, **App Styling**, **Bar & Modules**, **Default Apps**, **Desktop & Widgets**, **Display & Power**, **Fonts & Icons**, **Input & IME**, **Personalization** (10-role color studio & 1:1 square wallpaper gallery), **Popups & Menus**, **Storage**, **Updates & Packages**, and **Windows & Niri**.
+* **Optional Desktop & Widgets Suite (`niri-widgets`)** — **20 draggable, 20px grid-snapping GTK4 + Cairo widgets** with live Matugen color sync, zero-background-polling manual-sync **Weather Station** (with sculpted cloud/sun animations, city finder & 3-slot hourly forecast), **270° Glow-Arc System Telemetry Rings**, **Concentric Orbit Rings**, smooth Bezier **Network Traffic Graph**, **Mond / Analog / Minimal Digital / Binary BCD Clocks**, **Thermals & Power Gauge**, **Thermal Pulse HUD**, **32-Band Audio Spectrum**, **Calendar**, **Pomodoro Timer**, **Scratchpad**, **App Folder**, **Contacts**, and **Calculator**.
+* **Optional Native Rust IME (`niri-ime`)** — Zero-dependency (`~1.2 MB` RAM, `0%` idle CPU) Wayland `zwp_input_method_v2` engine with built-in Helakuru-compatible Sinhala Phonetic rules and custom `.conf` layout support.
+* **Lightweight Helpers** — `niri-shot` (screenshots), `niri-memboost` (RAM cleanup), `niri-super` (tap/hold Super key), and `niri-installer` (GTK4 setup wizard).
 
 ---
 
@@ -42,7 +40,7 @@ No bloated Electron apps here—just ten snappy native utilities:
 | | `Ctrl + Space` | Toggle active `niri-ime` input layout (optional) |
 | | `Mod + D` | Toggle `niri-widgets` desktop overlay to front / background (optional) |
 | **Settings & Tools** | `Mod + Shift + L` | Open Official **Settings** (`mocha-settings`) |
-| | `Mod + W` | Open **Settings -> Personalization** (Wallpapers & Colors) |
+| | `Mod + W` | Open **Settings -> Personalization** (Wallpapers & 10-Role Colors) |
 | | `Mod + C` | Pick screen color (`color-picker`) |
 | | `Print` | Take screenshot (`niri-shot`) |
 | | `Mod + U` | Toggle screen recording (`record.sh`) |
@@ -69,7 +67,7 @@ No bloated Electron apps here—just ten snappy native utilities:
    ```bash
    git clone https://github.com && cd niri-mocha-dotfiles
    ```
-2. Run `./install.sh` (or `./gui-install.sh` for the graphical wizard) to deploy configs, themes, and all 10 Rust binaries.
+2. Run `./install.sh` (or `./gui-install.sh` for the graphical wizard) to deploy configs, themes, and all native Rust binaries.
 3. Run `./sync.sh` anytime to pull live tweaks back into your repo and push to GitHub.
 
 ---
@@ -82,7 +80,7 @@ A warm cup of mocha and huge gratitude to the creators and communities who made 
 * **[YaLTeR](https://github.com/yalter)** — Creator of the **Niri** scrollable-tiling Wayland compositor.
 * **[InioX](https://github.com/InioX)** — Creator of **Matugen**, powering the dynamic Material You color generation across the entire rice.
 * **The Core App & Toolkit Maintainers** — The developers behind **GTK4 & gtk4-layer-shell**, **Rust**, **Foot**, **Rofi / rofimoji**, **Btop**, **Thunar**, **Xfdesktop**, **Qt5ct / Qt6ct**, **Kvantum**, and **gpu-screen-recorder**.
-* **Artix & Arch Linux Communities** — For giving me too much freedom than Microslop gave me .
+* **Artix & Arch Linux Communities** — For giving me way more freedom than Microslop ever did.
 
 ---
 
