@@ -4,7 +4,7 @@ use gtk4::gdk::{Display, Key, ModifierType, RGBA};
 use gtk4::gio::ApplicationFlags;
 use gtk4::prelude::*;
 use gtk4::{
-    Align, Application, ApplicationWindow, Box as GtkBox, Button, ColorDialog, ColorDialogButton,
+    Align, Application, ApplicationWindow, Box as GtkBox, Button, ColorDialog,
     CssProvider, DrawingArea, Entry, EventControllerKey, GestureClick, GestureDrag, Orientation,
     Scale, ToggleButton,
 };
@@ -612,16 +612,13 @@ fn open_editor(app: &Application, cropped_pb: Pixbuf) {
             toolbar.append(&tb);
         }
 
-        let cd = ColorDialog::new();
-        let cb = ColorDialogButton::builder().valign(Align::Center).width_request(26).height_request(26)
-            .dialog(&cd)
-            .rgba(&RGBA::new(0.95, 0.55, 0.66, 1.0))
-            .build();
-        let cc_pick = cur_color.clone();
-        cb.connect_rgba_notify(move |b| {
-            let c = b.rgba();
-            *cc_pick.borrow_mut() = (c.red() as f64, c.green() as f64, c.blue() as f64);
-        });
+        let cb = Button::with_label("+");
+        cb.add_css_class("ns-swatch"); cb.add_css_class("sw-custom");
+        cb.set_valign(Align::Center); cb.set_halign(Align::Center); cb.set_size_request(24, 24);
+        cb.set_tooltip_text(Some("Custom Color"));
+        let p_cb = CssProvider::new();
+        p_cb.load_from_data("button.ns-swatch.sw-custom { background-image: none; background-color: #f38ba8; color: #11111b; font-weight: 900; font-size: 10pt; }");
+        if let Some(d) = Display::default() { gtk4::style_context_add_provider_for_display(&d, &p_cb, gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION); }
 
         for hex in ["#f38ba8", "#fab387", "#a6e3a1", "#89b4fa", &pri] {
             let sw = Button::new();
@@ -630,18 +627,28 @@ fn open_editor(app: &Application, cropped_pb: Pixbuf) {
             sw.add_css_class(&cls);
             let p_sw = CssProvider::new();
             p_sw.load_from_data(&format!("button.ns-swatch.{} {{ background-image: none; background-color: {}; }}", cls, hex));
-            if let Some(d) = Display::default() {
-                gtk4::style_context_add_provider_for_display(&d, &p_sw, gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION);
-            }
-            let cc = cur_color.clone();
-            let cb_c = cb.clone();
+            if let Some(d) = Display::default() { gtk4::style_context_add_provider_for_display(&d, &p_sw, gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION); }
+            let (cc, pc, hx) = (cur_color.clone(), p_cb.clone(), hex.to_string());
             let rgb = hex_to_rgb(hex);
-            let parsed = RGBA::parse(hex).unwrap_or(RGBA::RED);
             sw.connect_clicked(move |_| {
                 *cc.borrow_mut() = rgb;
-                cb_c.set_rgba(&parsed);
+                pc.load_from_data(&format!("button.ns-swatch.sw-custom {{ background-image: none; background-color: {}; color: #11111b; font-weight: 900; font-size: 10pt; }}", hx));
             });
             toolbar.append(&sw);
+        }
+        {
+            let (cc, pc, w_ref) = (cur_color.clone(), p_cb, win.clone());
+            cb.connect_clicked(move |_| {
+                let cd = ColorDialog::new();
+                let (c2, p2) = (cc.clone(), pc.clone());
+                cd.choose_rgba(Some(&w_ref), None, gtk4::gio::Cancellable::NONE, move |res| {
+                    if let Ok(c) = res {
+                        *c2.borrow_mut() = (c.red() as f64, c.green() as f64, c.blue() as f64);
+                        let hx = format!("#{:02x}{:02x}{:02x}", (c.red() * 255.0) as u8, (c.green() * 255.0) as u8, (c.blue() * 255.0) as u8);
+                        p2.load_from_data(&format!("button.ns-swatch.sw-custom {{ background-image: none; background-color: {}; color: #11111b; font-weight: 900; font-size: 10pt; }}", hx));
+                    }
+                });
+            });
         }
         toolbar.append(&cb);
 
