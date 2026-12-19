@@ -78,6 +78,8 @@ fn main() {
             ("apps", "APPS FOLDER", 20, 240, 234, 240, false),
             ("contacts", "CONTACTS & MAIL", (sw - 570).max(20), (sh - 220).max(20), 260, 175, true),
             ("calc", "CALCULATOR", (sw - 510).max(20), 180, 210, 215, false),
+            ("digital", "DIGITAL CLOCK", (sw / 2 - 105).max(20), 305, 220, 95, false),
+            ("binary", "BINARY CLOCK", (sw - 450).max(20), 185, 200, 120, false),
         ];
 
         let mut wins: Vec<(String, Window, Rc<dyn Fn()>)> = Vec::with_capacity(specs.len());
@@ -101,6 +103,7 @@ fn main() {
         build_note_widget(&boxes[11]);
         build_apps_widget(&boxes[12]);
         build_contacts_and_calc(&boxes[13], &boxes[14]);
+        let u_clocks = build_digital_and_binary_clocks(&boxes[15], &boxes[16]);
 
         let is_top = Rc::new(Cell::new(false));
         let last_cfg = Rc::new(Cell::new(SystemTime::UNIX_EPOCH));
@@ -135,6 +138,7 @@ fn main() {
                 if wins[6].1.is_visible() || wins[9].1.is_visible() || wins[10].1.is_visible() { u_simple(); }
                 if wins[7].1.is_visible() { u_pomo(); }
                 if wins[8].1.is_visible() { u_analog(); }
+                if wins[15].1.is_visible() || wins[16].1.is_visible() { u_clocks(); }
             }
             if n % 60 == 0 { unsafe { libc::malloc_trim(0); } }
             glib::ControlFlow::Continue
