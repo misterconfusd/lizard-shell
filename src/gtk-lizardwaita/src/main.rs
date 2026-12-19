@@ -51,7 +51,7 @@ fn build_gtk_css(c: &HashMap<String, String>, cfg: &HashMap<String, String>) -> 
 window, .background {{ background-color: {t0}; color: {fg}; }}
 decoration, window.csd {{ border-radius: {win_r}px; border: 1px solid alpha({brd}, 0.45); background-clip: padding-box; box-shadow: 0 12px 32px rgba(0,0,0,0.50); }}
 paned > separator {{ min-width: 1px; min-height: 1px; background-color: alpha({brd}, 0.25); }}
-headerbar, .titlebar, toolbar, .primary-toolbar {{ background-color: {t0}; background-image: none; color: {fg}; border-bottom: 1px solid alpha({brd}, 0.28); box-shadow: none; min-height: 38px; padding: 5px 10px; }}
+headerbar, .titlebar, toolbar, .primary-toolbar {{ background-color: {t0}; background-image: none; color: {fg}; border-bottom: 1px solid alpha({brd}, 0.28); box-shadow: none; min-height: 40px; padding: 6px 12px; }}
 headerbar button.titlebutton {{ min-width: 22px; min-height: 22px; padding: 0; margin: 0 3px; border-radius: 999px; background: alpha({fg}, 0.07); border: none; }}
 headerbar button.titlebutton:hover {{ background: {pri}; color: {on_pri}; }}
 .view, textview, iconview, treeview {{ background-color: {t1}; color: {fg}; }}
@@ -59,8 +59,8 @@ iconview, .view {{ padding: 10px; }}
 .view:selected, treeview:selected, iconview:selected, flowboxchild:selected, row:selected {{ background-color: alpha({pri}, 0.12); color: {pri}; font-weight: 700; border-radius: {btn_r}px; background-clip: padding-box; }}
 .sidebar, placessidebar, stacksidebar {{ background-color: {t0}; color: {fg}; border: none; }}
 placessidebar scrolledwindow, placessidebar viewport, placessidebar .frame, scrolledwindow.frame {{ border: none; box-shadow: none; background: transparent; }}
-placessidebar list, stacksidebar list, list.sidebar {{ background: transparent; padding: 8px 6px; }}
-placessidebar row, placessidebar row.sidebar-row, stacksidebar row, .sidebar row {{ min-height: 32px; padding: 5px 10px; margin: 2px 0; border-radius: {btn_r}px; border-left: 3px solid transparent; transition: all 140ms ease; }}
+placessidebar list, stacksidebar list, list.sidebar {{ background: transparent; padding: 8px 10px; }}
+placessidebar row, placessidebar row.sidebar-row, stacksidebar row, .sidebar row {{ min-height: 32px; padding: 5px 10px; margin: 2px 4px; border-radius: {btn_r}px; border-left: 3px solid transparent; transition: all 140ms ease; }}
 placessidebar row image, .sidebar row image {{ margin-right: 10px; opacity: 0.85; }}
 placessidebar row:hover, stacksidebar row:hover, .sidebar row:hover {{ background-color: alpha({fg}, 0.06); }}
 placessidebar row:selected, stacksidebar row:selected, .sidebar row:selected {{ background-color: alpha({pri}, 0.10); color: {pri}; border-left: 3px solid {pri}; font-weight: 700; background-clip: padding-box; }}
@@ -87,16 +87,19 @@ check {{ border-radius: 5px; }} radio {{ border-radius: 999px; }}
 check:checked, radio:checked {{ background-color: {pri}; border-color: {pri}; color: {on_pri}; }}
 check:checked {{ -gtk-icon-source: -gtk-icontheme(\"object-select-symbolic\"); }}
 radio:checked {{ -gtk-icon-source: -gtk-icontheme(\"bullet-symbolic\"); }}
-dialog > box, messagedialog > box {{ padding: 14px; }}
+dialog > box, messagedialog > box {{ padding: 14px 16px; }}
+dialog .dialog-action-area, dialog actionbar, actionbar {{ padding: 10px 14px; }}
+dialog .dialog-action-area button, actionbar button {{ margin: 0 4px; }}
 flowboxchild {{ padding: 6px; margin: 4px; border-radius: {btn_r}px; }}
-notebook > header {{ background-color: {t0}; border-bottom: 1px solid alpha({brd}, 0.28); padding: 6px 12px; }}
-notebook > header tab {{ padding: 6px 14px; border-radius: {btn_r}px; margin: 0 4px; color: {dim}; background: transparent; }}
+notebook > header {{ background-color: {t0}; border-bottom: 1px solid alpha({brd}, 0.28); padding: 8px 14px; }}
+notebook > header tabs {{ margin: 0 4px; }}
+notebook > header tab {{ padding: 6px 14px; border-radius: {btn_r}px; margin: 2px 5px; color: {dim}; background: transparent; }}
 notebook > header tab:hover {{ background-color: alpha({fg}, 0.06); color: {fg}; }}
 notebook > header tab:checked {{ background-color: alpha({pri}, 0.12); color: {pri}; font-weight: 700; background-clip: padding-box; }}
 notebook > stack {{ padding: 12px; background-color: {t1}; }}
 menu, .menu, .context-menu, popover, popover.background, tooltip, tooltip.background {{ background-color: {t2}; background-image: none; color: {fg}; border: 1px solid alpha({pri}, 0.35); border-radius: {pop_r}px; background-clip: padding-box; padding: 6px; box-shadow: 0 10px 28px rgba(0,0,0,0.52); }}
 popover listview, popover list {{ background: transparent; min-width: 160px; }}
-menuitem, modelbutton, popover listview > row, popover list > row {{ border-radius: {btn_r}px; padding: 5px 12px; margin: 2px 0; min-height: 24px; }}
+menuitem, modelbutton, popover listview > row, popover list > row {{ border-radius: {btn_r}px; padding: 5px 12px; margin: 2px 4px; min-height: 24px; }}
 menuitem:hover, modelbutton:hover, popover listview > row:hover, popover list > row:hover, popover listview > row:selected {{ background-color: alpha({pri}, 0.12); color: {pri}; font-weight: 700; background-clip: padding-box; }}
 statusbar {{ background-color: {t0}; border-top: 1px solid alpha({brd}, 0.25); padding: 6px 14px; min-height: 28px; color: {dim}; }}
 statusbar frame, statusbar frame > border {{ border: none; box-shadow: none; background: transparent; padding: 0; }}
