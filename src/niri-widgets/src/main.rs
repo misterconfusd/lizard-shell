@@ -35,6 +35,19 @@ fn base_css(pal: &MatugenPalette) -> String {
          .nw-app-tile:hover {{ background: alpha({acc}, 0.30); }}
          .nw-app-lbl {{ font-size: 7.8pt; color: {fg}; }}
          
+        
+        .nw-card {{ box-shadow: 0 4px 18px alpha({acc}, 0.14), inset 0 0 0 1px alpha({acc}, 0.12); }}
+        .nw-hdr {{ color: {acc}; letter-spacing: 1.3px; font-weight: 800; }}
+        .nw-row-txt {{ color: {fg}; }}
+        .nw-app-lbl {{ color: {sec}; }}
+        .nw-pill-btn, .nw-mitem {{ background: alpha({acc}, 0.12); background-image: none; color: {fg}; border: 1px solid alpha({acc}, 0.28); border-radius: 9999px; padding: 3px 10px; box-shadow: 0 1px 6px alpha({acc}, 0.16); }}
+        .nw-pill-btn:hover, .nw-mitem:hover {{ background: alpha({acc}, 0.24); border-color: {acc}; }}
+        .nw-app-tile {{ background: alpha({acc}, 0.09); background-image: none; border: 1px solid alpha({acc}, 0.22); border-radius: 14px; box-shadow: 0 2px 8px alpha({acc}, 0.12); }}
+        .nw-app-tile:hover {{ background: alpha({acc}, 0.22); border-color: {acc}; }}
+        .nw-calc-disp {{ background: alpha({acc}, 0.10); color: {fg}; border: 1px solid alpha({acc}, 0.24); border-radius: 12px; padding: 6px 10px; font-weight: 800; }}
+        .nw-calc-btn {{ background: alpha({acc}, 0.11); background-image: none; color: {fg}; border: 1px solid alpha({acc}, 0.22); border-radius: 10px; min-height: 28px; box-shadow: none; }}
+        .nw-calc-btn:hover {{ background: alpha({acc}, 0.25); border-color: {acc}; }}
+        .nw-note {{ background: alpha({acc}, 0.07); color: {fg}; border-radius: 10px; padding: 6px; }}
         .nw-pomo-seg {{ background: alpha({acc}, 0.09); border: 1px solid alpha({acc}, 0.20); border-radius: 9999px; padding: 2px; }}
 window button.nw-pomo-tab {{ min-width: 0; background: transparent; background-image: none; color: {fg}; border: none; border-radius: 9999px; padding: 2px 4px; font-size: 7.6pt; font-weight: 600; min-height: 20px; box-shadow: none; }}
 window button.nw-pomo-tab:hover {{ background: alpha({acc}, 0.16); }}

@@ -1,4 +1,4 @@
-use crate::{telemetry::*, theme::{get_kv, read_matugen}};
+use crate::{telemetry::*, theme::{get_align_x, get_kv, read_matugen}};
 use gtk4::{cairo::{FontSlant, FontWeight}, glib, prelude::*, Box as GtkBox, Button, DrawingArea, Label, Orientation};
 use std::{cell::{Cell, RefCell}, f64::consts::PI, rc::Rc, sync::{atomic::Ordering, Arc, Mutex}, time::Duration};
 
@@ -345,24 +345,36 @@ pub fn build_net_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
 }
 
 pub fn build_analog_clock(box_in: &GtkBox) -> Rc<dyn Fn()> {
-    let area = DrawingArea::new(); area.set_content_width(112); area.set_content_height(112);
+    let area = DrawingArea::new(); area.set_content_width(132); area.set_content_height(132);
     area.set_draw_func(|_, cr, w, h| {
-        let pal = read_matugen(); let (fg, acc) = (pal.fg_rgb, pal.acc_rgb);
-        let (cx, cy, r) = (w as f64 * 0.5, h as f64 * 0.5, 48.0);
-        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.25); cr.set_line_width(1.6);
+        let pal = read_matugen(); let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
+        let (cx, cy, r) = (w as f64 * 0.5, h as f64 * 0.5, 54.0);
+        cr.set_line_cap(gtk4::cairo::LineCap::Round);
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.14); cr.set_line_width(6.0);
         cr.new_sub_path(); cr.arc(cx, cy, r, 0.0, 2.0 * PI); let _ = cr.stroke();
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.55); cr.set_line_width(1.6);
+        cr.new_sub_path(); cr.arc(cx, cy, r, 0.0, 2.0 * PI); let _ = cr.stroke();
+        for i in 0..12 {
+            let a = (i as f64) * PI / 6.0 - PI / 2.0;
+            let (r0, r1, lw) = if i % 3 == 0 { (r - 9.0, r - 3.5, 2.0) } else { (r - 6.0, r - 3.5, 1.1) };
+            cr.set_source_rgba(if i % 3 == 0 { acc.0 } else { sec.0 }, if i % 3 == 0 { acc.1 } else { sec.1 }, if i % 3 == 0 { acc.2 } else { sec.2 }, 0.85);
+            cr.set_line_width(lw);
+            cr.move_to(cx + a.cos() * r0, cy + a.sin() * r0); cr.line_to(cx + a.cos() * r1, cy + a.sin() * r1); let _ = cr.stroke();
+        }
         if let Ok(dt) = glib::DateTime::now_local() {
             let hr = (dt.hour() % 12) as f64 + dt.minute() as f64 / 60.0;
             let mn = dt.minute() as f64 + dt.second() as f64 / 60.0;
             let sc = dt.second() as f64;
             for (ang, len, lw, col) in [
-                (hr * PI / 6.0 - PI / 2.0, 24.0, 2.8, fg),
-                (mn * PI / 30.0 - PI / 2.0, 36.0, 2.0, fg),
-                (sc * PI / 30.0 - PI / 2.0, 41.0, 1.2, acc),
+                (hr * PI / 6.0 - PI / 2.0, 27.0, 3.0, fg),
+                (mn * PI / 30.0 - PI / 2.0, 40.0, 2.1, fg),
+                (sc * PI / 30.0 - PI / 2.0, 45.0, 1.3, acc),
             ] {
-                cr.set_source_rgba(col.0, col.1, col.2, 0.95); cr.set_line_width(lw);
+                cr.set_source_rgba(col.0, col.1, col.2, 0.96); cr.set_line_width(lw);
                 cr.move_to(cx, cy); cr.line_to(cx + ang.cos() * len, cy + ang.sin() * len); let _ = cr.stroke();
             }
+            cr.set_source_rgba(acc.0, acc.1, acc.2, 1.0);
+            cr.new_sub_path(); cr.arc(cx, cy, 3.2, 0.0, 2.0 * PI); let _ = cr.fill();
         }
     });
     box_in.append(&area);
@@ -692,7 +704,7 @@ pub fn build_simple_cards(th_box: &GtkBox, q_box: &GtkBox, tr_box: &GtkBox) -> R
 
     let quotes = ["Simplicity is the soul of efficiency.", "Make it work, make it right, make it fast.", "Small steps every day build great things.", "Stay curious, keep building, enjoy the flow."];
     let qi = Rc::new(Cell::new(0usize));
-    let l_q = Label::new(Some(quotes[0])); l_q.add_css_class("nw-row-txt"); l_q.set_wrap(true); l_q.set_max_width_chars(28); l_q.set_xalign(0.0);
+    let l_q = Label::new(Some(quotes[0])); l_q.add_css_class("nw-row-txt"); l_q.set_wrap(true); l_q.set_max_width_chars(28); l_q.set_xalign(get_align_x("quote") as f32); l_q.set_justify(if get_align_x("quote") > 0.7 { gtk4::Justification::Right } else if get_align_x("quote") > 0.3 { gtk4::Justification::Center } else { gtk4::Justification::Left });
     let b_q = Button::with_label("Next Quote"); b_q.add_css_class("nw-pill-btn");
     { let (qic, lqc) = (qi.clone(), l_q.clone()); b_q.connect_clicked(move |_| { let n = (qic.get() + 1) % quotes.len(); qic.set(n); lqc.set_text(quotes[n]); }); }
     q_box.append(&l_q); q_box.append(&b_q);
@@ -797,15 +809,12 @@ pub fn build_thermal_pulse(box_in: &GtkBox) -> Rc<dyn Fn()> {
 }
 
 pub fn build_digital_and_binary_clocks(dig_box: &GtkBox, bin_box: &GtkBox) -> Rc<dyn Fn()> {
-    // 1. Minimal Digital Clock
-    let dig_area = DrawingArea::new();
-    dig_area.set_content_width(210);
-    dig_area.set_content_height(76);
-    dig_area.set_draw_func(|_, cr, _, _| {
-        let pal = read_matugen();
-        let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
+    let dig_area = DrawingArea::new(); dig_area.set_content_width(216); dig_area.set_content_height(78);
+    dig_area.set_draw_func(|_, cr, w, _| {
+        let pal = read_matugen(); let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
         let bf = get_kv("clock_body_font", "JetBrainsMono Nerd Font");
         let is_24 = get_kv("clock_24h", "0") == "1";
+        let ax = get_align_x("digital");
         if let Ok(dt) = glib::DateTime::now_local() {
             let hm = dt.format(if is_24 { "%H:%M" } else { "%I:%M" }).map(|s| s.to_string()).unwrap_or_default();
             let ss = dt.format(":%S").map(|s| s.to_string()).unwrap_or_default();
@@ -813,72 +822,57 @@ pub fn build_digital_and_binary_clocks(dig_box: &GtkBox, bin_box: &GtkBox) -> Rc
             let sub = dt.format("%a  •  %d %b %Y").map(|s| s.to_uppercase()).unwrap_or_default();
 
             cr.select_font_face(&bf, FontSlant::Normal, FontWeight::Bold);
-            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.97);
             cr.set_font_size(34.0);
-            cr.move_to(4.0, 38.0);
-            let _ = cr.show_text(&hm);
+            let hmw = cr.text_extents(&hm).map(|e| e.width()).unwrap_or(105.0);
+            let grp_w = hmw + 38.0;
+            let x0 = ((w as f64 - grp_w) * ax).max(2.0);
 
-            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.95);
-            cr.set_font_size(16.0);
-            cr.move_to(118.0, 26.0);
-            let _ = cr.show_text(&ss);
+            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.22);
+            cr.move_to(x0 + 1.0, 39.0); let _ = cr.show_text(&hm);
+            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.98);
+            cr.move_to(x0, 38.0); let _ = cr.show_text(&hm);
 
-            cr.set_source_rgba(sec.0, sec.1, sec.2, 0.90);
-            cr.set_font_size(10.0);
-            cr.move_to(120.0, 39.0);
-            let _ = cr.show_text(&ampm);
+            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.96); cr.set_font_size(15.5);
+            cr.move_to(x0 + hmw + 6.0, 25.0); let _ = cr.show_text(&ss);
+            cr.set_source_rgba(sec.0, sec.1, sec.2, 0.90); cr.set_font_size(9.8);
+            cr.move_to(x0 + hmw + 8.0, 38.0); let _ = cr.show_text(&ampm);
 
-            cr.select_font_face(&bf, FontSlant::Normal, FontWeight::Normal);
+            cr.select_font_face(&bf, FontSlant::Normal, FontWeight::Normal); cr.set_font_size(10.0);
+            let sw = cr.text_extents(&sub).map(|e| e.width()).unwrap_or(120.0);
             cr.set_source_rgba(sec.0, sec.1, sec.2, 0.92);
-            cr.set_font_size(10.2);
-            cr.move_to(4.0, 62.0);
-            let _ = cr.show_text(&sub);
+            cr.move_to(((w as f64 - sw) * ax).max(2.0), 62.0); let _ = cr.show_text(&sub);
         }
     });
     dig_box.append(&dig_area);
 
-    // 2. Binary BCD Clock (6 columns: H1 H2 M1 M2 S1 S2, 4 rows: 8 4 2 1)
-    let bin_area = DrawingArea::new();
-    bin_area.set_content_width(184);
-    bin_area.set_content_height(98);
+    let bin_area = DrawingArea::new(); bin_area.set_content_width(196); bin_area.set_content_height(102);
     bin_area.set_draw_func(|_, cr, w, _| {
-        let pal = read_matugen();
-        let (acc, sec) = (pal.acc_rgb, pal.sec_rgb);
-        let (h, m, s) = glib::DateTime::now_local()
-            .map(|d| (d.hour() as u8, d.minute() as u8, d.second() as u8))
-            .unwrap_or((12, 0, 0));
+        let pal = read_matugen(); let (acc, sec) = (pal.acc_rgb, pal.sec_rgb);
+        let (h, m, s) = glib::DateTime::now_local().map(|d| (d.hour() as u8, d.minute() as u8, d.second() as u8)).unwrap_or((12, 0, 0));
         let digits = [h / 10, h % 10, m / 10, m % 10, s / 10, s % 10];
         let col_w = w as f64 / 6.0;
         for (ci, &d) in digits.iter().enumerate() {
             let cx = col_w * (ci as f64 + 0.5);
             for bit in 0..4 {
-                let row = 3 - bit;
-                let cy = 12.0 + row as f64 * 18.0;
-                let on = ((d >> bit) & 1) == 1;
-                cr.new_sub_path();
-                cr.arc(cx, cy, 5.5, 0.0, 2.0 * PI);
-                if on {
-                    cr.set_source_rgba(acc.0, acc.1, acc.2, 0.96);
-                    let _ = cr.fill();
+                let cy = 13.0 + (3 - bit) as f64 * 18.0;
+                if ((d >> bit) & 1) == 1 {
+                    cr.set_source_rgba(acc.0, acc.1, acc.2, 0.28); cr.new_sub_path(); cr.arc(cx, cy, 8.2, 0.0, 2.0 * PI); let _ = cr.fill();
+                    cr.set_source_rgba(acc.0, acc.1, acc.2, 0.98); cr.new_sub_path(); cr.arc(cx, cy, 5.2, 0.0, 2.0 * PI); let _ = cr.fill();
                 } else {
-                    cr.set_source_rgba(acc.0, acc.1, acc.2, 0.16);
-                    let _ = cr.fill();
+                    cr.set_source_rgba(acc.0, acc.1, acc.2, 0.15); cr.new_sub_path(); cr.arc(cx, cy, 5.0, 0.0, 2.0 * PI); let _ = cr.fill();
                 }
             }
         }
-        cr.select_font_face("JetBrainsMono Nerd Font", FontSlant::Normal, FontWeight::Bold);
-        cr.set_source_rgba(sec.0, sec.1, sec.2, 0.90);
-        cr.set_font_size(9.5);
-        cr.move_to(w as f64 * 0.5 - 26.0, 92.0);
-        let _ = cr.show_text(&format!("{:02}:{:02}:{:02}", h, m, s));
+        cr.select_font_face("JetBrainsMono Nerd Font", FontSlant::Normal, FontWeight::Bold); cr.set_font_size(9.5);
+        let ts = format!("{:02}:{:02}:{:02}", h, m, s);
+        let tw = cr.text_extents(&ts).map(|e| e.width()).unwrap_or(52.0);
+        cr.set_source_rgba(sec.0, sec.1, sec.2, 0.92);
+        cr.move_to(((w as f64 - tw) * get_align_x("binary")).max(2.0), 94.0); let _ = cr.show_text(&ts);
     });
     bin_box.append(&bin_area);
 
     let (da, ba) = (dig_area, bin_area);
-    Rc::new(move || {
-        if da.is_visible() { da.queue_draw(); }
-        if ba.is_visible() { ba.queue_draw(); }
-    })
+    Rc::new(move || { if da.is_visible() { da.queue_draw(); } if ba.is_visible() { ba.queue_draw(); } })
 }
 
 fn draw_weather_icon(cr: &gtk4::cairo::Context, code: i64, cx: f64, cy: f64, sc: f64, phase: f64, fg: (f64, f64, f64), acc: (f64, f64, f64), sec: (f64, f64, f64)) {
