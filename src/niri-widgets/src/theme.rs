@@ -62,8 +62,8 @@ pub fn read_matugen() -> MatugenPalette {
 pub fn load_style(pfx: &str) -> WidgetStyle {
     let op: f64 = get_kv("opacity", "0.86").parse().unwrap_or(0.86);
     let rad: f64 = get_kv("radius", "18").parse().unwrap_or(18.0);
-    let bw: f64 = get_kv("border_w", "1.1").parse().unwrap_or(1.1);
-    let ba: f64 = get_kv("border_a", "0.30").parse().unwrap_or(0.30);
+    let bw: f64 = if pfx == "mond" { 0.0 } else { get_kv("border_w", "1.5").parse().unwrap_or(1.5) };
+    let ba: f64 = if pfx == "mond" { 0.0 } else { get_kv("border_a", "0.35").parse().unwrap_or(0.35) };
     WidgetStyle {
         scale: get_kv(&format!("{}_scale", pfx), "1.0").parse().unwrap_or(1.0),
         opacity: get_kv(&format!("{}_op", pfx), &op.to_string()).parse().unwrap_or(op),

@@ -1,7 +1,0 @@
-[package]
-name = "lizard-gtk3-preview"
-version = "0.1.0"
-edition = "2021"
-
-[dependencies]
-gtk = { version = "0.18", features = ["v3_24"] }

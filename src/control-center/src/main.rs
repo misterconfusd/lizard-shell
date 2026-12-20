@@ -33,9 +33,9 @@ window.cc-window, window.cc-window.background, window.cc-window.csd, window.cc-w
 .cc-card { margin: 0px; padding: 14px 16px; border-radius: 20px; box-shadow: none; }
 .cc-header { font-weight: 600; font-size: 10.5pt; letter-spacing: 0.1px; opacity: 0.95; }
 .cc-subhdr { font-weight: 500; font-size: 8.6pt; opacity: 0.85; letter-spacing: 0.1px; }
-.cc-pill { background-color: alpha({1}, 0.12); border-radius: 8px; padding: 3px 8px; font-size: 8pt; font-weight: bold; }
-.cc-pill.rec { background-color: rgba(243, 139, 168, 0.25); color: #f38ba8; }
-.cc-pill.vpn { background-color: rgba(166, 227, 161, 0.22); color: #a6e3a1; }
+.cc-pill { background-color: transparent; border-radius: 999px; padding: 0; font-size: 7pt; line-height: 1; }
+.cc-pill.rec { background-color: transparent; color: #f38ba8; }
+.cc-pill.vpn { background-color: transparent; color: #a6e3a1; }
 .cc-drawer { background-color: rgba(0, 0, 0, 0.20); border-radius: 11px; padding: 8px; }
 .cc-dev-btn { background-color: rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 6px 10px; margin: 2px 0; border: none; font-size: 9pt; }
 .cc-dev-btn:hover { background-color: rgba(255, 255, 255, 0.15); }
@@ -128,21 +128,23 @@ fn wifi_qr_ascii(ssid: &str, pass: &str) -> String {
 }
 
 fn read_wifi_details() -> (String, String, String, String, String, String) {
-    let ssid = run_out("nmcli", &["-t", "-f", "ACTIVE,SSID", "dev", "wifi"])
-        .lines().find_map(|l| l.strip_prefix("yes:")).unwrap_or("").to_string();
-    if ssid.is_empty() {
-        return (String::new(), String::new(), "Not connected".into(), "-".into(), "-".into(), "-".into());
-    }
-    let pass = run_out("nmcli", &["-s", "-g", "802-11-wireless-security.psk", "con", "show", &ssid]);
-    let dev = run_out("nmcli", &["-t", "-f", "GENERAL.DEVICE,GENERAL.CONNECTION", "dev", "show"]);
-    let mut iface = "wlan0".to_string();
-    let mut cur_dev = String::new();
-    for l in dev.lines() {
-        if let Some(d) = l.strip_prefix("GENERAL.DEVICE:") { cur_dev = d.to_string(); }
-        else if let Some(c) = l.strip_prefix("GENERAL.CONNECTION:") {
-            if c == ssid && !cur_dev.is_empty() { iface = cur_dev.clone(); }
+    let active = run_out("nmcli", &["-t", "-f", "NAME,TYPE,DEVICE", "con", "show", "--active"]);
+    let mut picked: Option<(String, String, String)> = None;
+    for l in active.lines() {
+        let p: Vec<&str> = l.splitn(3, ':').collect();
+        if p.len() == 3 && !p[2].is_empty() && p[2] != "lo" {
+            let is_phys = p[1].contains("ethernet") || p[1].contains("wireless") || p[1].contains("gsm") || p[1].contains("bluetooth");
+            if picked.is_none() || is_phys {
+                picked = Some((p[0].to_string(), p[1].to_string(), p[2].to_string()));
+                if is_phys { break; }
+            }
         }
     }
+    let Some((name, ctype, iface)) = picked else {
+        return (String::new(), String::new(), "Not connected".into(), "-".into(), "-".into(), "-".into());
+    };
+    let is_wifi = ctype.contains("wireless");
+    let pass = if is_wifi { run_out("nmcli", &["-s", "-g", "802-11-wireless-security.psk", "con", "show", &name]) } else { String::new() };
     let info = run_out("nmcli", &["-t", "-f", "IP4.ADDRESS,IP4.GATEWAY,IP4.DNS", "dev", "show", &iface]);
     let (mut ip, mut gw, mut dns) = ("-".into(), "-".into(), "-".into());
     for l in info.lines() {
@@ -150,7 +152,8 @@ fn read_wifi_details() -> (String, String, String, String, String, String) {
         else if let Some(v) = l.strip_prefix("IP4.GATEWAY:") { gw = v.to_string(); }
         else if let Some(v) = l.strip_prefix("IP4.DNS[1]:") { dns = v.to_string(); }
     }
-    (ssid, pass, iface, ip, gw, dns)
+    let kind = if is_wifi { "Wi-Fi" } else if ctype.contains("ethernet") { "Ethernet" } else { &ctype };
+    (if is_wifi { name.clone() } else { String::new() }, pass, format!("{} ({} • {})", name, iface, kind), ip, gw, dns)
 }
 
 fn read_battery() -> String {
@@ -317,7 +320,7 @@ fn make_top_btn(icon_name: &str, tooltip: &str, danger: bool) -> Button {
 fn make_round_btn(icon_name: &str, tooltip: &str) -> Button {
     let b = Button::new();
     b.add_css_class("cc-round-btn");
-    b.set_size_request(38, 38);
+    b.set_size_request(40, 40);
     b.set_halign(Align::Center);
     b.set_valign(Align::Center);
     b.set_tooltip_text(Some(tooltip));
@@ -343,20 +346,28 @@ fn apply_live_css(display: &gtk4::gdk::Display) {
     let css = format!(
         ".cc-card {{ background-color: {}; background-clip: padding-box; color: {}; border: 2px solid {}; border-radius: 20px; box-shadow: none; }}
          .cc-top-bar {{ background-color: {}; border: 1px solid {}; border-radius: 13px; padding: 6px 10px; }}
-         .cc-studio-card, .cc-slider-card, .cc-notif-card {{ background-color: {}; border: 1px solid {}; border-radius: 14px; padding: 10px 12px; }}
+         .cc-studio-card, .cc-slider-card, .cc-notif-card {{ background-color: {}; border: 1px solid {}; border-radius: 14px; padding: 8px 10px; }}
          .cc-top-act {{ background-color: {}; border: 1px solid {}; border-radius: 999px; }}
-         .cc-round-btn {{ min-width: 38px; min-height: 38px; padding: 0; border-radius: 999px; background-color: {}; border: 1px solid {}; }}
+         .cc-round-btn {{ min-width: 40px; min-height: 40px; padding: 0; border-radius: 12px; background-color: {}; border: 1px solid {}; }}
          .cc-top-act:hover, .cc-round-btn:hover {{ background-color: {}; }}
          .cc-dev-btn, .cc-top-act, .cc-round-btn, .cc-pill, .cc-clear-btn, .cc-entry, .cc-mute-btn, .cc-prop-box {{ color: {}; }}
          .cc-top-act image, .cc-round-btn image {{ -gtk-icon-style: symbolic; color: {}; }}
          .cc-round-btn.active {{ background-color: {}; color: {}; border-color: {}; }}
          .cc-round-btn.active image {{ -gtk-icon-style: symbolic; color: {}; font-weight: bold; }}
-         scale highlight {{ background-color: {}; }}
+         scale highlight {{ background-color: {}; border-radius: 999px; }}
+         scale.cc-vslider trough {{ min-width: 10px; border-radius: 999px; }}
+         scale.cc-vslider slider {{ min-width: 16px; min-height: 16px; border-radius: 999px; }}
          .cc-mgr-btn {{ color: {}; }}
          tooltip, tooltip.background, tooltip.csd {{ background: transparent; border: none; box-shadow: none; padding: 0; }}
          tooltip > box {{ background-color: {}; background-clip: padding-box; color: {}; border: 1px solid {}; border-radius: 999px; padding: 3px 10px; box-shadow: none; }}
          tooltip label {{ color: {}; font-size: 7.8pt; font-weight: 500; padding: 0; }}",
-        hex_to_rgba(&bg, 0.98), fg, brd,
+        {
+            let w_op = fs::read_to_string(format!("{}/.config/niri/widgets.conf", std::env::var("HOME").unwrap_or_default()))
+                .unwrap_or_default().lines()
+                .find_map(|l| l.strip_prefix("opacity=").and_then(|v| v.trim().parse::<f64>().ok()))
+                .unwrap_or(0.86);
+            hex_to_rgba(&bg, w_op as f32)
+        }, fg, brd,
         card_bg, card_brd,
         card_bg, card_brd,
         tile_bg, card_brd,
@@ -414,7 +425,7 @@ fn main() {
         gtk4::style_context_add_provider_for_display(&display, &p_st, gtk4::STYLE_PROVIDER_PRIORITY_USER);
         apply_live_css(&display);
 
-        let win = Window::builder().application(app).title("Control Center").default_width(585).build();
+        let win = Window::builder().application(app).title("Control Center").build();
         win.set_decorated(false);
         win.add_css_class("cc-window");
         win.init_layer_shell();
@@ -451,14 +462,10 @@ fn main() {
             8 => (false, true, false, true),   // Bottom-Left
             _ => (false, false, false, false), // Center
         };
-        win.set_anchor(Edge::Top, anc_t);
-        win.set_anchor(Edge::Bottom, anc_b);
-        win.set_anchor(Edge::Right, anc_r);
-        win.set_anchor(Edge::Left, anc_l);
-        if anc_t { win.set_margin(Edge::Top, 14); }
-        if anc_b { win.set_margin(Edge::Bottom, 14); }
-        if anc_r { win.set_margin(Edge::Right, 14); }
-        if anc_l { win.set_margin(Edge::Left, 14); }
+        win.set_anchor(Edge::Top, true);
+        win.set_anchor(Edge::Bottom, true);
+        win.set_anchor(Edge::Right, true);
+        win.set_anchor(Edge::Left, true);
 
         let last_hide = Rc::new(RefCell::new(Instant::now() - Duration::from_secs(5)));
         let is_closing = Rc::new(RefCell::new(false));
@@ -485,107 +492,102 @@ fn main() {
             if k == gtk4::gdk::Key::Escape { hp_k(); glib::Propagation::Stop } else { glib::Propagation::Proceed }
         });
         win.add_controller(kc);
+        let opened_at = Rc::new(RefCell::new(Instant::now()));
+        {
+            let (hp_out, oa, ic_out) = (hide_panel.clone(), opened_at.clone(), is_closing.clone());
+            win.connect_is_active_notify(move |w| {
+                if !w.is_active() && w.is_visible() && !*ic_out.borrow() && oa.borrow().elapsed() > Duration::from_millis(220) {
+                    hp_out();
+                }
+            });
+        }
 
         let root = GtkBox::new(Orientation::Vertical, 10);
         root.add_css_class("cc-card");
 
-        let top = GtkBox::new(Orientation::Horizontal, 6);
-        top.add_css_class("cc-top-bar");
-        let title = Label::new(Some("Control Center"));
-        title.add_css_class("cc-header"); title.set_xalign(0.0); title.set_hexpand(true);
+        let top_card = GtkBox::new(Orientation::Vertical, 6);
+        top_card.add_css_class("cc-studio-card");
 
-        let rec_lbl = Label::new(Some("● REC")); rec_lbl.add_css_class("cc-pill"); rec_lbl.add_css_class("rec"); rec_lbl.set_visible(false);
-        let vpn_lbl = Label::new(Some(" VPN")); vpn_lbl.add_css_class("cc-pill"); vpn_lbl.add_css_class("vpn"); vpn_lbl.set_visible(false);
-        let bat_lbl = Label::new(None); bat_lbl.add_css_class("cc-pill"); bat_lbl.set_visible(false);
+        let flow = gtk4::FlowBox::new();
+        flow.set_max_children_per_line(5);
+        flow.set_min_children_per_line(5);
+        flow.set_homogeneous(true);
+        flow.set_column_spacing(8);
+        flow.set_row_spacing(8);
+        flow.set_selection_mode(gtk4::SelectionMode::None);
 
-        top.append(&title); top.append(&rec_lbl); top.append(&vpn_lbl); top.append(&bat_lbl);
-
-        let top_actions: [(&str, &str, bool, &str, &[&str]); 5] = [
-            ("camera-photo-symbolic", "Screenshot", false, "bash", &["-c", "sleep 0.2 && ~/.local/bin/screenshot-edit"]),
-            ("utilities-system-monitor-symbolic", "Boost RAM", false, "bash", &["-c", "~/.local/bin/niri-memboost"]),
-            ("system-lock-screen-symbolic", "Lock Screen", false, "swaylock", &[]),
-            ("system-reboot-symbolic", "Reboot", true, "loginctl", &["reboot"]),
-            ("system-shutdown-symbolic", "Power Off", true, "loginctl", &["poweroff"]),
-        ];
-        for (ico, tip, danger, prog, args) in top_actions {
-            let b = make_top_btn(ico, tip, danger);
-            let hp = hide_panel.clone();
-            b.connect_clicked(move |_| { spawn_bg(prog, args); hp(); });
-            top.append(&b);
-        }
-        let close_b = make_top_btn("window-close-symbolic", "Close (Esc)", false);
-        let hp_x = hide_panel.clone();
-        close_b.connect_clicked(move |_| hp_x());
-        top.append(&close_b);
-        root.append(&top);
-
-        let split = GtkBox::new(Orientation::Horizontal, 12);
-        split.set_homogeneous(true);
-        let left_col = GtkBox::new(Orientation::Vertical, 8);
-
-        let toggles_card = GtkBox::new(Orientation::Vertical, 8);
-        toggles_card.add_css_class("cc-studio-card");
-
-        let t_row = GtkBox::new(Orientation::Horizontal, 8);
-        t_row.set_margin_start(3);
-        t_row.set_margin_end(3);
-        t_row.set_halign(Align::Start);
-        t_row.set_valign(Align::Center);
-
-        let w_btn = make_round_btn("network-wireless-signal-excellent-symbolic", "Wi-Fi Menu");
-        let b_btn = make_round_btn("bluetooth-active-symbolic", "Bluetooth Menu");
-        let h_btn = make_round_btn("network-wireless-hotspot-symbolic", "Wi-Fi Hotspot");
-        let a_btn = make_round_btn("airplane-mode-symbolic", "Airplane Mode");
-        let d_btn = make_round_btn("notifications-disabled-symbolic", "Do Not Disturb");
-        let n_btn = make_round_btn("weather-clear-night-symbolic", "Night Light");
-
-        for btn in [&w_btn, &b_btn, &h_btn, &a_btn, &d_btn, &n_btn] {
-            t_row.append(btn);
-        }
-
-        let t_sc = ScrolledWindow::builder()
-            .min_content_width(188)
-            .max_content_width(188)
-            .min_content_height(44)
-            .hscrollbar_policy(PolicyType::Automatic)
-            .vscrollbar_policy(PolicyType::Never)
-            .halign(Align::Center)
-            .valign(Align::Center)
-            .child(&t_row)
-            .build();
-
-        t_sc.set_kinetic_scrolling(true);
-        let t_sc_ctrl = EventControllerScroll::new(EventControllerScrollFlags::VERTICAL | EventControllerScrollFlags::HORIZONTAL);
-        let t_hadj = t_sc.hadjustment();
-        t_sc_ctrl.connect_scroll(move |_, dx, dy| {
-            let delta = if dx.abs() > dy.abs() { dx } else { dy };
-            let max_v = (t_hadj.upper() - t_hadj.page_size()).max(0.0);
-            t_hadj.set_value((t_hadj.value() + delta * 44.0).clamp(0.0, max_v));
+        let top_sc = ScrolledWindow::builder()
+            .min_content_height(104).max_content_height(104)
+            .hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic)
+            .child(&flow).build();
+        top_sc.set_kinetic_scrolling(true);
+        let top_sc_ctrl = EventControllerScroll::new(EventControllerScrollFlags::VERTICAL);
+        let t_vadj = top_sc.vadjustment();
+        top_sc_ctrl.connect_scroll(move |_, _dx, dy| {
+            let max_v = (t_vadj.upper() - t_vadj.page_size()).max(0.0);
+            t_vadj.set_value((t_vadj.value() + dy * 52.0).clamp(0.0, max_v));
             glib::Propagation::Stop
         });
-        t_sc.add_controller(t_sc_ctrl);
-        toggles_card.append(&t_sc);
+        top_sc.add_controller(top_sc_ctrl);
+        top_card.append(&top_sc);
 
+        let mk_sq_tile = |ico_name: &str, tip: &str| -> Button {
+            let b = make_round_btn(ico_name, tip);
+            b.set_size_request(46, 46); b.set_halign(Align::Center); b.set_valign(Align::Center);
+            b
+        };
+
+        let w_btn = mk_sq_tile("preferences-system-network-symbolic", "Network Menu");
+        let b_btn = mk_sq_tile("bluetooth-active-symbolic", "Bluetooth Menu");
+        let h_btn = mk_sq_tile("network-wireless-hotspot-symbolic", "Wi-Fi Hotspot");
+        let a_btn = mk_sq_tile("airplane-mode-symbolic", "Airplane Mode");
+        let d_btn = mk_sq_tile("notifications-disabled-symbolic", "Do Not Disturb");
+        let n_btn = mk_sq_tile("weather-clear-night-symbolic", "Night Light");
+        for btn in [&w_btn, &b_btn, &h_btn, &a_btn, &d_btn, &n_btn] { flow.insert(btn, -1); }
+
+        for (ico, tip, prog, args) in [
+            ("camera-photo-symbolic", "Screenshot", "bash", &["-c", "sleep 0.2 && ~/.local/bin/screenshot-edit"][..]),
+            ("utilities-system-monitor-symbolic", "Boost RAM", "bash", &["-c", "~/.local/bin/niri-memboost"][..]),
+            ("system-lock-screen-symbolic", "Lock Screen", "swaylock", &[][..]),
+            ("system-reboot-symbolic", "Reboot", "loginctl", &["reboot"][..]),
+            ("system-shutdown-symbolic", "Power Off", "loginctl", &["poweroff"][..]),
+        ] {
+            let b = mk_sq_tile(ico, tip);
+            let hp = hide_panel.clone();
+            b.connect_clicked(move |_| { spawn_bg(prog, args); hp(); });
+            flow.insert(&b, -1);
+        }
         let drawer = GtkBox::new(Orientation::Vertical, 5);
-        drawer.add_css_class("cc-drawer");
-        drawer.set_visible(false);
-        toggles_card.append(&drawer);
-        left_col.append(&toggles_card);
+        drawer.add_css_class("cc-drawer"); drawer.set_visible(false);
+        let drawer_sc = ScrolledWindow::builder().max_content_height(120).propagate_natural_height(true).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic).child(&drawer).build();
+        drawer_sc.set_visible(false);
+        top_card.append(&drawer_sc);
+
+        let add_form = GtkBox::new(Orientation::Vertical, 5); add_form.add_css_class("cc-drawer"); add_form.set_visible(false);
+        let name_in = Entry::builder().placeholder_text("Label (e.g. Terminal)").build(); name_in.add_css_class("cc-entry");
+        let cmd_in = Entry::builder().placeholder_text("Command (e.g. foot)").build(); cmd_in.add_css_class("cc-entry");
+        let icon_in = Entry::builder().placeholder_text("Icon (default: utilities-terminal-symbolic)").build(); icon_in.add_css_class("cc-entry");
+        let form_btns = GtkBox::new(Orientation::Horizontal, 6);
+        let save_b = left_btn("Add", "cc-mgr-btn"); save_b.set_hexpand(true);
+        let canc_b = left_btn("Cancel", "cc-dev-btn");
+        form_btns.append(&save_b); form_btns.append(&canc_b);
+        add_form.append(&name_in); add_form.append(&cmd_in); add_form.append(&icon_in); add_form.append(&form_btns);
+        top_card.append(&add_form);
 
         let d_mode: Rc<RefCell<String>> = Rc::new(RefCell::new(String::new()));
         let pop = {
-            let (drawer, d_mode, hp_m, win_p) = (drawer.clone(), d_mode.clone(), hide_panel.clone(), win.clone());
+            let (drawer, drawer_sc, af_hide, d_mode, hp_m, win_p) = (drawer.clone(), drawer_sc.clone(), add_form.clone(), d_mode.clone(), hide_panel.clone(), win.clone());
             let (wb_p, bb_p, hb_p, ab_p, db_p, nb_p) = (w_btn.clone(), b_btn.clone(), h_btn.clone(), a_btn.clone(), d_btn.clone(), n_btn.clone());
             move |mode: &str| {
-                if drawer.is_visible() && *d_mode.borrow() == mode {
-                    drawer.set_visible(false);
-                    win_p.set_default_size(585, -1);
+                if drawer_sc.is_visible() && *d_mode.borrow() == mode {
+                    drawer.set_visible(false); drawer_sc.set_visible(false);
+                    
                     return;
                 }
                 *d_mode.borrow_mut() = mode.into();
+                af_hide.set_visible(false);
                 while let Some(c) = drawer.first_child() { drawer.remove(&c); }
-                drawer.set_visible(true);
-
+                drawer.set_visible(true); drawer_sc.set_visible(true);
                 match mode {
                     "wifi" => {
                         let is_on = wb_p.has_css_class("active");
@@ -596,7 +598,7 @@ fn main() {
                             spawn_bg("nmcli", &["radio", "wifi", if next { "on" } else { "off" }]);
                             if next { wb_t.add_css_class("active"); } else { wb_t.remove_css_class("active"); }
                             dr_t.set_visible(false);
-                            win_t.set_default_size(585, -1);
+                            
                         });
                         drawer.append(&tog);
 
@@ -606,14 +608,30 @@ fn main() {
 
                         let (tx_d, rx_d) = mpsc::channel();
                         thread::spawn(move || {
+                            let devs = run_out("nmcli", &["-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "dev"]);
                             let saved = run_out("nmcli", &["-t", "-f", "NAME", "con", "show"]);
                             let wifi = run_out("nmcli", &["-t", "-f", "ACTIVE,SIGNAL,SECURITY,SSID", "dev", "wifi", "list"]);
-                            let _ = tx_d.send((saved, wifi));
+                            let _ = tx_d.send((devs, saved, wifi));
                         });
                         let (dr_async, win_a) = (drawer.clone(), win_p.clone());
                         glib::timeout_add_local(Duration::from_millis(15), move || {
-                            let Ok((d1, d2)) = rx_d.try_recv() else { return glib::ControlFlow::Continue; };
+                            let Ok((d0, d1, d2)) = rx_d.try_recv() else { return glib::ControlFlow::Continue; };
                             if loading.parent().is_some() { dr_async.remove(&loading); }
+                            for dl in d0.lines() {
+                                let dp: Vec<&str> = dl.splitn(4, ':').collect();
+                                if dp.len() >= 3 && (dp[1] == "ethernet" || dp[1] == "gsm" || dp[1] == "bt") && dp[2] != "unavailable" {
+                                    let conn = dp[2] == "connected";
+                                    let dev = dp[0].to_string();
+                                    let lbl = format!("{}{} ({} • {})", if conn { "✓    " } else { "   " }, if dp.get(3).unwrap_or(&"").is_empty() { &dev } else { dp[3] }, dev, dp[1]);
+                                    let eb = left_btn(&lbl, "cc-dev-btn");
+                                    let (dr, wc) = (dr_async.clone(), win_a.clone());
+                                    eb.connect_clicked(move |_| {
+                                        spawn_bg("nmcli", &["dev", if conn { "disconnect" } else { "connect" }, &dev]);
+                                        dr.set_visible(false); wc.set_default_size(450, 520);
+                                    });
+                                    dr_async.append(&eb);
+                                }
+                            }
                             let saved_list: Vec<&str> = d1.lines().collect();
                             let mut seen = Vec::new();
                             for line in d2.lines() {
@@ -628,8 +646,7 @@ fn main() {
                                     b.connect_clicked(move |_| {
                                         if known {
                                             spawn_bg("nmcli", &["dev", "wifi", "connect", &ssid]);
-                                            dr.set_visible(false);
-                                            w_c.set_default_size(585, -1);
+                                            dr.set_visible(false); w_c.set_default_size(450, 520);
                                         } else {
                                             while let Some(c) = dr.first_child() { dr.remove(&c); }
                                             let hdr = Label::new(Some(&format!("Password for {}", ssid))); hdr.set_xalign(0.5);
@@ -638,9 +655,9 @@ fn main() {
                                             let ok = left_btn("Connect", "cc-mgr-btn"); ok.set_hexpand(true);
                                             let cancel = left_btn("Cancel", "cc-dev-btn");
                                             let (s1, p1, d1, w1) = (ssid.clone(), pw.clone(), dr.clone(), w_c.clone());
-                                            ok.connect_clicked(move |_| { spawn_bg("nmcli", &["dev", "wifi", "connect", &s1, "password", &p1.text()]); d1.set_visible(false); w1.set_default_size(585, -1); });
+                                            ok.connect_clicked(move |_| { spawn_bg("nmcli", &["dev", "wifi", "connect", &s1, "password", &p1.text()]); d1.set_visible(false); w1.set_default_size(450, 520); });
                                             let (d2, w2) = (dr.clone(), w_c.clone());
-                                            cancel.connect_clicked(move |_| { d2.set_visible(false); w2.set_default_size(585, -1); });
+                                            cancel.connect_clicked(move |_| { d2.set_visible(false); w2.set_default_size(450, 520); });
                                             row.append(&ok); row.append(&cancel); dr.append(&hdr); dr.append(&pw); dr.append(&row); pw.grab_focus();
                                         }
                                     });
@@ -682,7 +699,7 @@ fn main() {
                             spawn_bg("bluetoothctl", &["power", if next { "on" } else { "off" }]);
                             if next { bb_t.add_css_class("active"); } else { bb_t.remove_css_class("active"); }
                             dr_t.set_visible(false);
-                            win_t.set_default_size(585, -1);
+                            
                         });
                         drawer.append(&tog);
 
@@ -715,14 +732,14 @@ fn main() {
                                     let (dr, w_c) = (dr_async.clone(), win_a.clone());
                                     b.connect_clicked(move |_| {
                                         spawn_bg("bluetoothctl", &[if conn { "disconnect" } else { "connect" }, &mac]);
-                                        dr.set_visible(false); w_c.set_default_size(585, -1);
+                                        dr.set_visible(false); w_c.set_default_size(450, 520);
                                     });
                                     dr_async.append(&b);
                                 }
                             }
                             let scan = left_btn("  Scan Devices (5s)", "cc-dev-btn");
                             let (dr_s, w_s) = (dr_async.clone(), win_a.clone());
-                            scan.connect_clicked(move |_| { spawn_bg("bluetoothctl", &["--timeout", "5", "scan", "on"]); dr_s.set_visible(false); w_s.set_default_size(585, -1); });
+                            scan.connect_clicked(move |_| { spawn_bg("bluetoothctl", &["--timeout", "5", "scan", "on"]); dr_s.set_visible(false); w_s.set_default_size(450, 520); });
                             dr_async.append(&scan);
 
                             let mgr = left_btn("Bluetooth Manager ↗", "cc-dev-btn");
@@ -742,7 +759,7 @@ fn main() {
                         tog.connect_clicked(move |_| {
                             if is_on { spawn_bg("nmcli", &["con", "down", "Hotspot"]); hb_t.remove_css_class("active"); }
                             else { spawn_bg("nmcli", &["dev", "wifi", "hotspot", "con-name", "Hotspot", "ssid", "Niri-Mocha", "password", "12345678"]); hb_t.add_css_class("active"); }
-                            dr_t.set_visible(false); win_t.set_default_size(585, -1);
+                            dr_t.set_visible(false); 
                         });
                         drawer.append(&tog);
                     }
@@ -754,7 +771,7 @@ fn main() {
                             let next = !is_on;
                             spawn_bg("rfkill", &[if next { "block" } else { "unblock" }, "all"]);
                             if next { ab_t.add_css_class("active"); } else { ab_t.remove_css_class("active"); }
-                            dr_t.set_visible(false); win_t.set_default_size(585, -1);
+                            dr_t.set_visible(false); 
                         });
                         drawer.append(&tog);
                     }
@@ -767,7 +784,7 @@ fn main() {
                             let dnd_p = format!("{}/.cache/niri-notify-dnd", std::env::var("HOME").unwrap_or_default());
                             if next { db_t.add_css_class("active"); let _ = fs::write(&dnd_p, "1"); }
                             else { db_t.remove_css_class("active"); let _ = fs::remove_file(&dnd_p); }
-                            dr_t.set_visible(false); win_t.set_default_size(585, -1);
+                            dr_t.set_visible(false); 
                         });
                         drawer.append(&tog);
                     }
@@ -776,11 +793,11 @@ fn main() {
                         let warm_b = left_btn("  Warm (4500K)", "cc-dev-btn");
                         let deep_b = left_btn("  Extra Warm (3500K)", "cc-dev-btn");
                         let (dr1, nb1, w1) = (drawer.clone(), nb_p.clone(), win_p.clone());
-                        off_b.connect_clicked(move |_| { spawn_bg("pkill", &["-x", "gammastep"]); nb1.remove_css_class("active"); dr1.set_visible(false); w1.set_default_size(585, -1); });
+                        off_b.connect_clicked(move |_| { spawn_bg("pkill", &["-x", "gammastep"]); nb1.remove_css_class("active"); dr1.set_visible(false); w1.set_default_size(450, 520); });
                         let (dr2, nb2, w2) = (drawer.clone(), nb_p.clone(), win_p.clone());
-                        warm_b.connect_clicked(move |_| { spawn_bg("pkill", &["-x", "gammastep"]); glib::timeout_add_local_once(Duration::from_millis(120), || spawn_bg("gammastep", &["-P", "-O", "4500"])); nb2.add_css_class("active"); dr2.set_visible(false); w2.set_default_size(585, -1); });
+                        warm_b.connect_clicked(move |_| { spawn_bg("pkill", &["-x", "gammastep"]); glib::timeout_add_local_once(Duration::from_millis(120), || spawn_bg("gammastep", &["-P", "-O", "4500"])); nb2.add_css_class("active"); dr2.set_visible(false); w2.set_default_size(450, 520); });
                         let (dr3, nb3, w3) = (drawer.clone(), nb_p.clone(), win_p.clone());
-                        deep_b.connect_clicked(move |_| { spawn_bg("pkill", &["-x", "gammastep"]); glib::timeout_add_local_once(Duration::from_millis(120), || spawn_bg("gammastep", &["-P", "-O", "3500"])); nb3.add_css_class("active"); dr3.set_visible(false); w3.set_default_size(585, -1); });
+                        deep_b.connect_clicked(move |_| { spawn_bg("pkill", &["-x", "gammastep"]); glib::timeout_add_local_once(Duration::from_millis(120), || spawn_bg("gammastep", &["-P", "-O", "3500"])); nb3.add_css_class("active"); dr3.set_visible(false); w3.set_default_size(450, 520); });
                         drawer.append(&off_b); drawer.append(&warm_b); drawer.append(&deep_b);
                     }
                     _ => {}
@@ -795,143 +812,57 @@ fn main() {
         { let p = pop.clone(); d_btn.connect_clicked(move |_| p("dnd")); }
         { let p = pop.clone(); n_btn.connect_clicked(move |_| p("nl")); }
 
-        let media_card = GtkBox::new(Orientation::Vertical, 8);
-        media_card.add_css_class("cc-studio-card");
-        media_card.set_vexpand(false);
-
-        let m_hdr_row = GtkBox::new(Orientation::Horizontal, 6);
-        m_hdr_row.set_halign(Align::Center);
-        let m_ico = GtkImage::from_icon_name("audio-x-generic-symbolic");
-        m_ico.set_pixel_size(15);
-        let m_title = Label::new(Some("Nothing playing"));
-        m_title.set_xalign(0.5);
-        m_title.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-        m_title.add_css_class("cc-subhdr");
-        m_hdr_row.append(&m_ico);
-        m_hdr_row.append(&m_title);
-
-        let m_artist = Label::new(Some("No active media player"));
-        m_artist.set_xalign(0.5);
-        m_artist.set_halign(Align::Center);
-        m_artist.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-        m_artist.add_css_class("cc-notif-body");
-
-        let m_ctrls = GtkBox::new(Orientation::Horizontal, 6);
-        m_ctrls.set_homogeneous(true);
-        let prev_b = make_top_btn("media-skip-backward-symbolic", "Previous", false);
-        let play_b = make_top_btn("media-playback-start-symbolic", "Play / Pause", false);
-        let next_b = make_top_btn("media-skip-forward-symbolic", "Next", false);
-        prev_b.connect_clicked(|_| media_action("previous"));
-        play_b.connect_clicked(|btn| {
-            media_action("play-pause");
-            if let Some(img) = btn.child().and_then(|w| w.downcast::<GtkImage>().ok()) {
-                let next = if img.icon_name().as_deref() == Some("media-playback-pause-symbolic") {
-                    "media-playback-start-symbolic"
-                } else {
-                    "media-playback-pause-symbolic"
-                };
-                img.set_icon_name(Some(next));
+        let viz_card = GtkBox::new(Orientation::Vertical, 0);
+        viz_card.add_css_class("cc-studio-card");
+        let viz_area = gtk4::DrawingArea::new();
+        viz_area.set_content_height(38); viz_area.set_hexpand(true);
+        let viz_phase = Rc::new(RefCell::new(0.0f64));
+        let viz_active = Rc::new(RefCell::new(false));
+        let (vp_d, va_d) = (viz_phase.clone(), viz_active.clone());
+        viz_area.set_draw_func(move |_, cr, w, h| {
+            let (_, fg, acc, _) = live_colors();
+            let parse_rgb = |hx: &str| -> (f64, f64, f64) {
+                let s = hx.trim_start_matches('#');
+                if s.len() >= 6 { (u8::from_str_radix(&s[0..2], 16).unwrap_or(180) as f64 / 255.0, u8::from_str_radix(&s[2..4], 16).unwrap_or(196) as f64 / 255.0, u8::from_str_radix(&s[4..6], 16).unwrap_or(255) as f64 / 255.0) } else { (0.71, 0.77, 1.0) }
+            };
+            let (ar, ag, ab) = parse_rgb(&acc); let (fr, fg_c, fb) = parse_rgb(&fg);
+            let (bars, gap, ph, active) = (32, 3.0, *vp_d.borrow(), *va_d.borrow());
+            let bw = ((w as f64 - gap * (bars - 1) as f64) / bars as f64).max(2.0);
+            for i in 0..bars {
+                let x = i as f64 * (bw + gap);
+                let amp = if active { (0.14 + ((i as f64 * 0.42 + ph).sin() + 1.0) * 0.35 + ((i as f64 * 0.78 - ph * 1.4).cos() + 1.0) * 0.25).clamp(0.12, 0.96) } else { 0.12 + ((i as f64 * 0.3 + ph * 0.25).sin().abs() * 0.08) };
+                let bh = (h as f64 * amp).max(3.0); let y = (h as f64 - bh) * 0.5;
+                if active { cr.set_source_rgba(ar, ag, ab, 0.35 + amp * 0.65); } else { cr.set_source_rgba(fr, fg_c, fb, 0.22); }
+                let r = (bw * 0.5).min(bh * 0.5); cr.new_sub_path(); cr.arc(x + bw - r, y + r, r, -std::f64::consts::FRAC_PI_2, 0.0); cr.arc(x + bw - r, y + bh - r, r, 0.0, std::f64::consts::FRAC_PI_2); cr.arc(x + r, y + bh - r, r, std::f64::consts::FRAC_PI_2, std::f64::consts::PI); cr.arc(x + r, y + r, r, std::f64::consts::PI, 3.0 * std::f64::consts::FRAC_PI_2); cr.close_path(); let _ = cr.fill();
             }
         });
-        next_b.connect_clicked(|_| media_action("next"));
-        m_ctrls.append(&prev_b);
-        m_ctrls.append(&play_b);
-        m_ctrls.append(&next_b);
+        let (vp_t, va_t) = (viz_phase.clone(), viz_area.clone());
+        glib::timeout_add_local(Duration::from_millis(45), move || { if va_t.is_visible() { *vp_t.borrow_mut() += 0.22; va_t.queue_draw(); } glib::ControlFlow::Continue });
+        viz_card.append(&viz_area);
 
-        media_card.append(&m_hdr_row);
-        media_card.append(&m_artist);
-        media_card.append(&m_ctrls);
-        left_col.append(&media_card);
-
-        let dock_card = GtkBox::new(Orientation::Vertical, 7);
-        dock_card.add_css_class("cc-studio-card");
-        dock_card.set_vexpand(false);
-
-        let dock_row = GtkBox::new(Orientation::Horizontal, 8);
-        dock_row.set_margin_start(3);
-        dock_row.set_margin_end(3);
-        dock_row.set_halign(Align::Start);
-        dock_row.set_valign(Align::Center);
-
-        let dock_sc = ScrolledWindow::builder()
-            .min_content_width(188)
-            .max_content_width(188)
-            .min_content_height(44)
-            .hscrollbar_policy(PolicyType::Automatic)
-            .vscrollbar_policy(PolicyType::Never)
-            .halign(Align::Center)
-            .valign(Align::Center)
-            .vexpand(false)
-            .child(&dock_row)
-            .build();
-
-        dock_sc.set_kinetic_scrolling(true);
-        let sc_ctrl = EventControllerScroll::new(EventControllerScrollFlags::VERTICAL | EventControllerScrollFlags::HORIZONTAL);
-        let hadj = dock_sc.hadjustment();
-        sc_ctrl.connect_scroll(move |_, dx, dy| {
-            let delta = if dx.abs() > dy.abs() { dx } else { dy };
-            let max_v = (hadj.upper() - hadj.page_size()).max(0.0);
-            hadj.set_value((hadj.value() + delta * 44.0).clamp(0.0, max_v));
-            glib::Propagation::Stop
-        });
-        dock_sc.add_controller(sc_ctrl);
-
-        let add_form = GtkBox::new(Orientation::Vertical, 5);
-        add_form.set_visible(false);
-
-        let name_in = Entry::builder().placeholder_text("Label (e.g. Terminal)").build();
-        name_in.add_css_class("cc-entry");
-        let cmd_in = Entry::builder().placeholder_text("Command (e.g. foot)").build();
-        cmd_in.add_css_class("cc-entry");
-        let icon_in = Entry::builder().placeholder_text("Icon (default: utilities-terminal-symbolic)").build();
-        icon_in.add_css_class("cc-entry");
-
-        let form_btns = GtkBox::new(Orientation::Horizontal, 6);
-        let save_b = left_btn("Add", "cc-mgr-btn");
-        save_b.set_hexpand(true);
-        let canc_b = left_btn("Cancel", "cc-dev-btn");
-        form_btns.append(&save_b);
-        form_btns.append(&canc_b);
-        add_form.append(&name_in);
-        add_form.append(&cmd_in);
-        add_form.append(&icon_in);
-        add_form.append(&form_btns);
-
+        let fixed_count = 11i32;
         let render_dock: Rc<RefCell<Option<Box<dyn Fn()>>>> = Rc::new(RefCell::new(None));
         let rd_clone = render_dock.clone();
-        let (dr_c, af_c, hp_d, win_d) = (dock_row.clone(), add_form.clone(), hide_panel.clone(), win.clone());
-
+        let (fl_c, af_c, dr_sc_c, hp_d, win_d) = (flow.clone(), add_form.clone(), drawer_sc.clone(), hide_panel.clone(), win.clone());
         *render_dock.borrow_mut() = Some(Box::new(move || {
-            while let Some(c) = dr_c.first_child() { dr_c.remove(&c); }
-            let presets = [
-                ("preferences-system-symbolic", "Settings", "~/.local/bin/mocha-settings"),
-                ("preferences-desktop-wallpaper-symbolic", "Wallpaper Picker", "~/.local/bin/wallpaper-picker"),
-                ("preferences-color-symbolic", "Color Picker", "~/.local/bin/color-picker"),
-            ];
-            for (ico, tip, cmd) in presets {
-                let b = make_round_btn(ico, tip);
-                let hp = hp_d.clone();
-                let c_str = cmd.to_string();
-                b.connect_clicked(move |_| { spawn_bg("bash", &["-c", &c_str]); hp(); });
-                dr_c.append(&b);
+            while let Some(child) = fl_c.child_at_index(fixed_count) { fl_c.remove(&child); }
+            for (ico, tip, cmd) in [("preferences-system-symbolic", "Settings", "~/.local/bin/mocha-settings"), ("preferences-desktop-wallpaper-symbolic", "Wallpaper Picker", "~/.local/bin/wallpaper-picker"), ("preferences-color-symbolic", "Color Picker", "~/.local/bin/color-picker")] {
+                let b = make_round_btn(ico, tip); b.set_size_request(46, 46);
+                let (hp, c_str) = (hp_d.clone(), cmd.to_string());
+                b.connect_clicked(move |_| { spawn_bg("bash", &["-c", &c_str]); hp(); }); fl_c.insert(&b, -1);
             }
-
-            let home = std::env::var("HOME").unwrap_or_default();
-            let cfg_p = format!("{}/.config/control-center/shortcuts.txt", home);
+            let cfg_p = format!("{}/.config/control-center/shortcuts.txt", std::env::var("HOME").unwrap_or_default());
             if let Ok(content) = fs::read_to_string(&cfg_p) {
                 for (idx, line) in content.lines().enumerate() {
                     let parts: Vec<&str> = line.splitn(3, '|').collect();
                     if parts.len() == 3 && !parts[2].trim().is_empty() {
                         let tip = format!("{} (Right-click to remove)", parts[0].trim());
                         let ico = if parts[1].trim().is_empty() { "utilities-terminal-symbolic" } else { parts[1].trim() };
-                        let cmd = parts[2].trim().to_string();
-                        let b = make_round_btn(ico, &tip);
-                        let hp = hp_d.clone();
+                        let (cmd, hp) = (parts[2].trim().to_string(), hp_d.clone());
+                        let b = make_round_btn(ico, &tip); b.set_size_request(46, 46);
                         b.connect_clicked(move |_| { spawn_bg("bash", &["-c", &cmd]); hp(); });
-
                         let rc_click = GestureClick::builder().button(3).build();
-                        let cfg_rm = cfg_p.clone();
-                        let rd_rm = rd_clone.clone();
+                        let (cfg_rm, rd_rm) = (cfg_p.clone(), rd_clone.clone());
                         rc_click.connect_pressed(move |_, _, _, _| {
                             if let Ok(cur) = fs::read_to_string(&cfg_rm) {
                                 let kept: Vec<&str> = cur.lines().enumerate().filter(|(i, _)| *i != idx).map(|(_, l)| l).collect();
@@ -939,142 +870,129 @@ fn main() {
                             }
                             if let Some(ref f) = *rd_rm.borrow() { f(); }
                         });
-                        b.add_controller(rc_click);
-                        dr_c.append(&b);
+                        b.add_controller(rc_click); fl_c.insert(&b, -1);
                     }
                 }
             }
-
-            let plus_b = make_round_btn("list-add-symbolic", "Add Custom Shortcut");
-            let (af_toggle, win_tog) = (af_c.clone(), win_d.clone());
-            plus_b.connect_clicked(move |_| {
-                let next_vis = !af_toggle.is_visible();
-                af_toggle.set_visible(next_vis);
-                if !next_vis { win_tog.set_default_size(585, -1); }
-            });
-            dr_c.append(&plus_b);
+            let plus_b = make_round_btn("list-add-symbolic", "Add Custom Shortcut"); plus_b.set_size_request(46, 46);
+            let (af_t, dr_t, win_t) = (af_c.clone(), dr_sc_c.clone(), win_d.clone());
+            plus_b.connect_clicked(move |_| { let nv = !af_t.is_visible(); if nv { dr_t.set_visible(false); } af_t.set_visible(nv); if !nv {  } });
+            fl_c.insert(&plus_b, -1);
         }));
-
         if let Some(ref f) = *render_dock.borrow() { f(); }
-
         let (ni, ci, ii, af_s, rd_s, win_s) = (name_in.clone(), cmd_in.clone(), icon_in.clone(), add_form.clone(), render_dock.clone(), win.clone());
         save_b.connect_clicked(move |_| {
             let cmd_val = ci.text().trim().to_string();
             if !cmd_val.is_empty() {
                 let name_val = if ni.text().trim().is_empty() { cmd_val.clone() } else { ni.text().trim().to_string() };
                 let ico_val = if ii.text().trim().is_empty() { "utilities-terminal-symbolic".into() } else { ii.text().trim().to_string() };
-                let home = std::env::var("HOME").unwrap_or_default();
-                let dir = format!("{}/.config/control-center", home);
+                let dir = format!("{}/.config/control-center", std::env::var("HOME").unwrap_or_default());
                 let _ = fs::create_dir_all(&dir);
                 let cfg_p = format!("{}/shortcuts.txt", dir);
                 let mut cur = fs::read_to_string(&cfg_p).unwrap_or_default();
                 if !cur.is_empty() && !cur.ends_with('\n') { cur.push('\n'); }
                 cur.push_str(&format!("{}|{}|{}\n", name_val, ico_val, cmd_val));
-                let _ = fs::write(&cfg_p, cur);
-                ni.set_text(""); ci.set_text(""); ii.set_text("");
+                let _ = fs::write(&cfg_p, cur); ni.set_text(""); ci.set_text(""); ii.set_text("");
             }
-            af_s.set_visible(false);
-            win_s.set_default_size(585, -1);
+            af_s.set_visible(false); 
             if let Some(ref f) = *rd_s.borrow() { f(); }
         });
-
         let (af_cancel, win_c) = (add_form.clone(), win.clone());
-        canc_b.connect_clicked(move |_| { af_cancel.set_visible(false); win_c.set_default_size(585, -1); });
+        canc_b.connect_clicked(move |_| { af_cancel.set_visible(false);  });
+        root.append(&top_card); root.append(&viz_card);
+        let bottom_split = GtkBox::new(Orientation::Horizontal, 10); bottom_split.set_vexpand(true);
+        let sliders_card = GtkBox::new(Orientation::Horizontal, 6);
+        sliders_card.add_css_class("cc-studio-card");
+        sliders_card.set_homogeneous(true);
+        sliders_card.set_hexpand(false);
+        sliders_card.set_size_request(146, -1);
 
-        dock_card.append(&dock_sc);
-        dock_card.append(&add_form);
-        left_col.append(&dock_card);
+        let (v_s, m_s, b_s) = (
+            Scale::with_range(Orientation::Vertical, 0.0, 100.0, 2.0),
+            Scale::with_range(Orientation::Vertical, 0.0, 100.0, 2.0),
+            Scale::with_range(Orientation::Vertical, 5.0, 100.0, 2.0),
+        );
+        let mk_v_col = |sc: &Scale, ico_name: &str, tip: &str, prog: &'static str, arg_prefix: &'static str, allow_mute: bool| -> (Button, GtkImage) {
+            let col = GtkBox::new(Orientation::Vertical, 8);
+            col.set_vexpand(true);
+            sc.set_inverted(true);
+            sc.set_vexpand(true);
+            sc.set_halign(Align::Center);
+            sc.add_css_class("cc-vslider");
+            let btn = make_round_btn(ico_name, tip);
+            btn.set_size_request(34, 34);
+            btn.set_halign(Align::Center);
+            let img = btn.child().and_downcast::<GtkImage>().unwrap();
 
-        let right_col = GtkBox::new(Orientation::Vertical, 8);
-        let sliders = GtkBox::new(Orientation::Vertical, 8);
-        sliders.add_css_class("cc-slider-card");
-        let make_sq_btn = |icon_name: &str| -> (Button, GtkImage) {
-            let b = Button::new(); b.set_has_frame(false); b.add_css_class("cc-mute-btn");
-            b.set_size_request(30, 30); b.set_valign(Align::Center); b.set_halign(Align::Center);
-            let img = GtkImage::from_icon_name(icon_name);
-            img.set_pixel_size(15); img.set_halign(Align::Center); img.set_valign(Align::Center);
-            b.set_child(Some(&img)); (b, img)
+            let last_t = Rc::new(RefCell::new(Instant::now() - Duration::from_secs(1)));
+            sc.connect_value_changed(move |s| {
+                if last_t.borrow().elapsed() >= Duration::from_millis(35) {
+                    *last_t.borrow_mut() = Instant::now();
+                    let val = s.value() as i32;
+                    if prog == "wpctl" { spawn_bg("wpctl", &["set-volume", arg_prefix, &format!("{}%", val)]); }
+                    else { spawn_bg("brightnessctl", &["s", &format!("{}%", val)]); }
+                }
+            });
+
+            if allow_mute {
+                let (bc, ic) = (btn.clone(), img.clone());
+                let (ui, mi) = if arg_prefix.contains("SINK") {
+                    ("audio-volume-high-symbolic", "audio-volume-muted-symbolic")
+                } else {
+                    ("audio-input-microphone-symbolic", "microphone-sensitivity-muted-symbolic")
+                };
+                btn.connect_clicked(move |_| {
+                    spawn_bg("wpctl", &["set-mute", arg_prefix, "toggle"]);
+                    let m = !bc.has_css_class("muted");
+                    if m { bc.add_css_class("muted"); ic.set_icon_name(Some(mi)); }
+                    else { bc.remove_css_class("muted"); ic.set_icon_name(Some(ui)); }
+                });
+            }
+            col.append(sc);
+            col.append(&btn);
+            sliders_card.append(&col);
+            (btn, img)
         };
+        let (v_mute, v_m_lbl) = mk_v_col(&v_s, "audio-volume-high-symbolic", "Volume (Click to Mute)", "wpctl", "@DEFAULT_AUDIO_SINK@", true);
+        let (m_mute, m_m_lbl) = mk_v_col(&m_s, "audio-input-microphone-symbolic", "Microphone (Click to Mute)", "wpctl", "@DEFAULT_AUDIO_SOURCE@", true);
+        let (_b_btn_s, _b_img_s) = mk_v_col(&b_s, "display-brightness-symbolic", "Brightness", "brightnessctl", "", false);
+        bottom_split.append(&sliders_card);
 
-        let last_vol_t = Rc::new(RefCell::new(Instant::now() - Duration::from_secs(1)));
-        let v_row = GtkBox::new(Orientation::Horizontal, 8);
-        let (v_mute, v_m_lbl) = make_sq_btn("audio-volume-high-symbolic");
-        let v_s = Scale::with_range(Orientation::Horizontal, 0.0, 100.0, 2.0); v_s.set_hexpand(true);
-        let lvt = last_vol_t.clone();
-        v_s.connect_value_changed(move |s| {
-            if lvt.borrow().elapsed() >= Duration::from_millis(40) {
-                *lvt.borrow_mut() = Instant::now();
-                spawn_bg("wpctl", &["set-volume", "@DEFAULT_AUDIO_SINK@", &format!("{}%", s.value() as i32)]);
-            }
-        });
-        let (vm_c, vm_l) = (v_mute.clone(), v_m_lbl.clone());
-        v_mute.connect_clicked(move |_| {
-            spawn_bg("wpctl", &["set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]);
-            let m = !vm_c.has_css_class("muted");
-            if m { vm_c.add_css_class("muted"); vm_l.set_icon_name(Some("audio-volume-muted-symbolic")); }
-            else { vm_c.remove_css_class("muted"); vm_l.set_icon_name(Some("audio-volume-high-symbolic")); }
-        });
-        v_row.append(&v_mute); v_row.append(&v_s); sliders.append(&v_row);
-
-        let last_mic_t = Rc::new(RefCell::new(Instant::now() - Duration::from_secs(1)));
-        let m_row = GtkBox::new(Orientation::Horizontal, 8);
-        let (m_mute, m_m_lbl) = make_sq_btn("audio-input-microphone-symbolic");
-        let m_s = Scale::with_range(Orientation::Horizontal, 0.0, 100.0, 2.0); m_s.set_hexpand(true);
-        let lmt = last_mic_t.clone();
-        m_s.connect_value_changed(move |s| {
-            if lmt.borrow().elapsed() >= Duration::from_millis(40) {
-                *lmt.borrow_mut() = Instant::now();
-                spawn_bg("wpctl", &["set-volume", "@DEFAULT_AUDIO_SOURCE@", &format!("{}%", s.value() as i32)]);
-            }
-        });
-        let (mm_c, mm_l) = (m_mute.clone(), m_m_lbl.clone());
-        m_mute.connect_clicked(move |_| {
-            spawn_bg("wpctl", &["set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"]);
-            let m = !mm_c.has_css_class("muted");
-            if m { mm_c.add_css_class("muted"); mm_l.set_icon_name(Some("microphone-sensitivity-muted-symbolic")); }
-            else { mm_c.remove_css_class("muted"); mm_l.set_icon_name(Some("audio-input-microphone-symbolic")); }
-        });
-        m_row.append(&m_mute); m_row.append(&m_s); sliders.append(&m_row);
-
-        let last_br_t = Rc::new(RefCell::new(Instant::now() - Duration::from_secs(1)));
-        let b_row = GtkBox::new(Orientation::Horizontal, 8);
-        let b_ico = Button::new(); b_ico.set_has_frame(false); b_ico.add_css_class("cc-mute-btn");
-        b_ico.set_size_request(30, 30); b_ico.set_valign(Align::Center); b_ico.set_halign(Align::Center); b_ico.set_can_target(false);
-        let b_img = GtkImage::from_icon_name("display-brightness-symbolic"); b_img.set_pixel_size(15);
-        b_ico.set_child(Some(&b_img));
-        let b_s = Scale::with_range(Orientation::Horizontal, 5.0, 100.0, 2.0); b_s.set_hexpand(true);
-        let lbt = last_br_t.clone();
-        b_s.connect_value_changed(move |s| {
-            if lbt.borrow().elapsed() >= Duration::from_millis(40) {
-                *lbt.borrow_mut() = Instant::now();
-                spawn_bg("brightnessctl", &["s", &format!("{}%", s.value() as i32)]);
-            }
-        });
-        b_row.append(&b_ico); b_row.append(&b_s); sliders.append(&b_row);
-        right_col.append(&sliders);
-
-        let n_card = GtkBox::new(Orientation::Vertical, 6);
-        n_card.add_css_class("cc-notif-card"); n_card.set_vexpand(true);
+        let n_card = GtkBox::new(Orientation::Vertical, 6); n_card.add_css_class("cc-notif-card"); n_card.set_hexpand(true); n_card.set_vexpand(true);
         let n_top = GtkBox::new(Orientation::Horizontal, 6);
-        let n_hdr = Label::new(Some("Notifications")); n_hdr.add_css_class("cc-subhdr"); n_hdr.set_xalign(0.0); n_hdr.set_hexpand(true);
-        let clr_btn = Button::with_label("Clear"); clr_btn.add_css_class("cc-clear-btn");
-        n_top.append(&n_hdr); n_top.append(&clr_btn); n_card.append(&n_top);
-
+        let n_hdr_wrap = GtkBox::new(Orientation::Horizontal, 0); n_hdr_wrap.set_hexpand(true);
+        let n_hdr = make_top_btn("preferences-system-notifications-symbolic", "Notifications", false); n_hdr.set_size_request(24, 24); n_hdr.set_can_target(false);
+        if let Some(img) = n_hdr.child().and_downcast::<GtkImage>() { img.set_pixel_size(12); }
+        n_hdr_wrap.append(&n_hdr);
+        let rec_lbl = Label::new(Some("●")); rec_lbl.add_css_class("cc-pill"); rec_lbl.add_css_class("rec"); rec_lbl.set_tooltip_text(Some("Screen Recording Active")); rec_lbl.set_valign(Align::Center); rec_lbl.set_visible(false);
+        let vpn_lbl = Label::new(Some("●")); vpn_lbl.add_css_class("cc-pill"); vpn_lbl.add_css_class("vpn"); vpn_lbl.set_tooltip_text(Some("VPN Connected")); vpn_lbl.set_valign(Align::Center); vpn_lbl.set_visible(false);
+        let bat_lbl = Label::new(None); bat_lbl.set_visible(false);
+        let clr_btn = make_top_btn("user-trash-symbolic", "Clear All Notifications", false); clr_btn.set_size_request(24, 24); if let Some(img) = clr_btn.child().and_downcast::<GtkImage>() { img.set_pixel_size(12); }
+        n_top.append(&n_hdr_wrap); n_top.append(&rec_lbl); n_top.append(&vpn_lbl); n_top.append(&clr_btn); n_card.append(&n_top);
         let n_list = GtkBox::new(Orientation::Vertical, 5); n_list.set_vexpand(true);
-        let n_sc = ScrolledWindow::builder().min_content_height(56).vexpand(true).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic).child(&n_list).build();
-        n_card.append(&n_sc); right_col.append(&n_card);
-
+        let n_sc = ScrolledWindow::builder().vexpand(true).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic).child(&n_list).build();
+        n_sc.set_kinetic_scrolling(true); n_card.append(&n_sc); bottom_split.append(&n_card);
         let nl_c = n_list.clone();
-        clr_btn.connect_clicked(move |_| {
-            let home = std::env::var("HOME").unwrap_or_default();
-            let _ = fs::remove_file(format!("{}/.cache/niri-notify-history.txt", home));
-            spawn_bg("niri-notify", &["dismiss", "-a"]);
-            while let Some(c) = nl_c.first_child() { nl_c.remove(&c); }
-            let empty = Label::new(Some("¯\\_(-_-)_/¯")); empty.set_halign(Align::Center); empty.set_valign(Align::Center); empty.set_vexpand(true); empty.set_hexpand(true); empty.set_opacity(0.45); nl_c.append(&empty);
-        });
+        clr_btn.connect_clicked(move |_| { let _ = fs::remove_file(format!("{}/.cache/niri-notify-history.txt", std::env::var("HOME").unwrap_or_default())); spawn_bg("niri-notify", &["dismiss", "-a"]); while let Some(c) = nl_c.first_child() { nl_c.remove(&c); } let empty = Label::new(Some("¯\\_(-_-)_/¯")); empty.set_halign(Align::Center); empty.set_valign(Align::Center); empty.set_vexpand(true); empty.set_hexpand(true); empty.set_opacity(0.45); nl_c.append(&empty); });
+        let (m_title, m_artist, play_b) = (Label::new(None), Label::new(None), Button::new());
+        root.append(&bottom_split);
+        let overlay = gtk4::Overlay::new();
+        let backdrop = GtkBox::new(Orientation::Vertical, 0);
+        backdrop.set_hexpand(true); backdrop.set_vexpand(true);
+        overlay.set_child(Some(&backdrop));
 
-        split.append(&left_col); split.append(&right_col); root.append(&split);
-        rev.set_child(Some(&root)); win.set_child(Some(&rev));
+        root.set_size_request(450, 520);
+        let default_br = !anc_t && !anc_b && !anc_l && !anc_r;
+        root.set_halign(if anc_l { Align::Start } else if anc_r || default_br { Align::End } else { Align::Center });
+        root.set_valign(if anc_t { Align::Start } else if anc_b || default_br { Align::End } else { Align::Center });
+        root.set_margin_top(14); root.set_margin_bottom(14); root.set_margin_start(14); root.set_margin_end(14);
+        overlay.add_overlay(&root);
+
+        let bg_click = GestureClick::new();
+        let hp_bg = hide_panel.clone();
+        bg_click.connect_released(move |_, _, _, _| { hp_bg(); });
+        backdrop.add_controller(bg_click);
+        rev.set_child(Some(&overlay)); win.set_child(Some(&rev));
         let is_daemon = std::env::var("CC_DAEMON").as_deref() == Ok("1");
         if is_daemon {
             rev.set_reveal_child(false);
@@ -1084,15 +1002,26 @@ fn main() {
         }
 
         let refresh = {
-            let (wb, bb, hb, ab, db, nb, vs, vm, vml, ms, mm, mml, bs, bat_l, vpn_l, rec_l, n_l, mt_l, ma_l, pb_btn) = (
-                w_btn.clone(), b_btn.clone(), h_btn.clone(), a_btn.clone(), d_btn.clone(), n_btn.clone(),
+            let va_c = viz_active.clone();
+            let (va_c, wb, bb, hb, ab, db, nb, vs, vm, vml, ms, mm, mml, bs, bat_l, vpn_l, rec_l, n_l, mt_l, ma_l, pb_btn) = (
+                va_c.clone(), w_btn.clone(), b_btn.clone(), h_btn.clone(), a_btn.clone(), d_btn.clone(), n_btn.clone(),
                 v_s.clone(), v_mute.clone(), v_m_lbl.clone(), m_s.clone(), m_mute.clone(), m_m_lbl.clone(), b_s.clone(),
                 bat_lbl.clone(), vpn_lbl.clone(), rec_lbl.clone(), n_list.clone(), m_title.clone(), m_artist.clone(), play_b.clone()
             );
             move || {
                 let (tx, rx) = mpsc::channel();
                 thread::spawn(move || {
-                    let h_wifi = thread::spawn(|| run_out("nmcli", &["radio", "wifi"]) == "enabled");
+                    let h_wifi = thread::spawn(|| {
+                        let act = run_out("nmcli", &["-t", "-f", "TYPE,STATE", "dev"]);
+                        let mut kind = 0u8;
+                        for l in act.lines() {
+                            if l.starts_with("ethernet:connected") { kind = 2; break; }
+                            if (l.starts_with("gsm:connected") || l.starts_with("bt:connected")) && kind < 2 { kind = 3; }
+                            if l.starts_with("wifi:connected") && kind == 0 { kind = 1; }
+                        }
+                        if kind == 0 && run_out("nmcli", &["radio", "wifi"]) == "enabled" { kind = 1; }
+                        kind
+                    });
                     let h_bt = thread::spawn(|| run_out("bluetoothctl", &["show"]).to_uppercase().contains("POWERED: YES"));
                     let h_hs = thread::spawn(|| run_out("nmcli", &["-t", "-f", "NAME", "con", "show", "--active"]).lines().any(|l| l == "Hotspot"));
                     let h_ap = thread::spawn(|| run_out("rfkill", &["list", "wifi"]).contains("Soft blocked: yes") && run_out("rfkill", &["list", "bluetooth"]).contains("Soft blocked: yes"));
@@ -1112,7 +1041,7 @@ fn main() {
                     let bat = read_battery();
                     let vpn = check_vpn();
                     let rec = check_rec();
-                    let wifi_on = h_wifi.join().unwrap_or(false);
+                    let net_kind = h_wifi.join().unwrap_or(0); let wifi_on = net_kind > 0;
                     let bt_on = h_bt.join().unwrap_or(false);
                     let hs_on = h_hs.join().unwrap_or(false);
                     let ap_on = h_ap.join().unwrap_or(false);
@@ -1121,19 +1050,26 @@ fn main() {
                     let (vol, v_muted, mic, m_muted) = h_audio.join().unwrap_or((50.0, false, 65.0, false));
                     let notifs = h_notifs.join().unwrap_or_default();
                     let (p_stat, p_title, p_art) = read_any_media();
-                    let _ = tx.send((wifi_on, bt_on, hs_on, ap_on, dnd_on, nl_on, vol, v_muted, mic, m_muted, br, bat, vpn, rec, notifs, p_stat, p_title, p_art));
+                    let _ = tx.send((net_kind, wifi_on, bt_on, hs_on, ap_on, dnd_on, nl_on, vol, v_muted, mic, m_muted, br, bat, vpn, rec, notifs, p_stat, p_title, p_art));
                 });
 
-                let (wb, bb, hb, ab, db, nb, vs, vm, vml, ms, mm, mml, bs, bat_l, vpn_l, rec_l, n_l, mt_l, ma_l, pb_btn) = (
-                    wb.clone(), bb.clone(), hb.clone(), ab.clone(), db.clone(), nb.clone(),
+                let (va_c, wb, bb, hb, ab, db, nb, vs, vm, vml, ms, mm, mml, bs, bat_l, vpn_l, rec_l, n_l, mt_l, ma_l, pb_btn) = (
+                    va_c.clone(), wb.clone(), bb.clone(), hb.clone(), ab.clone(), db.clone(), nb.clone(),
                     vs.clone(), vm.clone(), vml.clone(), ms.clone(), mm.clone(), mml.clone(), bs.clone(), bat_l.clone(), vpn_l.clone(), rec_l.clone(), n_l.clone(), mt_l.clone(), ma_l.clone(), pb_btn.clone()
                 );
                 glib::timeout_add_local(Duration::from_millis(15), move || {
-                    if let Ok((wifi_on, bt_on, hs_on, ap_on, dnd_on, nl_on, vol, v_muted, mic, m_muted, br, bat, vpn, rec, notifs, p_stat, p_title, p_art)) = rx.try_recv() {
+                    if let Ok((net_kind, wifi_on, bt_on, hs_on, ap_on, dnd_on, nl_on, vol, v_muted, mic, m_muted, br, bat, vpn, rec, notifs, p_stat, p_title, p_art)) = rx.try_recv() {
+                        let (n_ico, n_tip) = match net_kind {
+                            2 => ("network-wired-symbolic", "Network Menu • Ethernet Connected"),
+                            3 => ("network-cellular-connected-symbolic", "Network Menu • Tether Connected"),
+                            1 => ("network-wireless-signal-excellent-symbolic", "Network Menu • Wi-Fi"),
+                            _ => ("network-offline-symbolic", "Network Menu • Offline"),
+                        };
+                        if let Some(img) = wb.child().and_downcast::<GtkImage>() { img.set_icon_name(Some(if net_kind == 0 { "network-offline-symbolic" } else { "preferences-system-network-symbolic" })); } wb.set_tooltip_text(Some(n_tip));
                         for (btn, st) in [(&wb, wifi_on), (&bb, bt_on), (&hb, hs_on), (&ab, ap_on), (&db, dnd_on), (&nb, nl_on)] {
                             if st { btn.add_css_class("active"); } else { btn.remove_css_class("active"); }
                         }
-                        if p_stat.is_empty() || p_title.is_empty() {
+                        *va_c.borrow_mut() = p_stat == "Playing"; if p_stat.is_empty() || p_title.is_empty() {
                             mt_l.set_text("Nothing playing");
                             ma_l.set_text("No active media player");
                         } else {
@@ -1209,7 +1145,7 @@ fn main() {
                 while rx_s.try_recv().is_ok() {
                     if win.is_visible() { hide_panel(); }
                     else if last_hide.borrow().elapsed() > Duration::from_millis(180) {
-                        apply_live_css(&display); animate_drop(&win, &rev, true, ic_sock.clone()); refresh();
+                        apply_live_css(&display); *opened_at.borrow_mut() = Instant::now(); animate_drop(&win, &rev, true, ic_sock.clone()); refresh();
                     }
                 }
                 glib::ControlFlow::Continue

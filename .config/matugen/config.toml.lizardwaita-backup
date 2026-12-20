@@ -1,0 +1,94 @@
+[config]
+reload_apps = true
+mode = "dark"
+
+[templates.niri]
+input_path = '~/.config/matugen/templates/niri-colors.kdl'
+output_path = '~/.config/niri/colors.kdl'
+
+[templates.waybar]
+input_path = '~/.config/matugen/templates/waybar-colors.css'
+output_path = '~/.config/waybar/colors.css'
+post_hook = 'pkill -SIGUSR2 waybar || true'
+
+[templates.rofi]
+input_path = '~/.config/matugen/templates/rofi-colors.rasi'
+output_path = '~/.config/rofi/colors.rasi'
+
+[templates.mako]
+input_path = '~/.config/matugen/templates/mako'
+output_path = '~/.config/mako/config'
+post_hook = 'makoctl reload || true'
+
+[templates.foot]
+input_path = '~/.config/matugen/templates/foot.ini'
+output_path = '~/.config/foot/foot.ini'
+
+
+[templates.qt6ct]
+input_path = '~/.config/matugen/templates/qt6ct-colors.conf'
+output_path = '~/.config/qt6ct/style-colors.conf'
+
+[templates.graphite_gtk]
+input_path = '~/.config/matugen/templates/gtk-lizardwaita'
+output_path = '~/.cache/matugen/gtk-lizardwaita'
+post_hook = '~/.local/bin/gtk-lizardwaita'
+
+[templates.foot_live]
+input_path = '~/.config/matugen/templates/foot-live.sh'
+output_path = '~/.cache/matugen/foot-live.sh'
+post_hook = 'bash ~/.cache/matugen/foot-live.sh'
+
+[templates.btop]
+input_path = '~/.config/matugen/templates/btop.theme'
+output_path = '~/.config/btop/themes/matugen.theme'
+post_hook = 'pkill -SIGUSR2 btop 2>/dev/null || true'
+
+[templates.brave]
+input_path = '~/.config/matugen/templates/brave-manifest.json'
+output_path = '~/.config/matugen/brave-theme/manifest.json'
+
+[templates.ayugram]
+input_path = '~/.config/matugen/templates/ayugram-colors.tdesktop-theme'
+output_path = '~/.config/matugen/ayugram/colors.tdesktop-theme'
+post_hook = 'python3 ~/.config/matugen/templates/build-ayugram-zip.py'
+
+[templates.zapfast]
+input_path = '~/.config/matugen/templates/zapfast-theme.json'
+output_path = '~/.config/zapfast/themes/Matugen Dynamic.json'
+post_hook = 'python3 ~/.config/matugen/templates/update-zapfast.py'
+
+[templates.qt5ct]
+input_path = '~/.config/matugen/templates/qt6ct-colors.conf'
+output_path = '~/.config/qt5ct/colors/matugen.conf'
+
+[templates.qt6ct_custom]
+input_path = '~/.config/matugen/templates/qt6ct-colors.conf'
+output_path = '~/.config/qt6ct/colors/matugen.conf'
+
+[templates.qt6_qss]
+input_path = '~/.config/matugen/templates/graphite-dynamic.qss'
+output_path = '~/.config/qt6ct/qss/graphite-dynamic.qss'
+
+[templates.qt5_qss]
+input_path = '~/.config/matugen/templates/graphite-dynamic.qss'
+output_path = '~/.config/qt5ct/qss/graphite-dynamic.qss'
+
+[templates.kvantum]
+input_path = '~/.config/matugen/templates/recolor-kvantum.sh'
+output_path = '~/.cache/matugen/recolor-kvantum.sh'
+post_hook = 'bash ~/.cache/matugen/recolor-kvantum.sh'
+
+[templates.lizardwaita_m3]
+input_path = "~/.config/matugen/templates/lizardwaita-m3.conf"
+output_path = "~/.cache/matugen/lizardwaita-m3.conf"
+
+
+[templates.lizardwaita_m3]
+input_path = "~/.config/matugen/templates/lizardwaita-m3.conf"
+output_path = "~/.cache/matugen/lizardwaita-m3.conf"
+
+[templates.lizardwaita_theme]
+input_path = "~/.config/matugen/templates/lizardwaita-hook.conf"
+output_path = "~/.cache/matugen/lizardwaita-hook.conf"
+post_hook = "~/.local/bin/lizardwaita-regenerate"

@@ -36,7 +36,7 @@ fn base_css(pal: &MatugenPalette) -> String {
          .nw-app-lbl {{ font-size: 7.8pt; color: {fg}; }}
          
         
-        .nw-card {{ box-shadow: 0 4px 18px alpha({acc}, 0.14), inset 0 0 0 1px alpha({acc}, 0.12); }}
+        .nw-card {{ box-shadow: none; }}
         .nw-hdr {{ color: {acc}; letter-spacing: 1.3px; font-weight: 800; }}
         .nw-row-txt {{ color: {fg}; }}
         .nw-app-lbl {{ color: alpha({fg}, 0.72); }}
@@ -65,7 +65,7 @@ window button.nw-pomo-primary:hover {{ background: alpha({acc}, 0.88); }}
          textview.nw-note text selection {{ background-color: alpha({acc}, 0.35); color: {fg}; }}
          .nw-mitem {{ background: transparent; color: {fg}; border: none; border-radius: 8px; padding: 3px 8px; min-height: 22px; font-size: 8.5pt; }}",
         bg = pal.bg_hex, fg = pal.fg_hex, acc = pal.acc_hex
-    )
+    ) + if get_kv("widget_glow", "0") == "1" { format!("\n.nw-card {{ box-shadow: 0 4px 18px alpha({}, 0.16), inset 0 0 0 1px alpha({}, 0.14); }}", pal.acc_hex, pal.acc_hex) } else { String::new() }.as_str()
 }
 
 fn main() {
