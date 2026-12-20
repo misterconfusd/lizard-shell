@@ -1077,96 +1077,73 @@ pub fn build_widgets_section() -> GtkBox {
         srv_card.append(&make_action_row("view-grid-symbolic", title, desc, &sw));
     }
 
-    for (key, title, desc, min_v, max_v, step_v, def_v) in [
-        ("wobble_strength", "Drag Wobble Strength", "Spring inertia multiplier across all widgets (0 = rigid, 2 = bouncy)", 0.0, 2.0, 0.1, 1.0),
-        ("radius", "Global Default Radius (px)", "Default corner roundness across widget cards", 0.0, 36.0, 1.0, 18.0),
-        ("border_w", "Global Default Border Width (px)", "Default outline thickness around widget cards", 0.0, 4.0, 0.2, 1.1),
-        ("border_a", "Global Default Border Opacity", "Default accent border visibility around widget cards", 0.0, 1.0, 0.05, 0.30),
-        ("opacity", "Global Default Background Opacity", "Default Matugen glass transparency of widget cards", 0.10, 1.0, 0.05, 0.86),
-    ] {
-        let sc = Scale::with_range(Orientation::Horizontal, min_v, max_v, step_v);
-        sc.set_width_request(150); sc.set_valign(Align::Center); sc.set_draw_value(true); sc.set_value_pos(gtk4::PositionType::Left);
-        sc.set_value(get_kv(key, &def_v.to_string()).parse::<f64>().unwrap_or(def_v));
-        let cp = cfg_path.clone(); let ks = key.to_string();
-        sc.connect_value_changed(move |s| { set_kv(&cp, &ks, &format!("{:.2}", s.value())); });
-        srv_card.append(&make_action_row("preferences-desktop-appearance-symbolic", title, desc, &sc));
-    }
-    let dd_g_al = DropDown::from_strings(&["Left", "Center", "Right"]);
-    dd_g_al.set_valign(Align::Center);
-    dd_g_al.set_selected(match get_kv("align", "left").as_str() { "center" => 1, "right" => 2, _ => 0 });
-    {
-        let cp = cfg_path.clone();
-        dd_g_al.connect_selected_notify(move |d| {
-            let v = match d.selected() { 1 => "center", 2 => "right", _ => "left" };
-            set_kv(&cp, "align", v);
-        });
-    }
-    srv_card.append(&make_action_row("format-justify-center-symbolic", "Global Default Content Alignment", "Default inner alignment across all widgets (Left / Center / Right)", &dd_g_al));
+    let sw_glow = Switch::new(); sw_glow.set_active(get_kv("widget_glow", "0") == "1"); sw_glow.set_valign(Align::Center); sw_glow.set_can_focus(false);
+    { let cp = cfg_path.clone(); sw_glow.connect_state_set(move |_, on| { set_kv(&cp, "widget_glow", if on { "1" } else { "0" }); glib::Propagation::Proceed }); }
+    srv_card.append(&make_action_row("weather-clear-symbolic", "Widget Card Glow", "Optional soft accent glow shadow around desktop widget cards", &sw_glow));
+
+    let sc_wob = Scale::with_range(Orientation::Horizontal, 0.0, 2.0, 0.1);
+    sc_wob.set_width_request(150); sc_wob.set_valign(Align::Center); sc_wob.set_draw_value(true); sc_wob.set_value_pos(gtk4::PositionType::Left);
+    sc_wob.set_value(get_kv("wobble_strength", "1.0").parse::<f64>().unwrap_or(1.0));
+    { let cp = cfg_path.clone(); sc_wob.connect_value_changed(move |s| { set_kv(&cp, "wobble_strength", &format!("{:.2}", s.value())); }); }
+    srv_card.append(&make_action_row("preferences-desktop-appearance-symbolic", "Drag Wobble Strength", "Spring inertia multiplier while dragging widgets", &sc_wob));
     root.append(&srv_card);
 
-    let st_hdr = Label::new(Some("Per-Widget Customizer (All 20 Optional Widgets)"));
+    let st_hdr = Label::new(Some("Card Appearance (Global Defaults & Per-Widget Override)"));
     st_hdr.add_css_class("ms-sec"); st_hdr.set_xalign(0.0); root.append(&st_hdr);
 
     let st_card = GtkBox::new(Orientation::Vertical, 8);
     st_card.add_css_class("ms-card");
 
-    let w_keys = ["mond", "media", "sys", "sys_orbit", "net", "cal", "greet", "trash", "pomo", "analog", "digital", "binary", "quote", "thermals", "thermals_pulse", "note", "apps", "contacts", "calc"];
+    let w_keys = ["all", "mond", "weather", "media", "sys", "sys_orbit", "net", "cal", "greet", "trash", "pomo", "analog", "digital", "binary", "quote", "thermals", "thermals_pulse", "note", "apps", "contacts", "calc"];
     let w_names = [
-        "Mond Clock & Weather", "Now Playing & Spectrum", "System Telemetry Rings", "Concentric Orbit Rings",
-        "Network Traffic Graph", "Calendar & Events", "Welcome Greeting Card", "Recycle Bin",
-        "Pomodoro Focus Timer", "Analog Clock", "Minimal Digital Clock", "Binary BCD Clock",
-        "Daily Quote Card", "Thermals & Power Gauge", "Thermal Pulse HUD", "Scratchpad", "Android App Folder",
-        "Contacts & Mail", "Desktop Calculator",
+        "All Widgets (Global Default)", "Mond Clock & Weather", "Weather Station", "Now Playing & Spectrum",
+        "System Telemetry Rings", "Concentric Orbit Rings", "Network Traffic Graph", "Calendar & Events",
+        "Welcome Greeting Card", "Recycle Bin", "Pomodoro Focus Timer", "Analog Clock",
+        "Minimal Digital Clock", "Binary BCD Clock", "Daily Quote Card", "Thermals & Power Gauge",
+        "Thermal Pulse HUD", "Scratchpad", "Android App Folder", "Contacts & Mail", "Desktop Calculator",
     ];
     let dd_w = DropDown::from_strings(&w_names); dd_w.set_valign(Align::Center);
-    st_card.append(&make_action_row("preferences-other-symbolic", "Select Widget", "Choose any of the 15 widgets to configure individually", &dd_w));
+    st_card.append(&make_action_row("preferences-other-symbolic", "Customize Target", "Edit Global Defaults or override a single widget", &dd_w));
 
-    let sw_w_en = Switch::new(); sw_w_en.set_active(get_kv("mond", "1") != "0"); sw_w_en.set_valign(Align::Center); sw_w_en.set_can_focus(false);
-    st_card.append(&make_action_row("object-select-symbolic", "Show This Widget (Optional)", "Toggle visibility of the selected widget on your desktop", &sw_w_en));
+    let sc_scale = Scale::with_range(Orientation::Horizontal, 0.65, 1.50, 0.05); sc_scale.set_width_request(150); sc_scale.set_draw_value(true); sc_scale.set_value_pos(gtk4::PositionType::Left); sc_scale.set_value(1.0);
+    let sc_op = Scale::with_range(Orientation::Horizontal, 0.10, 1.00, 0.05); sc_op.set_width_request(150); sc_op.set_draw_value(true); sc_op.set_value_pos(gtk4::PositionType::Left); sc_op.set_value(get_kv("opacity", "0.86").parse().unwrap_or(0.86));
+    let sc_rad = Scale::with_range(Orientation::Horizontal, 0.0, 36.0, 1.0); sc_rad.set_width_request(150); sc_rad.set_draw_value(true); sc_rad.set_value_pos(gtk4::PositionType::Left); sc_rad.set_value(get_kv("radius", "18.0").parse().unwrap_or(18.0));
+    let sc_bw = Scale::with_range(Orientation::Horizontal, 0.0, 4.0, 0.2); sc_bw.set_width_request(150); sc_bw.set_draw_value(true); sc_bw.set_value_pos(gtk4::PositionType::Left); sc_bw.set_value(get_kv("border_w", "1.5").parse().unwrap_or(1.5));
+    let sc_ba = Scale::with_range(Orientation::Horizontal, 0.0, 1.0, 0.05); sc_ba.set_width_request(150); sc_ba.set_draw_value(true); sc_ba.set_value_pos(gtk4::PositionType::Left); sc_ba.set_value(get_kv("border_a", "0.35").parse().unwrap_or(0.35));
 
-    let sc_scale = Scale::with_range(Orientation::Horizontal, 0.65, 1.50, 0.05); sc_scale.set_width_request(150); sc_scale.set_draw_value(true); sc_scale.set_value_pos(gtk4::PositionType::Left); sc_scale.set_value(get_kv("mond_scale", "1.0").parse().unwrap_or(1.0));
-    let sc_op = Scale::with_range(Orientation::Horizontal, 0.10, 1.00, 0.05); sc_op.set_width_request(150); sc_op.set_draw_value(true); sc_op.set_value_pos(gtk4::PositionType::Left); sc_op.set_value(get_kv("mond_op", "0.86").parse().unwrap_or(0.86));
-    let sc_rad = Scale::with_range(Orientation::Horizontal, 0.0, 36.0, 1.0); sc_rad.set_width_request(150); sc_rad.set_draw_value(true); sc_rad.set_value_pos(gtk4::PositionType::Left); sc_rad.set_value(get_kv("mond_rad", "18.0").parse().unwrap_or(18.0));
-    let sc_bw = Scale::with_range(Orientation::Horizontal, 0.0, 4.0, 0.2); sc_bw.set_width_request(150); sc_bw.set_draw_value(true); sc_bw.set_value_pos(gtk4::PositionType::Left); sc_bw.set_value(get_kv("mond_bw", "1.1").parse().unwrap_or(1.1));
-    let sc_ba = Scale::with_range(Orientation::Horizontal, 0.0, 1.0, 0.05); sc_ba.set_width_request(150); sc_ba.set_draw_value(true); sc_ba.set_value_pos(gtk4::PositionType::Left); sc_ba.set_value(get_kv("mond_ba", "0.30").parse().unwrap_or(0.30));
-
-    for (suf, title, desc, sc) in [
-        ("scale", "Widget Scale", "Size multiplier for this widget (0.65x - 1.50x)", &sc_scale),
-        ("op", "Background Opacity", "Card background transparency for this widget", &sc_op),
-        ("rad", "Corner Radius (px)", "Rounded corner radius for this widget (0 - 36 px)", &sc_rad),
-        ("bw", "Border Width (px)", "Outline stroke thickness around this widget", &sc_bw),
-        ("ba", "Border Opacity", "Accent border visibility around this widget", &sc_ba),
+    for (suf, gkey, title, desc, sc) in [
+        ("scale", "scale", "Widget Scale", "Size multiplier (0.65x - 1.50x)", &sc_scale),
+        ("op", "opacity", "Background Opacity", "Card glass transparency (0.10 - 1.00)", &sc_op),
+        ("rad", "radius", "Corner Radius (px)", "Rounded corner radius (0 - 36 px)", &sc_rad),
+        ("bw", "border_w", "Border Width (px)", "Outline border thickness (0 - 4 px)", &sc_bw),
+        ("ba", "border_a", "Border Opacity", "Accent border visibility (0.0 - 1.0)", &sc_ba),
     ] {
-        let cp = cfg_path.clone(); let ddw = dd_w.clone(); let sf = suf.to_string();
+        let (cp, ddw, sf, gk) = (cfg_path.clone(), dd_w.clone(), suf.to_string(), gkey.to_string());
         sc.connect_value_changed(move |s| {
-            let k = w_keys.get(ddw.selected() as usize).copied().unwrap_or("mond");
-            set_kv(&cp, &format!("{}_{}", k, sf), &format!("{:.2}", s.value()));
+            let k = w_keys.get(ddw.selected() as usize).copied().unwrap_or("all");
+            let dest = if k == "all" { gk.clone() } else { format!("{}_{}", k, sf) };
+            set_kv(&cp, &dest, &format!("{:.2}", s.value()));
         });
         st_card.append(&make_action_row("zoom-in-symbolic", title, desc, sc));
     }
+
     let dd_w_al = DropDown::from_strings(&["Default (Global)", "Left", "Center", "Right"]);
     dd_w_al.set_valign(Align::Center);
-    dd_w_al.set_selected(match get_kv("mond_align", "").as_str() { "left" => 1, "center" => 2, "right" => 3, _ => 0 });
+    dd_w_al.set_selected(match get_kv("align", "left").as_str() { "center" => 2, "right" => 3, _ => 1 });
     {
         let (cp, ddw) = (cfg_path.clone(), dd_w.clone());
         dd_w_al.connect_selected_notify(move |d| {
-            let k = w_keys.get(ddw.selected() as usize).copied().unwrap_or("mond");
-            let v = match d.selected() { 1 => "left", 2 => "center", 3 => "right", _ => "" };
-            set_kv(&cp, &format!("{}_align", k), v);
+            let k = w_keys.get(ddw.selected() as usize).copied().unwrap_or("all");
+            if k == "all" {
+                let v = match d.selected() { 2 => "center", 3 => "right", _ => "left" };
+                set_kv(&cp, "align", v);
+            } else {
+                let v = match d.selected() { 1 => "left", 2 => "center", 3 => "right", _ => "" };
+                set_kv(&cp, &format!("{}_align", k), v);
+            }
         });
     }
-    st_card.append(&make_action_row("format-justify-center-symbolic", "Inner Content Alignment", "Align this widget's inner content to Left, Center, or Right", &dd_w_al));
-    {
-        let (dda, cp_al) = (dd_w_al.clone(), cfg_path.clone());
-        dd_w.connect_selected_notify(move |d| {
-            let k = w_keys.get(d.selected() as usize).copied().unwrap_or("mond");
-            let pfx = format!("{}_align=", k);
-            let cur = fs::read_to_string(&cp_al).unwrap_or_default().lines()
-                .find_map(|l| l.strip_prefix(&pfx).map(|v| v.trim().to_string()))
-                .unwrap_or_default();
-            dda.set_selected(match cur.as_str() { "left" => 1, "center" => 2, "right" => 3, _ => 0 });
-        });
-    }
+    st_card.append(&make_action_row("format-justify-center-symbolic", "Content Alignment", "Inner alignment (Left / Center / Right)", &dd_w_al));
     root.append(&st_card);
 
     let c_hdr = Label::new(Some("Clock Typography, Weather & Content"));
@@ -1309,51 +1286,70 @@ pub fn build_widgets_section() -> GtkBox {
     }
     root.append(&c_card);
 
-    let list_hdr = Label::new(Some("All 20 Optional Widgets (Quick Enable / Disable)"));
+    {
+        let (cp, scs, sco, scr, scb, sca, dda) = (
+            cfg_path.clone(), sc_scale.clone(), sc_op.clone(), sc_rad.clone(), sc_bw.clone(), sc_ba.clone(), dd_w_al.clone()
+        );
+        dd_w.connect_selected_notify(move |d| {
+            let k = w_keys.get(d.selected() as usize).copied().unwrap_or("all");
+            let rd = |key: &str, def: &str| fs::read_to_string(&cp).unwrap_or_default().lines()
+                .find_map(|l| l.split_once('=').filter(|(a, _)| a.trim() == key).map(|(_, b)| b.trim().to_string())).unwrap_or_else(|| def.into());
+            let g_op = rd("opacity", "0.86"); let g_rad = rd("radius", "18.0");
+            let g_bw = if k == "mond" { "0.0".into() } else { rd("border_w", "1.5") };
+            let g_ba = if k == "mond" { "0.0".into() } else { rd("border_a", "0.35") };
+            if k == "all" {
+                scs.set_value(rd("scale", "1.0").parse().unwrap_or(1.0));
+                sco.set_value(g_op.parse().unwrap_or(0.86)); scr.set_value(g_rad.parse().unwrap_or(18.0));
+                scb.set_value(rd("border_w", "1.5").parse().unwrap_or(1.5)); sca.set_value(rd("border_a", "0.35").parse().unwrap_or(0.35));
+                dda.set_selected(match rd("align", "left").as_str() { "center" => 2, "right" => 3, _ => 1 });
+            } else {
+                scs.set_value(rd(&format!("{}_scale", k), "1.0").parse().unwrap_or(1.0));
+                sco.set_value(rd(&format!("{}_op", k), &g_op).parse().unwrap_or(0.86));
+                scr.set_value(rd(&format!("{}_rad", k), &g_rad).parse().unwrap_or(18.0));
+                scb.set_value(rd(&format!("{}_bw", k), &g_bw).parse().unwrap_or(1.5));
+                sca.set_value(rd(&format!("{}_ba", k), &g_ba).parse().unwrap_or(0.35));
+                dda.set_selected(match rd(&format!("{}_align", k), "").as_str() { "left" => 1, "center" => 2, "right" => 3, _ => 0 });
+            }
+        });
+    }
+
+    let list_hdr = Label::new(Some("Active Desktop Widgets (20 Modules)"));
     list_hdr.add_css_class("ms-sec"); list_hdr.set_xalign(0.0); root.append(&list_hdr);
 
-    let w_card = GtkBox::new(Orientation::Vertical, 6);
+    let w_card = GtkBox::new(Orientation::Vertical, 8);
     w_card.add_css_class("ms-card");
+    let top_bar = GtkBox::new(Orientation::Horizontal, 8);
+    let b_en_all = Button::with_label("Enable All"); b_en_all.add_css_class("ms-btn");
+    let b_dis_all = Button::with_label("Disable All"); b_dis_all.add_css_class("ms-btn");
+    top_bar.append(&b_en_all); top_bar.append(&b_dis_all);
+    w_card.append(&top_bar);
+
+    let flow = gtk4::FlowBox::new();
+    flow.set_max_children_per_line(2); flow.set_min_children_per_line(2);
+    flow.set_homogeneous(true); flow.set_column_spacing(10); flow.set_row_spacing(6);
+    flow.set_selection_mode(gtk4::SelectionMode::None);
+
     let mut all_sw: Vec<Switch> = Vec::new();
-    for i in 0..19 {
+    for i in 1..w_keys.len() {
+        let cell = GtkBox::new(Orientation::Horizontal, 8);
+        cell.add_css_class("ms-row");
+        let lbl = Label::new(Some(w_names[i])); lbl.set_xalign(0.0); lbl.set_hexpand(true);
         let sw = Switch::new(); sw.set_active(get_kv(w_keys[i], "1") != "0"); sw.set_valign(Align::Center); sw.set_can_focus(false);
-        let cp = cfg_path.clone(); let ks = w_keys[i].to_string();
-        let ddw = dd_w.clone(); let swe = sw_w_en.clone();
-        sw.connect_state_set(move |_, on| {
-            set_kv(&cp, &ks, if on { "1" } else { "0" });
-            if ddw.selected() as usize == i { swe.set_active(on); }
-            glib::Propagation::Proceed
-        });
-        w_card.append(&make_action_row("application-x-addon-symbolic", w_names[i], "Optional desktop widget module", &sw));
+        let (cp, ks) = (cfg_path.clone(), w_keys[i].to_string());
+        sw.connect_state_set(move |_, on| { set_kv(&cp, &ks, if on { "1" } else { "0" }); glib::Propagation::Proceed });
+        cell.append(&lbl); cell.append(&sw);
+        flow.append(&cell);
         all_sw.push(sw);
     }
+    w_card.append(&flow);
 
-    {
-        let cp = cfg_path.clone(); let ddw = dd_w.clone(); let sws = all_sw;
-        sw_w_en.connect_state_set(move |_, on| {
-            let idx = ddw.selected() as usize;
-            let k = w_keys.get(idx).copied().unwrap_or("mond");
-            set_kv(&cp, k, if on { "1" } else { "0" });
-            if let Some(s) = sws.get(idx) { s.set_active(on); }
-            glib::Propagation::Proceed
-        });
-    }
-    {
-        let cp = cfg_path.clone();
-        let (swe, ss, so, sr, sbw, sba) = (sw_w_en.clone(), sc_scale.clone(), sc_op.clone(), sc_rad.clone(), sc_bw.clone(), sc_ba.clone());
-        dd_w.connect_selected_notify(move |dd| {
-            let k = w_keys.get(dd.selected() as usize).copied().unwrap_or("mond");
-            let read_s = |key: &str, d: &str| -> String {
-                fs::read_to_string(&cp).unwrap_or_default().lines()
-                    .find_map(|l| l.split_once('=').filter(|(a, _)| a.trim() == key).map(|(_, b)| b.trim().to_string()))
-                    .unwrap_or_else(|| d.to_string())
-            };
-            swe.set_active(read_s(k, "1") != "0");
-            ss.set_value(read_s(&format!("{}_scale", k), "1.0").parse().unwrap_or(1.0));
-            so.set_value(read_s(&format!("{}_op", k), "0.86").parse().unwrap_or(0.86));
-            sr.set_value(read_s(&format!("{}_rad", k), "18.0").parse().unwrap_or(18.0));
-            sbw.set_value(read_s(&format!("{}_bw", k), "1.1").parse().unwrap_or(1.1));
-            sba.set_value(read_s(&format!("{}_ba", k), "0.30").parse().unwrap_or(0.30));
+    for (btn, state) in [(&b_en_all, true), (&b_dis_all, false)] {
+        let (cp, sws) = (cfg_path.clone(), all_sw.clone());
+        btn.connect_clicked(move |_| {
+            for (idx, sw) in sws.iter().enumerate() {
+                sw.set_active(state);
+                set_kv(&cp, w_keys[idx + 1], if state { "1" } else { "0" });
+            }
         });
     }
 

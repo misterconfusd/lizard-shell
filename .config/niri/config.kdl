@@ -251,12 +251,12 @@ layer-rule {
     match namespace="^(niri-bar|niri-window-island)$"
     place-within-backdrop true
 }
-cursor {
-    xcursor-theme "Vimix-cursors"
-    xcursor-size 24
-}
 
 layer-rule {
     match namespace="niri-shot-select"
-    geometry-corner-radius 0
+    geometry-corner-radius 10
+}
+cursor {
+    xcursor-theme "Vimix-cursors"
+    xcursor-size 24
 }

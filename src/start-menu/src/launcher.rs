@@ -46,7 +46,9 @@ enum ResultItem {
 
 const STATIC_CSS: &str = "
 /* Smooth GTK4 transitions across widgets */
-button, .sm-place-chip, .sm-pin-btn, .sm-dock-btn, .sm-ctx-btn, .sm-clear-btn {
+button, .sm-place-chip, .sm-pin-btn, .sm-dock-btn, .sm-ctx-btn, .sm-page-dot {{ min-width: 7px; min-height: 7px; padding: 0; border-radius: 999px; background-color: rgba(255,255,255,0.22); border: none; }}
+.sm-page-dot.active {{ background-color: rgba(255,255,255,0.85); }}
+.sm-clear-btn {
     transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
                 color 160ms cubic-bezier(0.22, 1, 0.36, 1),
                 border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -81,16 +83,19 @@ window, window.background, window.csd, window.sm-window, window.sm-window.backgr
 .sm-place-chip { border-radius: 999px; padding: 4px 10px; font-size: 9; font-weight: 600; border: none; outline: none; box-shadow: none; background-image: none; }
 .sm-ascii-pill { font-family: monospace; font-size: 9; font-weight: bold; padding: 3px 10px; border-radius: 999px; }
 .sm-section-card { border-radius: 12px; padding: 8px; }
-.sm-pin-btn { border-radius: 10px; padding: 6px 4px; border: none; outline: none; box-shadow: none; background: transparent; background-image: none; }
+.sm-pin-btn { min-width: 50px; min-height: 50px; padding: 4px; border-radius: 14px; background-color: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09);  border-radius: 10px; padding: 6px 4px; border: none; outline: none; box-shadow: none; background: transparent; background-image: none; }
 .sm-pin-lbl { font-size: 9; font-weight: 600; margin-top: 4px; }
 .sm-list { background: transparent; }
 .sm-row { padding: 7px 10px; border-radius: 10px; transition: all 140ms cubic-bezier(0.22, 1, 0.36, 1); }
 .sm-search-badge { font-size: 9; font-weight: bold; padding: 2px 8px; border-radius: 999px; }
-.sm-clear-btn { min-width: 22px; max-width: 22px; min-height: 22px; max-height: 22px; border-radius: 999px; padding: 0; border: none; outline: none; box-shadow: none; background: transparent; }
+.sm-page-dot {{ min-width: 7px; min-height: 7px; padding: 0; border-radius: 999px; background-color: rgba(255,255,255,0.22); border: none; }}
+.sm-page-dot.active {{ background-color: rgba(255,255,255,0.85); }}
+.sm-clear-btn { min-width: 28px; max-width: 28px; min-height: 28px; max-height: 28px; border-radius: 8px; padding: 0; border: none; outline: none; box-shadow: none; background: transparent; }
 .sm-row-title { font-size: 9; font-weight: 600; }
 .sm-row-sub { font-size: 9; opacity: 0.62; }
 .sm-math-val { font-size: 9; font-weight: bold; }
-.sm-search-pill, .sm-search-pill:focus-within { border-radius: 999px; padding: 0 10px 0 12px; min-height: 36px; border: 0px solid transparent; outline: none; box-shadow: none; }
+.sm-search-pill { border-radius: 14px; padding: 4px 6px 4px 12px; min-height: 40px; border: 1px solid rgba(255,255,255,0.10); outline: none; box-shadow: none; }
+.sm-search-pill:focus-within { border-radius: 14px; padding: 4px 6px 4px 12px; min-height: 40px; border: 1px solid rgba(255,255,255,0.14); outline: none; box-shadow: none; }
 .sm-search-pill entry,
 .sm-search-pill entry:focus,
 .sm-search-pill entry:focus-visible,
@@ -181,15 +186,20 @@ fn apply_live_css(provider: &CssProvider) {
     let css = format!(
         "
         window.sm-window, window.sm-window.background, window.sm-window.csd {{ background: transparent; background-image: none; border: none; box-shadow: none; }}
-        .sm-card {{ background-color: {bg}; background-clip: padding-box; color: {fg}; border: 2px solid {brd}; border-radius: 20px; }}
-        .sm-ascii-pill, .sm-search-badge {{ background-color: {acc_soft}; color: {acc}; border: 1px solid {acc_mid}; }}
-        .sm-clear-btn {{ color: {fg}; opacity: 0.7; }}
+        .sm-card {{ background-color: alpha({bg}, 0.88); background-clip: padding-box; color: {fg}; border: 2px solid {brd}; border-radius: 20px; }}
+        .sm-ascii-pill {{ background-color: {acc_soft}; color: {acc}; border: 1px solid {acc_mid}; }}
+        .sm-search-badge {{ background: transparent; border: none; color: {fg}; opacity: 0.55; font-size: 8.5pt; padding: 0 4px; }}
+        .sm-page-dot {{ min-width: 7px; min-height: 7px; padding: 0; border-radius: 999px; background-color: rgba(255,255,255,0.22); border: none; }}
+.sm-page-dot.active {{ background-color: rgba(255,255,255,0.85); }}
+.sm-clear-btn {{ color: {fg}; opacity: 0.7; }}
         .sm-clear-btn:hover {{ background-color: {surf_hover}; opacity: 1.0; }}
         .sm-section-card {{ background-color: {surf_card}; border: 1px solid {brd_soft}; }}
         .sm-place-chip {{ background-color: {surf}; color: {fg}; }}
         .sm-place-chip:hover {{ background-color: {acc}; color: {bg}; }}
-        .sm-pin-btn {{ color: {fg}; }}
-        .sm-pin-btn:hover {{ background-color: {surf}; color: {acc}; }}
+        .sm-grid-tile {{ min-width: 68px; min-height: 68px; padding: 4px; border-radius: 14px; background-color: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09); color: {fg}; }}
+        .sm-grid-tile:hover {{ background-color: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.22); }}
+        .sm-pin-btn {{ min-width: 48px; min-height: 48px; padding: 2px; border-radius: 12px; background-color: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09); color: {fg}; }}
+        .sm-pin-btn:hover {{ background-color: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.22); background-color: {surf}; color: {acc}; }}
         list.sm-list row {{
             background: transparent;
             background-image: none;
@@ -209,7 +219,9 @@ fn apply_live_css(provider: &CssProvider) {
         }}
         list.sm-list row:selected .sm-row-title {{ color: {acc}; }}
         .sm-math-val {{ color: {acc}; }}
-        .sm-search-pill, .sm-search-pill:focus-within {{ background-color: {surf}; border: none; outline: none; box-shadow: none; }}
+        .sm-search-pill {{ background-color: {surf_card}; border: 1px solid {brd_soft}; }}
+        .sm-search-pill:focus-within {{ background-color: {surf_card}; border: 1px solid {brd_soft}; }}
+        .sm-search-box {{ min-width: 28px; max-width: 28px; min-height: 28px; max-height: 28px; padding: 0; margin: 0; border-radius: 8px; background: transparent; background-image: none; border: none; box-shadow: none; color: {fg}; opacity: 0.65; }}
         .sm-search-pill entry {{ color: {fg}; caret-color: {acc}; }}
         .sm-search-pill button.sm-dock-btn, .sm-dock-btn {{ background-color: {surf}; color: {fg}; }}
         .sm-dock-btn:hover {{ background-color: {acc}; color: {bg}; }}
@@ -643,7 +655,28 @@ fn load_apps() -> Vec<AppEntry> {
     apps
 }
 
+fn read_usage() -> std::collections::HashMap<String, u32> {
+    let mut map = std::collections::HashMap::new();
+    let p = format!("{}/.cache/start-menu-usage.txt", std::env::var("HOME").unwrap_or_default());
+    if let Ok(txt) = fs::read_to_string(&p) {
+        for l in txt.lines() {
+            if let Some((k, v)) = l.split_once('=') {
+                if let Ok(n) = v.trim().parse::<u32>() { map.insert(k.to_string(), n); }
+            }
+        }
+    }
+    map
+}
+fn record_usage(id: &str) {
+    let mut map = read_usage();
+    *map.entry(id.to_string()).or_insert(0) += 1;
+    let p = format!("{}/.cache/start-menu-usage.txt", std::env::var("HOME").unwrap_or_default());
+    let mut out = String::new();
+    for (k, v) in map { out.push_str(&format!("{}={}\n", k, v)); }
+    let _ = fs::write(&p, out);
+}
 fn launch_app(app: &AppEntry, force_terminal: bool) {
+    record_usage(&app.id);
     let mut parts = clean_exec_args(&app.exec);
     if parts.is_empty() {
         return;
@@ -783,7 +816,64 @@ hide_panel();
 }
 }
 }
+fn render_grid_page(
+    grid_flow: &gtk4::FlowBox,
+    dots_box: &GtkBox,
+    apps: &[AppEntry],
+    page_rc: &Rc<Cell<usize>>,
+    on_reload: &Rc<dyn Fn()>,
+    hide_panel: &Rc<dyn Fn()>,
+) {
+    while let Some(c) = grid_flow.first_child() { grid_flow.remove(&c); }
+    while let Some(c) = dots_box.first_child() { dots_box.remove(&c); }
+    let per_page = 16usize;
+    let total_pages = (apps.len().max(1) + per_page - 1) / per_page;
+    let cur = page_rc.get().min(total_pages.saturating_sub(1));
+    page_rc.set(cur);
+
+    for app in apps.iter().skip(cur * per_page).take(per_page) {
+        let tile = Button::new();
+        tile.add_css_class("sm-grid-tile");
+        tile.set_size_request(80, 80);
+        tile.set_halign(Align::Center);
+        tile.set_valign(Align::Center);
+        let vb = GtkBox::new(Orientation::Vertical, 4);
+        vb.set_halign(Align::Center); vb.set_valign(Align::Center);
+        let ico = make_app_icon(&app.icon, 32);
+        let lbl = Label::new(Some(&app.name));
+        lbl.add_css_class("sm-pin-lbl");
+        lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+        lbl.set_max_width_chars(7);
+        vb.append(&ico); vb.append(&lbl);
+        tile.set_child(Some(&vb));
+        let (ac, hp) = (app.clone(), hide_panel.clone());
+        tile.connect_clicked(move |_| { launch_app(&ac, false); hp(); });
+        attach_ctx_menu(&tile, app, on_reload.clone(), hide_panel.clone());
+        grid_flow.insert(&tile, -1);
+    }
+
+    for p_idx in 0..total_pages.min(8) {
+        let dot = Button::new();
+        dot.add_css_class("sm-page-dot");
+        if p_idx == cur { dot.add_css_class("active"); }
+        dot.set_size_request(if p_idx == cur { 14 } else { 7 }, 7);
+        dot.set_valign(Align::Center);
+        let (gf, db, ap, pr, or_c, hp_c) = (grid_flow.clone(), dots_box.clone(), apps.to_vec(), page_rc.clone(), on_reload.clone(), hide_panel.clone());
+        dot.connect_clicked(move |_| {
+            pr.set(p_idx);
+            render_grid_page(&gf, &db, &ap, &pr, &or_c, &hp_c);
+        });
+        dots_box.append(&dot);
+    }
+}
+
 fn rebuild_ui(
+    grid_flow: &gtk4::FlowBox,
+    grid_scroll: &ScrolledWindow,
+    scroll: &ScrolledWindow,
+    dots_row: &GtkBox,
+    page_rc: &Rc<Cell<usize>>,
+    paged_apps_rc: &Rc<RefCell<Vec<AppEntry>>>,
 pinned_row: &GtkBox,
 list: &ListBox,
 all_apps: &Rc<RefCell<Vec<AppEntry>>>,
@@ -799,21 +889,32 @@ while let Some(c) = list.first_child() {
 list.remove(&c);
 }
 let apps_snapshot = all_apps.borrow().clone();
-let pinned_apps: Vec<AppEntry> = apps_snapshot.iter().filter(|a| a.pinned).take(14).cloned().collect();
-if pinned_apps.is_empty() || !query.trim().is_empty() {
+let usage = read_usage();
+let mut ranked_apps = apps_snapshot.clone();
+ranked_apps.sort_by(|a, b| {
+    let ua = usage.get(&a.id).copied().unwrap_or(0);
+    let ub = usage.get(&b.id).copied().unwrap_or(0);
+    ub.cmp(&ua).then_with(|| b.pinned.cmp(&a.pinned)).then_with(|| a.name_lc.cmp(&b.name_lc))
+});
+let pinned_apps: Vec<AppEntry> = ranked_apps.into_iter().take(4).collect();
+if pinned_apps.is_empty() {
 if let Some(p) = pinned_row.parent() { p.set_visible(false); }
 } else {
 if let Some(p) = pinned_row.parent() { p.set_visible(true); }
 for app in &pinned_apps {
 let btn = Button::new();
-btn.add_css_class("sm-pin-btn");
-let vb = GtkBox::new(Orientation::Vertical, 0);
+btn.add_css_class("sm-grid-tile");
+btn.set_size_request(68, 68);
+btn.set_halign(Align::Center);
+btn.set_valign(Align::Center);
+let vb = GtkBox::new(Orientation::Vertical, 4);
 vb.set_halign(Align::Center);
-let ico = make_app_icon(&app.icon, 30);
+vb.set_valign(Align::Center);
+let ico = make_app_icon(&app.icon, 26);
 let lbl = Label::new(Some(&app.name));
 lbl.add_css_class("sm-pin-lbl");
 lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-lbl.set_max_width_chars(8);
+lbl.set_max_width_chars(7);
 vb.append(&ico);
 vb.append(&lbl);
 btn.set_child(Some(&vb));
@@ -871,70 +972,48 @@ is_dir,
 }
 }
 *shown_items.borrow_mut() = items.clone();
-for item in items.iter().take(24) {
-let row = ListBoxRow::new();
-let hb = GtkBox::new(Orientation::Horizontal, 10);
-hb.add_css_class("sm-row");
-match item {
-ResultItem::Math { expr, value } => {
-let ico = GtkImage::from_icon_name("accessories-calculator-symbolic");
-ico.set_pixel_size(22);
-hb.append(&ico);
-let title = Label::new(Some(&format!("= {}", value)));
-title.add_css_class("sm-math-val");
-title.set_xalign(0.0);
-title.set_hexpand(true);
-hb.append(&title);
-let desc = Label::new(Some(&format!("{} (Enter to copy)", expr)));
-desc.add_css_class("sm-row-sub");
-hb.append(&desc);
-}
-ResultItem::File { name, path, is_dir } => {
-let icon_name = if *is_dir { "folder-symbolic" } else { "text-x-generic-symbolic" };
-let ico = GtkImage::from_icon_name(icon_name);
-ico.set_pixel_size(22);
-hb.append(&ico);
-let title = Label::new(Some(&name));
-title.add_css_class("sm-row-title");
-title.set_xalign(0.0);
-title.set_hexpand(true);
-title.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-hb.append(&title);
-let parent_hint = path
-.parent()
-.and_then(|p| p.file_name())
-.map(|n| n.to_string_lossy().to_string())
-.unwrap_or_default();
-let desc = Label::new(Some(&parent_hint));
-desc.add_css_class("sm-row-sub");
-hb.append(&desc);
-}
-ResultItem::App(app) => {
-let ico = make_app_icon(&app.icon, 22);
-hb.append(&ico);
-let title = Label::new(Some(&app.name));
-title.add_css_class("sm-row-title");
-title.set_xalign(0.0);
-title.set_hexpand(true);
-title.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-hb.append(&title);
-if !app.generic.is_empty() {
-let desc = Label::new(Some(&app.generic));
-desc.add_css_class("sm-row-sub");
-desc.set_xalign(1.0);
-desc.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-desc.set_max_width_chars(18);
-hb.append(&desc);
-}
-attach_ctx_menu(&row, &app, on_reload.clone(), hide_panel.clone());
-}
-}
-row.set_child(Some(&hb));
-list.append(&row);
-}
-if let Some(first) = list.row_at_index(0) {
-list.select_row(Some(&first));
-}
+        let is_searching = !query.trim().is_empty();
+        if is_searching {
+            grid_scroll.set_visible(false);
+            dots_row.set_visible(false);
+            scroll.set_visible(true);
+            for item in items.iter().take(24) {
+                let row = ListBoxRow::new();
+                let hb = GtkBox::new(Orientation::Horizontal, 10);
+                hb.add_css_class("sm-row");
+                match item {
+                    ResultItem::Math { expr, value } => {
+                        let ico = GtkImage::from_icon_name("accessories-calculator-symbolic"); ico.set_pixel_size(22); hb.append(&ico);
+                        let title = Label::new(Some(&format!("= {}", value))); title.add_css_class("sm-math-val"); title.set_xalign(0.0); title.set_hexpand(true); hb.append(&title);
+                        let desc = Label::new(Some(&format!("{} (Enter to copy)", expr))); desc.add_css_class("sm-row-sub"); hb.append(&desc);
+                    }
+                    ResultItem::File { name, path, is_dir } => {
+                        let ico = GtkImage::from_icon_name(if *is_dir { "folder-symbolic" } else { "text-x-generic-symbolic" }); ico.set_pixel_size(22); hb.append(&ico);
+                        let title = Label::new(Some(name)); title.add_css_class("sm-row-title"); title.set_xalign(0.0); title.set_hexpand(true); title.set_ellipsize(gtk4::pango::EllipsizeMode::End); hb.append(&title);
+                        let parent_hint = path.parent().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                        let desc = Label::new(Some(&parent_hint)); desc.add_css_class("sm-row-sub"); hb.append(&desc);
+                    }
+                    ResultItem::App(app) => {
+                        let ico = make_app_icon(&app.icon, 26); hb.append(&ico);
+                        let title = Label::new(Some(&app.name)); title.add_css_class("sm-row-title"); title.set_xalign(0.0); title.set_hexpand(true); title.set_ellipsize(gtk4::pango::EllipsizeMode::End); hb.append(&title);
+                        if !app.generic.is_empty() {
+                            let desc = Label::new(Some(&app.generic)); desc.add_css_class("sm-row-sub"); desc.set_xalign(1.0); desc.set_ellipsize(gtk4::pango::EllipsizeMode::End); desc.set_max_width_chars(18); hb.append(&desc);
+                        }
+                        attach_ctx_menu(&row, app, on_reload.clone(), hide_panel.clone());
+                    }
+                }
+                row.set_child(Some(&hb));
+                list.append(&row);
+            }
+            if let Some(first) = list.row_at_index(0) { list.select_row(Some(&first)); }
+        } else {
+            scroll.set_visible(false);
+            grid_scroll.set_visible(true);
+            dots_row.set_visible(true);
+            let apps_only: Vec<AppEntry> = items.iter().filter_map(|it| if let ResultItem::App(a) = it { Some(a.clone()) } else { None }).collect();
+            *paged_apps_rc.borrow_mut() = apps_only.clone();
+            render_grid_page(&grid_flow, &dots_row, &apps_only, &page_rc, &on_reload, hide_panel);
+        }
 }
 pub fn mount(app: &Application) {
     let start_hidden = true;
@@ -956,113 +1035,142 @@ gtk4::STYLE_PROVIDER_PRIORITY_USER + 1,
 );
 let win = Window::builder()
 .application(app)
-.default_width(360)
-.default_height(1)
+.default_width(386)
+.default_height(526)
 .resizable(false)
 .decorated(false)
 .build();
 win.add_css_class("sm-window");
 win.init_layer_shell();
 win.set_layer(Layer::Overlay);
-win.set_anchor(Edge::Bottom, false);
-win.set_anchor(Edge::Left, false);
+win.set_anchor(Edge::Bottom, true);
+win.set_anchor(Edge::Left, true);
+let mut bottom_gap = 14i32;
+if let Ok(txt) = fs::read_to_string(format!("{}/.cache/layout-tuner.conf", std::env::var("HOME").unwrap_or_default())) {
+    let (mut bp, mut bh, mut bm) = (0, 41, 5);
+    for l in txt.lines() {
+        if let Some((k, v)) = l.split_once('=') {
+            if let Ok(n) = v.trim().parse::<i32>() {
+                match k.trim() { "bar_pos" => bp = n, "bar_h" => bh = n, "bar_margin_v" => bm = n, _ => {} }
+            }
+        }
+    }
+    if bp == 2 { bottom_gap = bh + bm + 14; }
+}
 win.set_margin(Edge::Bottom, 0);
 win.set_margin(Edge::Left, 0);
 win.set_keyboard_mode(KeyboardMode::OnDemand);
-let card = GtkBox::new(Orientation::Vertical, 6);
-card.add_css_class("sm-card");
 
-let pinned_row = GtkBox::new(Orientation::Horizontal, 0);
-pinned_row.set_visible(false);
-let ascii_badge = Label::new(None);
-let top_revealer = Revealer::new();
+let card = GtkBox::new(Orientation::Horizontal, 10);
+card.add_css_class("sm-card");
+card.set_margin_start(14);
+card.set_margin_bottom(14);
+
+let left_col = GtkBox::new(Orientation::Vertical, 8);
+left_col.set_hexpand(true);
+
+let search_pill = GtkBox::new(Orientation::Horizontal, 6);
+search_pill.add_css_class("sm-search-pill");
+search_pill.set_hexpand(true);
+let search = Entry::new();
+search.set_placeholder_text(Some("Search apps, files, math..."));
+search.set_hexpand(true); search.set_width_chars(1);
+let match_badge = Label::new(Some("")); match_badge.add_css_class("sm-search-badge"); match_badge.set_visible(false);
+let clear_btn = Button::new(); clear_btn.add_css_class("sm-clear-btn"); clear_btn.set_has_frame(false); clear_btn.set_can_focus(false); clear_btn.set_size_request(28, 28); clear_btn.set_valign(Align::Center); clear_btn.set_halign(Align::Center); clear_btn.set_visible(false);
+let clear_ico = GtkImage::from_icon_name("window-close-symbolic"); clear_ico.set_pixel_size(13); clear_btn.set_child(Some(&clear_ico));
+{ let s_c = search.clone(); clear_btn.connect_clicked(move |_| { s_c.set_text(""); s_c.grab_focus(); }); }
+let search_box_btn = Button::new(); search_box_btn.add_css_class("sm-dock-btn"); search_box_btn.set_size_request(28, 28);
+search_box_btn.add_css_class("sm-search-box"); search_box_btn.set_can_focus(false);
+let search_icon = GtkImage::from_icon_name("system-search-symbolic"); search_icon.set_pixel_size(15); search_box_btn.set_child(Some(&search_icon));
+search_pill.append(&search); search_pill.append(&match_badge); search_pill.append(&clear_btn); search_pill.append(&search_icon);
+left_col.append(&search_pill);
 
 let list_card = GtkBox::new(Orientation::Vertical, 0);
 list_card.add_css_class("sm-section-card");
-list_card.set_vexpand(true);
-let scroll = ScrolledWindow::new(); scroll.set_min_content_height(276); scroll.set_vexpand(true); scroll.set_hexpand(true);
+list_card.set_vexpand(true); list_card.set_hexpand(true);
+
+let grid_flow = gtk4::FlowBox::new();
+grid_flow.set_max_children_per_line(4);
+grid_flow.set_min_children_per_line(4);
+grid_flow.set_homogeneous(true);
+grid_flow.set_column_spacing(6);
+grid_flow.set_row_spacing(6);
+grid_flow.set_valign(Align::Start);
+grid_flow.set_halign(Align::Fill);
+grid_flow.set_selection_mode(SelectionMode::None);
+
+let grid_scroll = ScrolledWindow::new();
+grid_scroll.set_min_content_height(344); grid_scroll.set_vexpand(true); grid_scroll.set_hexpand(true);
+grid_scroll.set_policy(PolicyType::Never, PolicyType::Never);
+grid_scroll.set_child(Some(&grid_flow));
+
+let scroll = ScrolledWindow::new(); scroll.set_min_content_height(352); scroll.set_vexpand(true); scroll.set_hexpand(true);
 scroll.set_policy(PolicyType::Never, PolicyType::Automatic);
 scroll.set_kinetic_scrolling(true);
-scroll.set_vexpand(true);
-let list = ListBox::new();
-list.set_selection_mode(SelectionMode::Single);
-list.add_css_class("sm-list");
+scroll.set_visible(false);
+let list = ListBox::new(); list.set_selection_mode(SelectionMode::Single); list.add_css_class("sm-list");
 scroll.set_child(Some(&list));
+
+list_card.append(&grid_scroll);
 list_card.append(&scroll);
-card.append(&list_card);
-let search_pill = GtkBox::new(Orientation::Horizontal, 4);
-search_pill.add_css_class("sm-search-pill");
-search_pill.set_hexpand(true);
-search_pill.set_valign(Align::Center);
-let search_icon = GtkImage::from_icon_name("system-search-symbolic");
-search_icon.set_pixel_size(15);
-let search = Entry::new();
-search.set_placeholder_text(Some("Apps, files, or 1+1..."));
-search.set_hexpand(true);
-search.set_width_chars(1);
+left_col.append(&list_card);
 
-let match_badge = Label::new(Some(""));
-match_badge.add_css_class("sm-search-badge");
-match_badge.set_valign(Align::Center);
-match_badge.set_visible(false);
+let dots_row = GtkBox::new(Orientation::Horizontal, 6);
+dots_row.set_halign(Align::Center);
+left_col.append(&dots_row);
 
-let clear_btn = Button::new();
-clear_btn.add_css_class("sm-clear-btn");
-clear_btn.set_can_focus(false);
-clear_btn.set_valign(Align::Center);
-clear_btn.set_visible(false);
-let clear_ico = GtkImage::from_icon_name("edit-clear-symbolic");
-clear_ico.set_pixel_size(13);
-clear_btn.set_child(Some(&clear_ico));
-{
-    let s_c = search.clone();
-    clear_btn.connect_clicked(move |_btn| {
-        s_c.set_text("");
-        s_c.grab_focus();
-    });
-}
+let pinned_card = GtkBox::new(Orientation::Horizontal, 0);
+pinned_card.add_css_class("sm-section-card");
+pinned_card.set_halign(Align::Fill);
+let pinned_row = GtkBox::new(Orientation::Horizontal, 6);
+pinned_row.set_homogeneous(true); pinned_row.set_hexpand(true);
+pinned_card.append(&pinned_row);
+left_col.append(&pinned_card);
 
-search_pill.append(&search_icon);
-search_pill.append(&search);
-search_pill.append(&match_badge);
-search_pill.append(&clear_btn);
-card.append(&search_pill);
-let make_dock_btn = |icons: &[&str], tip: &str| -> Button {
-            let b = Button::new();
-            b.add_css_class("sm-dock-btn");
-            b.set_size_request(24, 24);
-            b.set_valign(Align::Center);
-            b.set_halign(Align::Center);
-            b.set_tooltip_text(Some(tip));
+let right_bar = GtkBox::new(Orientation::Vertical, 10);
+right_bar.add_css_class("sm-section-card");
+right_bar.set_vexpand(true);
 
-            let chosen = if let Some(disp) = gtk4::gdk::Display::default() {
-                let theme = gtk4::IconTheme::for_display(&disp);
-                icons.iter().copied().find(|name| theme.has_icon(name)).unwrap_or(icons[0])
-            } else {
-                icons[0]
-            };
+let make_side_btn = |icons: &[&str], tip: &str| -> Button {
+    let b = Button::new();
+    b.add_css_class("sm-dock-btn");
+    b.set_size_request(40, 40);
+    b.set_halign(Align::Center);
+    b.set_tooltip_text(Some(tip));
+    let chosen = if let Some(disp) = gtk4::gdk::Display::default() {
+        let theme = gtk4::IconTheme::for_display(&disp);
+        icons.iter().copied().find(|n| theme.has_icon(n)).unwrap_or(icons[0])
+    } else { icons[0] };
+    let img = GtkImage::from_icon_name(chosen);
+    img.set_pixel_size(18);
+    b.set_child(Some(&img));
+    b
+};
 
-            let center_box = GtkBox::new(Orientation::Horizontal, 0);
-            center_box.set_hexpand(false);
-            center_box.set_vexpand(true);
-            center_box.set_halign(Align::Center);
-            center_box.set_valign(Align::Center);
+let btn_profile = make_side_btn(&["avatar-default-symbolic", "system-users-symbolic"], "User & Appearance");
+let side_spacer = GtkBox::new(Orientation::Vertical, 0); side_spacer.set_vexpand(true);
+let btn_sleep = make_side_btn(&["weather-clear-night-symbolic"], "Sleep");
+let btn_lock = make_side_btn(&["system-lock-screen-symbolic"], "Lock Screen");
+let btn_reboot = make_side_btn(&["system-reboot-symbolic"], "Reboot");
+let btn_power = make_side_btn(&["system-shutdown-symbolic"], "Shutdown");
 
-            let img = GtkImage::from_icon_name(chosen);
-            img.set_pixel_size(16);
-            img.set_halign(Align::Center);
-            img.set_valign(Align::Center);
-            center_box.append(&img);
-            b.set_child(Some(&center_box));
-            b
-        };
+right_bar.append(&btn_profile);
+right_bar.append(&side_spacer);
+right_bar.append(&btn_sleep);
+right_bar.append(&btn_lock);
+right_bar.append(&btn_reboot);
+right_bar.append(&btn_power);
 
-        let btn_files = make_dock_btn(&["system-file-manager-symbolic", "folder-open-symbolic", "folder-symbolic"], "Files");
-        let btn_term = make_dock_btn(&["terminal-symbolic", "utilities-terminal-symbolic"], "Terminal");
-        let btn_theme = make_dock_btn(&["preferences-desktop-theme-symbolic", "preferences-color-symbolic", "applications-graphics-symbolic"], "Settings (Personalization)");
-        let btn_power = make_dock_btn(&["system-shutdown-symbolic"], "Power Menu");
+card.append(&left_col);
+card.append(&right_bar);
 
-        search_pill.append(&btn_power);
+let ascii_badge = Label::new(None);
+let top_revealer = Revealer::new();
+let btn_files = Button::new();
+let btn_term = Button::new();
+let btn_theme = Button::new();
+let page_rc: Rc<Cell<usize>> = Rc::new(Cell::new(0));
+let paged_apps_rc: Rc<RefCell<Vec<AppEntry>>> = Rc::new(RefCell::new(Vec::new()));
 let slide_rev = Revealer::builder().transition_type(RevealerTransitionType::Crossfade).transition_duration(150).reveal_child(false).build();
 slide_rev.set_child(Some(&card));
 win.set_child(Some(&slide_rev));
@@ -1131,6 +1239,7 @@ let hide_panel: Rc<dyn Fn()> = {
 
 let on_reload: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
 let reload_fn: Rc<dyn Fn()> = {
+let (grid_flow, grid_scroll, scroll, dots_row, page_rc, paged_apps_rc) = (grid_flow.clone(), grid_scroll.clone(), scroll.clone(), dots_row.clone(), page_rc.clone(), paged_apps_rc.clone());
 let pinned_row = pinned_row.clone();
 let list = list.clone();
 let all_apps = all_apps.clone();
@@ -1141,14 +1250,14 @@ let on_reload_ref = on_reload.clone();
 Rc::new(move || {
 *all_apps.borrow_mut() = load_apps();
 if let Some(cb) = on_reload_ref.borrow().as_ref() {
-rebuild_ui(&pinned_row, &list, &all_apps, &search.text(), &shown_items, cb, &hide_panel);
+rebuild_ui(&grid_flow, &grid_scroll, &scroll, &dots_row, &page_rc, &paged_apps_rc, &pinned_row, &list, &all_apps, &search.text(), &shown_items, cb, &hide_panel);
 }
 })
 };
 *on_reload.borrow_mut() = Some(reload_fn.clone());
 {
     let all_apps_bg = all_apps.clone();
-    let pinned_bg = pinned_row.clone();
+    let (gf_bg, gs_bg, sc_bg, dr_bg, pr_bg, pa_bg, pinned_bg) = (grid_flow.clone(), grid_scroll.clone(), scroll.clone(), dots_row.clone(), page_rc.clone(), paged_apps_rc.clone(), pinned_row.clone());
     let list_bg = list.clone();
     let shown_bg = shown_items.clone();
     let reload_bg = reload_fn.clone();
@@ -1161,7 +1270,7 @@ rebuild_ui(&pinned_row, &list, &all_apps, &search.text(), &shown_items, cb, &hid
     glib::timeout_add_local(Duration::from_millis(15), move || {
         if let Ok(apps) = rx.try_recv() {
             *all_apps_bg.borrow_mut() = apps;
-            rebuild_ui(&pinned_bg, &list_bg, &all_apps_bg, "", &shown_bg, &reload_bg, &hide_bg);
+            rebuild_ui(&gf_bg, &gs_bg, &sc_bg, &dr_bg, &pr_bg, &pa_bg, &pinned_bg, &list_bg, &all_apps_bg, "", &shown_bg, &reload_bg, &hide_bg);
             glib::ControlFlow::Break
         } else {
             glib::ControlFlow::Continue
@@ -1183,6 +1292,24 @@ btn_theme.connect_clicked(move |_btn| { hide(); spawn_bg("mocha-settings", &["--
 // Native rounded Power Menu popover directly on the Power button
 {
 let hide = hide_panel.clone();
+{
+    let sc_page = gtk4::EventControllerScroll::new(gtk4::EventControllerScrollFlags::VERTICAL | gtk4::EventControllerScrollFlags::HORIZONTAL);
+    let (gf_w, db_w, pa_w, pr_w, or_w, hp_w) = (grid_flow.clone(), dots_row.clone(), paged_apps_rc.clone(), page_rc.clone(), on_reload.clone(), hide_panel.clone());
+    sc_page.connect_scroll(move |_, dx, dy| {
+        let delta = if dx.abs() > dy.abs() { dx } else { dy };
+        let apps = pa_w.borrow().clone();
+        let total = (apps.len().max(1) + 15) / 16;
+        let cur = pr_w.get();
+        let next = if delta > 0.0 { (cur + 1).min(total.saturating_sub(1)) } else { cur.saturating_sub(1) };
+        if next != cur { pr_w.set(next); render_grid_page(&gf_w, &db_w, &apps, &pr_w, or_w.borrow().as_ref().unwrap(), &hp_w); }
+        glib::Propagation::Stop
+    });
+    grid_scroll.add_controller(sc_page);
+}
+{ let h = hide_panel.clone(); btn_profile.connect_clicked(move |_| { h(); spawn_bg("mocha-settings", &[]); }); }
+{ let h = hide_panel.clone(); btn_sleep.connect_clicked(move |_| { h(); spawn_bg("systemctl", &["suspend"]); }); }
+{ let h = hide_panel.clone(); btn_lock.connect_clicked(move |_| { h(); spawn_bg("swaylock", &[]); }); }
+{ let h = hide_panel.clone(); btn_reboot.connect_clicked(move |_| { h(); spawn_bg("loginctl", &["reboot"]); }); }
 let p_btn = btn_power.clone();
 let pop_flag = popover_open.clone();
 btn_power.connect_clicked(move |_btn| {
@@ -1254,14 +1381,15 @@ let hide = hide_panel.clone();
         let reload = reload.clone();
         let hide = hide.clone();
         let badge = badge.clone();
+        let (grid_flow, grid_scroll, scroll, dots_row, page_rc, paged_apps_rc) = (grid_flow.clone(), grid_scroll.clone(), scroll.clone(), dots_row.clone(), page_rc.clone(), paged_apps_rc.clone());
         glib::timeout_add_local_once(Duration::from_millis(0), move || {
             if search_gen_c.get() != gen {
                 return;
             }
-            rebuild_ui(&pinned_row, &list, &all_apps, &txt, &shown_c, &reload, &hide);
+            rebuild_ui(&grid_flow, &grid_scroll, &scroll, &dots_row, &page_rc, &paged_apps_rc, &pinned_row, &list, &all_apps, &txt, &shown_c, &reload, &hide);
             if is_searching {
                 let cnt = shown_c.borrow().len();
-                badge.set_text(&format!("{} found", cnt));
+                badge.set_text(&format!("{}", cnt));
                 badge.set_visible(true);
             } else {
                 badge.set_visible(false);
