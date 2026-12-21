@@ -162,7 +162,7 @@ fn live_colors() -> (String, String, String, String, String) {
     let mut acc = "#cba6f7".to_string();
     let mut brd = "#45475a".to_string();
 
-    if let Ok(txt) = fs::read_to_string(format!("{}/.config/waybar/colors.css", home)) {
+    if let Ok(txt) = fs::read_to_string(format!("{}/.config/lizard-shell/colors.css", home)) {
         for line in txt.lines() {
             let parts: Vec<&str> = line.trim().trim_end_matches(';').split_whitespace().collect();
             if parts.len() >= 3 && parts[0] == "@define-color" {

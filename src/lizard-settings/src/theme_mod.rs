@@ -115,7 +115,7 @@ fn build_wheel_surface(size: i32) -> Option<gtk4::cairo::ImageSurface> {
 fn read_waybar_colors() -> (String, String, String, String, String) {
     let home = std::env::var("HOME").unwrap_or_default();
     let (mut pri, mut bg, mut surf, mut txt, mut brd) = ("#cba6f7".into(), "#11111b".into(), "#1e1e2e".into(), "#f4f6fb".into(), "#cba6f7".into());
-    if let Ok(content) = fs::read_to_string(format!("{}/.config/waybar/colors.css", home)) {
+    if let Ok(content) = fs::read_to_string(format!("{}/.config/lizard-shell/colors.css", home)) {
         for line in content.lines() {
             let p: Vec<&str> = line.split_whitespace().collect();
             if p.len() >= 3 && p[0] == "@define-color" {

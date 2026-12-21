@@ -149,7 +149,7 @@ fn main() {
         let is_top = Rc::new(Cell::new(false));
         let last_cfg = Rc::new(Cell::new(SystemTime::UNIX_EPOCH));
         let last_mat = Rc::new(Cell::new(SystemTime::UNIX_EPOCH));
-        let mat_p = format!("{}/.config/waybar/colors.css", env::var("HOME").unwrap_or_default());
+        let mat_p = format!("{}/.config/lizard-shell/colors.css", env::var("HOME").unwrap_or_default());
         let tick = Rc::new(Cell::new(0u32));
 
         glib::timeout_add_local(Duration::from_millis(1000), move || {

@@ -70,7 +70,7 @@ fn niri_action(action: &str) {
 fn read_colors() -> (String, String, String, String, String) {
     let home = std::env::var("HOME").unwrap_or_default();
     let (mut bg, mut surf, mut fg, mut acc, mut brd) = ("#11111b".into(), "#1e1e2e".into(), "#f4f6fb".into(), "#cba6f7".into(), "#cba6f7".into());
-    if let Ok(txt) = fs::read_to_string(format!("{}/.config/waybar/colors.css", home)) {
+    if let Ok(txt) = fs::read_to_string(format!("{}/.config/lizard-shell/colors.css", home)) {
         for line in txt.lines() {
             let p: Vec<&str> = line.trim().trim_end_matches(';').split_whitespace().collect();
             if p.len() >= 3 && p[0] == "@define-color" {

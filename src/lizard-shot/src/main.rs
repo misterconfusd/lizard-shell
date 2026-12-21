@@ -49,7 +49,7 @@ struct PixelBuf {
 
 fn read_matugen_colors() -> (String, String, String, String, String) {
     let home = std::env::var("HOME").unwrap_or_default();
-    let p = format!("{}/.config/waybar/colors.css", home);
+    let p = format!("{}/.config/lizard-shell/colors.css", home);
     let (mut pri, mut bg, mut surf, mut txt, mut brd) = (
         "#cba6f7".to_string(),
         "#1e1e2e".to_string(),

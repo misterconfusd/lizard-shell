@@ -87,7 +87,7 @@ fn hex_to_rgba(hx: &str, a: f32) -> String {
 fn live_colors() -> (String, String, String, String) {
     let home = std::env::var("HOME").unwrap_or_default();
     let mut c = ("#0c0e16".into(), "#e1e1ee".into(), "#b5c4ff".into(), "#424655".into());
-    if let Ok(txt) = fs::read_to_string(format!("{}/.config/waybar/colors.css", home)) {
+    if let Ok(txt) = fs::read_to_string(format!("{}/.config/lizard-shell/colors.css", home)) {
         for line in txt.lines() {
             let p: Vec<&str> = line.split_whitespace().collect();
             if p.len() >= 3 && p[0] == "@define-color" {
