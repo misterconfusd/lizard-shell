@@ -25,3 +25,10 @@
 target/
 *.out
 *.appimage
+
+# Personal configuration - private repository only
+.config/niri/contacts.txt
+.config/niri/widget_contacts.txt
+
+# Machine-specific desktop entry
+.local/share/applications/mocha-settings.desktop
