@@ -85,10 +85,9 @@ if [[ "${opt_choice:-N}" =~ ^[Yy]$ ]]; then
     fi
 
     if [ -n "$AUR_HELPER" ]; then
-        "$AUR_HELPER" -S --needed --noconfirm matugen-bin gpu-screen-recorder
+        "$AUR_HELPER" -S --needed --noconfirm gpu-screen-recorder
     fi
 elif [ -n "$AUR_HELPER" ]; then
-    "$AUR_HELPER" -S --needed --noconfirm matugen-bin
 fi
 
 # 4. Safe Config & Script Deployment
@@ -174,6 +173,7 @@ else
     RUST_APPS=(
         "lizard-cc"
         "lizard-settings"
+        "lizard-theme"
         "lizard-titlebar"
         "lizard-menu"
         "lizard-bar"

@@ -238,7 +238,7 @@ pub fn build_appearance_page(_p_dy: &CssProvider) -> GtkBox {
         opts_row.append(&scheme_dd); opts_row.append(&tone_dd); opts_row.append(&mode_dd); ctrl_card.append(&opts_row);
 
         let act_row = GtkBox::new(Orientation::Horizontal, 8);
-        let auto_matugen = CheckButton::with_label("Matugen"); auto_matugen.set_active(true);
+        let auto_matugen = CheckButton::with_label("Lizard Theme"); auto_matugen.set_active(true);
         let wall_lbl = Label::new(Some("Pick a wallpaper")); wall_lbl.add_css_class("ts-sub");
         wall_lbl.set_xalign(0.0); wall_lbl.set_width_chars(14); wall_lbl.set_max_width_chars(14);
         wall_lbl.set_ellipsize(gtk4::pango::EllipsizeMode::Middle); wall_lbl.set_hexpand(true);
@@ -270,7 +270,7 @@ pub fn build_appearance_page(_p_dy: &CssProvider) -> GtkBox {
                 spawn_sh(&format!("sed -i 's|^wallpaper =.*|wallpaper = {}|' ~/.config/waypaper/config.ini; pkill -9 swaybg 2>/dev/null || true; swaybg -i \"{}\" -m {} &", p_str, p_str, smode));
                 spawn_sh(&format!("for p in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep 'last-image'); do xfconf-query -c xfce4-desktop -p \"$p\" -s \"{}\"; done; for p in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep 'image-style'); do xfconf-query -c xfce4-desktop -p \"$p\" -s {}; done", p_str, xmode));
                 if am.is_active() {
-                    let cmd = format!("matugen image -m {} --type {} --source-color-index 0 \"{}\"", tmode, sch, p_str);
+                    let cmd = format!("lizard-theme image -m {} --type {} --source-color-index 0 \"{}\"", tmode, sch, p_str);
                     spawn_sh(&format!("{} && echo '{}' > ~/.config/matugen/last-theme.sh", cmd, cmd));
                     let d2 = dy_prov.clone();
                     glib::timeout_add_local_once(Duration::from_millis(900), move || {
