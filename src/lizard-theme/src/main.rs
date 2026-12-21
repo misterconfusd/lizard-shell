@@ -106,7 +106,7 @@ fn build_palette(seed: Rgb, dark: bool, scheme: &str) -> HashMap<String, Rgb> {
         add("tertiary_container", hsl_to_rgb(h + ter_shift, s * 0.58, 0.26));
         add("on_tertiary_container", hsl_to_rgb(h + ter_shift, s * 0.75, 0.90));
         add("tertiary_fixed_dim", hsl_to_rgb(h + ter_shift, s * 0.72, 0.74));
-        let matte_s = (bg_sat * 0.25).min(0.06);
+        let matte_s: f32 = (bg_sat * 0.25_f32).min(0.06_f32);
         add("background", Rgb(0, 0, 0));
         add("on_background", hsl_to_rgb(h, 0.12, 0.92));
         add("surface", hsl_to_rgb(h, matte_s, 0.04));
