@@ -280,6 +280,26 @@ pub fn build_appearance_page(_p_dy: &CssProvider) -> GtkBox {
                 }
             }
         };
+        let (td_c, sd_c, sel_w_t, dy_t) = (tone_dd.clone(), scheme_dd.clone(), selected_wall.clone(), p_dy.clone());
+        tone_dd.connect_selected_notify(move |dd| {
+            let tmode = if dd.selected() == 1 { "light" } else { "dark" };
+            let sch = ["scheme-vibrant", "scheme-expressive", "scheme-tonal-spot", "scheme-fidelity", "scheme-neutral", "scheme-monochrome"].get(sd_c.selected() as usize).unwrap_or(&"scheme-vibrant");
+            let wall = sel_w_t.borrow().as_ref().map(|p| p.to_string_lossy().to_string()).unwrap_or_else(|| {
+                fs::read_to_string(format!("{}/.config/waypaper/config.ini", std::env::var("HOME").unwrap_or_default()))
+                    .unwrap_or_default().lines().find_map(|l| l.strip_prefix("wallpaper = ").map(|v| v.trim().to_string())).unwrap_or_default()
+            });
+            let cmd = if !wall.is_empty() && Path::new(&wall).exists() {
+                format!("lizard-theme image -m {} --type {} \"{}\"", tmode, sch, wall)
+            } else {
+                format!("lizard-theme color hex \"#cba6f7\" -m {} --type {}", tmode, sch)
+            };
+            spawn_sh(&format!("{} && echo '{}' > ~/.config/matugen/last-theme.sh", cmd, cmd));
+            let d2 = dy_t.clone();
+            glib::timeout_add_local_once(Duration::from_millis(850), move || {
+                let (p, b, s, t, r) = read_waybar_colors();
+                apply_live_css(&d2, &p, &b, &s, &t, &r);
+            });
+        });
         let daw1 = do_apply_wall.clone(); apply_wall_btn.connect_clicked(move |_| daw1());
         let daw2 = do_apply_wall.clone(); flow.connect_child_activated(move |_, _| daw2());
         {

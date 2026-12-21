@@ -154,33 +154,41 @@ fn build_palette(seed: Rgb, dark: bool, scheme: &str) -> HashMap<String, Rgb> {
         add("outline", ensure_contrast(h, 0.12, 0.52, surf_c, 3.2, true));
         add("outline_variant", hsl_to_rgb(h, 0.14, 0.24));
     } else {
-        add("primary", hsl_to_rgb(h, s, 0.42));
-        add("on_primary", Rgb(255, 255, 255));
-        add("primary_container", hsl_to_rgb(h, s * 0.85, 0.88));
-        add("on_primary_container", hsl_to_rgb(h, s, 0.14));
-        add("secondary", hsl_to_rgb(h + sec_shift, s * 0.65, 0.44));
+        let l_sat: f32 = (bg_sat * 0.25_f32).min(0.08_f32);
+        let bg_c = hsl_to_rgb(h, l_sat, 0.97);
+        let surf_c = hsl_to_rgb(h, l_sat, 0.94);
+        let surf_hi_c = hsl_to_rgb(h, l_sat * 1.1, 0.89);
+        let pri_c = ensure_contrast(h, s.max(0.55), 0.38, surf_c, 5.2, false);
+        let on_pri_c = ensure_contrast(h, 0.10, 0.98, pri_c, 6.0, true);
+        let on_surf_c = ensure_contrast(h, 0.12, 0.10, surf_hi_c, 10.5, false);
+        let on_sub_c = ensure_contrast(h, 0.12, 0.28, surf_hi_c, 5.5, false);
+        add("primary", pri_c);
+        add("on_primary", on_pri_c);
+        add("primary_container", hsl_to_rgb(h, s * 0.75, 0.88));
+        add("on_primary_container", ensure_contrast(h, s, 0.14, hsl_to_rgb(h, s * 0.75, 0.88), 7.0, false));
+        add("secondary", ensure_contrast(h + sec_shift, s * 0.70, 0.38, surf_c, 4.8, false));
         add("on_secondary", Rgb(255, 255, 255));
-        add("secondary_container", hsl_to_rgb(h + sec_shift, s * 0.65, 0.88));
+        add("secondary_container", hsl_to_rgb(h + sec_shift, s * 0.55, 0.88));
         add("on_secondary_container", hsl_to_rgb(h + sec_shift, s * 0.7, 0.15));
-        add("secondary_fixed_dim", hsl_to_rgb(h + sec_shift, s * 0.65, 0.72));
-        add("tertiary", hsl_to_rgb(h + ter_shift, s * 0.70, 0.42));
+        add("secondary_fixed_dim", hsl_to_rgb(h + sec_shift, s * 0.65, 0.68));
+        add("tertiary", ensure_contrast(h + ter_shift, s * 0.72, 0.36, surf_c, 4.8, false));
         add("on_tertiary", Rgb(255, 255, 255));
-        add("tertiary_container", hsl_to_rgb(h + ter_shift, s * 0.70, 0.88));
+        add("tertiary_container", hsl_to_rgb(h + ter_shift, s * 0.60, 0.88));
         add("on_tertiary_container", hsl_to_rgb(h + ter_shift, s * 0.75, 0.15));
-        add("tertiary_fixed_dim", hsl_to_rgb(h + ter_shift, s * 0.70, 0.72));
-        add("background", hsl_to_rgb(h, bg_sat * 0.5, 0.96));
-        add("on_background", hsl_to_rgb(h, 0.15, 0.12));
-        add("surface", hsl_to_rgb(h, bg_sat * 0.5, 0.96));
+        add("tertiary_fixed_dim", hsl_to_rgb(h + ter_shift, s * 0.70, 0.68));
+        add("background", bg_c);
+        add("on_background", on_surf_c);
+        add("surface", surf_c);
         add("surface_container_lowest", Rgb(255, 255, 255));
-        add("surface_container_low", hsl_to_rgb(h, bg_sat * 0.55, 0.94));
-        add("surface_container", hsl_to_rgb(h, bg_sat * 0.6, 0.91));
-        add("surface_container_high", hsl_to_rgb(h, bg_sat * 0.65, 0.88));
-        add("surface_container_highest", hsl_to_rgb(h, bg_sat * 0.7, 0.85));
-        add("surface_variant", hsl_to_rgb(h, bg_sat * 0.75, 0.86));
-        add("on_surface", hsl_to_rgb(h, 0.16, 0.12));
-        add("on_surface_variant", hsl_to_rgb(h, 0.14, 0.32));
-        add("outline", hsl_to_rgb(h, 0.16, 0.48));
-        add("outline_variant", hsl_to_rgb(h, 0.18, 0.76));
+        add("surface_container_low", hsl_to_rgb(h, l_sat, 0.955));
+        add("surface_container", hsl_to_rgb(h, l_sat * 1.05, 0.92));
+        add("surface_container_high", surf_hi_c);
+        add("surface_container_highest", hsl_to_rgb(h, l_sat * 1.15, 0.85));
+        add("surface_variant", hsl_to_rgb(h, l_sat * 1.15, 0.86));
+        add("on_surface", on_surf_c);
+        add("on_surface_variant", on_sub_c);
+        add("outline", ensure_contrast(h, 0.14, 0.44, surf_c, 3.2, false));
+        add("outline_variant", hsl_to_rgb(h, 0.16, 0.76));
     }
     add("error", Rgb(243, 139, 168));
     add("on_error", Rgb(30, 30, 46));
@@ -341,6 +349,39 @@ fn main() {
 
     for hk in hooks {
         let _ = Command::new("bash").args(["-c", &hk]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+    }
+    // Sync GTK color-scheme & Icon theme (Fluent-light/Papirus-Light vs Fluent-dark/Papirus-Dark)
+    let is_light = mode == "light";
+    let g_scheme = if is_light { "prefer-light" } else { "prefer-dark" };
+    let icon_t = if is_light {
+        if Path::new("/usr/share/icons/Fluent-light").exists() || Path::new(&format!("{}/.local/share/icons/Fluent-light", home)).exists() { "Fluent-light" } else { "Papirus-Light" }
+    } else {
+        if Path::new("/usr/share/icons/Fluent-dark").exists() || Path::new(&format!("{}/.local/share/icons/Fluent-dark", home)).exists() { "Fluent-dark" } else { "Papirus-Dark" }
+    };
+    let _ = Command::new("gsettings").args(["set", "org.gnome.desktop.interface", "color-scheme", g_scheme]).status();
+    let _ = Command::new("gsettings").args(["set", "org.gnome.desktop.interface", "icon-theme", icon_t]).status();
+    for qtc in [format!("{}/.config/qt6ct/qt6ct.conf", home), format!("{}/.config/qt5ct/qt5ct.conf", home)] {
+        if let Ok(qt_s) = fs::read_to_string(&qtc) {
+            let mut out_q = String::new();
+            for line in qt_s.lines() {
+                if line.starts_with("icon_theme=") { out_q.push_str(&format!("icon_theme={}\n", icon_t)); }
+                else { out_q.push_str(line); out_q.push('\n'); }
+            }
+            let _ = fs::write(&qtc, out_q);
+        }
+    }
+    let gtk_ini_val = if is_light { "0" } else { "1" };
+    for gdir in ["gtk-3.0", "gtk-4.0"] {
+        let ini = format!("{}/.config/{}/settings.ini", home, gdir);
+        if let Ok(ini_s) = fs::read_to_string(&ini) {
+            let mut out_i = String::new();
+            for line in ini_s.lines() {
+                if line.starts_with("gtk-application-prefer-dark-theme=") { out_i.push_str(&format!("gtk-application-prefer-dark-theme={}\n", gtk_ini_val)); }
+                else if line.starts_with("gtk-icon-theme-name=") { out_i.push_str(&format!("gtk-icon-theme-name={}\n", icon_t)); }
+                else { out_i.push_str(line); out_i.push('\n'); }
+            }
+            let _ = fs::write(&ini, out_i);
+        }
     }
     let kv_sh = format!("{}/.config/matugen/templates/recolor-kvantum.sh", home);
     if Path::new(&kv_sh).exists() {
