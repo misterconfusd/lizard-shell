@@ -4,7 +4,13 @@ set -uo pipefail
 # Lizard Shell Hybrid GitHub Sync
 # Public project + Private personal configuration
 
-PUBLIC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+if [ -d "$SCRIPT_DIR/.git" ]; then
+    PUBLIC_DIR="$SCRIPT_DIR"
+else
+    PUBLIC_DIR="${LIZARD_PUBLIC_DIR:-$HOME/lizard-shell}"
+fi
 PRIVATE_DIR="${LIZARD_PRIVATE_DIR:-$HOME/.local/share/lizard-shell-private}"
 
 PUBLIC_REMOTE="https://github.com/misterconfusd/lizard-shell.git"
@@ -116,10 +122,14 @@ echo "=========================================="
 
 # Validate both repositories before modifying anything.
 if ! check_repo "$PUBLIC_DIR" "$PUBLIC_REMOTE"; then
+    FAILED=1
+    PUBLIC_RESULT="FAILED"
     finish
 fi
 
 if ! check_repo "$PRIVATE_DIR" "$PRIVATE_REMOTE"; then
+    FAILED=1
+    PRIVATE_RESULT="FAILED"
     finish
 fi
 

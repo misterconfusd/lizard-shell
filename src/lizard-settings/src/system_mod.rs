@@ -9,6 +9,8 @@ use std::{
     fs,
     path::PathBuf,
     process::{Command, Stdio},
+    sync::mpsc,
+    thread,
     time::Duration,
 };
 
@@ -646,10 +648,66 @@ pub fn build_updates_page() -> ScrolledWindow {
     b_sync.add_css_class("ms-btn"); b_sync.add_css_class("ms-accent");
     let bs_c = b_sync.clone();
     b_sync.connect_clicked(move |_| {
-        bs_c.set_label("Syncing to GitHub...");
-        spawn_sh("cd \"$HOME/lizard-shell\" && ./sync.sh && notify-send -a 'Settings' 'GitHub Sync Complete' 'All dotfiles and binaries pushed!'");
-        let bs_r = bs_c.clone();
-        glib::timeout_add_local_once(Duration::from_millis(2500), move || bs_r.set_label("Sync Dotfiles & Binaries to GitHub (sync.sh)"));
+        if !bs_c.is_sensitive() {
+            return;
+        }
+
+        bs_c.set_sensitive(false);
+        bs_c.set_label("Syncing both repositories...");
+
+        let button = bs_c.clone();
+        let (tx, rx) = mpsc::channel();
+        let script = format!(
+            "{}/lizard-shell/sync.sh",
+            std::env::var("HOME").unwrap_or_default()
+        );
+
+        thread::spawn(move || {
+            let success = Command::new(&script)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+                .map(|status| status.success())
+                .unwrap_or(false);
+
+            let _ = tx.send(success);
+        });
+
+        glib::timeout_add_local(Duration::from_millis(150), move || {
+            match rx.try_recv() {
+                Ok(success) => {
+                    button.set_label(
+                        if success {
+                            "Sync Complete!"
+                        } else {
+                            "Sync Failed - Check Logs"
+                        }
+                    );
+                    button.set_sensitive(true);
+
+                    let button_reset = button.clone();
+                    glib::timeout_add_local_once(
+                        Duration::from_millis(2500),
+                        move || {
+                            button_reset.set_label(
+                                "Sync Dotfiles & Binaries to GitHub (sync.sh)"
+                            );
+                        },
+                    );
+
+                    glib::ControlFlow::Break
+                }
+                Err(mpsc::TryRecvError::Empty) => {
+                    glib::ControlFlow::Continue
+                }
+                Err(mpsc::TryRecvError::Disconnected) => {
+                    button.set_label("Sync Failed - Check Logs");
+                    button.set_sensitive(true);
+                    glib::ControlFlow::Break
+                }
+            }
+        });
     });
     s_card.append(&b_sync);
     root.append(&s_card);

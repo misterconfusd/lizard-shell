@@ -1616,8 +1616,72 @@ fi"#,
         b_qa_niri.connect_clicked(|_| spawn_sh("niri msg action load-config-file"));
         let b_qa_cc = Button::with_label("Open Control Center"); b_qa_cc.add_css_class("ms-btn");
         b_qa_cc.connect_clicked(|_| spawn_sh("lizard-cc"));
-        let b_qa_sync = Button::with_label("Sync to GitHub"); b_qa_sync.add_css_class("ms-btn"); b_qa_sync.add_css_class("ms-accent");
-        b_qa_sync.connect_clicked(|_| spawn_sh("cd \"$HOME/lizard-shell\" && ./sync.sh && notify-send -a 'Settings' 'Sync Complete' 'Pushed to GitHub'"));
+        let b_qa_sync = Button::with_label("Sync to GitHub");
+        b_qa_sync.add_css_class("ms-btn");
+        b_qa_sync.add_css_class("ms-accent");
+
+        let sync_button = b_qa_sync.clone();
+
+        b_qa_sync.connect_clicked(move |_| {
+            if !sync_button.is_sensitive() {
+                return;
+            }
+
+            sync_button.set_sensitive(false);
+            sync_button.set_label("Syncing both repositories...");
+
+            let button = sync_button.clone();
+            let (tx, rx) = mpsc::channel();
+
+            let script = format!(
+                "{}/lizard-shell/sync.sh",
+                std::env::var("HOME").unwrap_or_default()
+            );
+
+            thread::spawn(move || {
+                let success = Command::new(&script)
+                    .stdin(Stdio::null())
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .status()
+                    .map(|status| status.success())
+                    .unwrap_or(false);
+
+                let _ = tx.send(success);
+            });
+
+            glib::timeout_add_local(Duration::from_millis(150), move || {
+                match rx.try_recv() {
+                    Ok(success) => {
+                        button.set_label(
+                            if success {
+                                "Sync Complete!"
+                            } else {
+                                "Sync Failed - Check Logs"
+                            }
+                        );
+
+                        button.set_sensitive(true);
+
+                        let button_reset = button.clone();
+                        glib::timeout_add_local_once(
+                            Duration::from_millis(2500),
+                            move || button_reset.set_label("Sync to GitHub"),
+                        );
+
+                        glib::ControlFlow::Break
+                    }
+                    Err(mpsc::TryRecvError::Empty) => {
+                        glib::ControlFlow::Continue
+                    }
+                    Err(mpsc::TryRecvError::Disconnected) => {
+                        button.set_label("Sync Failed - Check Logs");
+                        button.set_sensitive(true);
+                        glib::ControlFlow::Break
+                    }
+                }
+            });
+        });
 
         for b in [&b_qa_bar, &b_qa_niri, &b_qa_cc, &b_qa_sync] {
             side_info_box.append(b);
