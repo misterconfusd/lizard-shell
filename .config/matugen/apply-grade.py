@@ -16,7 +16,7 @@ brd = c.get("border", p)
 brd_dim = c.get("border_dim", surf_hi)
 urg = c.get("urgent", "#f38ba8")
 
-subprocess.run(["matugen", "color", "hex", p, "-m", "dark", "--type", "scheme-vibrant"], check=False)
+subprocess.run(["lizard-theme", "color", "hex", p, "-m", "dark", "--type", "scheme-vibrant"], check=False)
 
 # 1. Shared palette (lizard-bar, lizard-widgets, lizard-settings)
 wb = os.path.expanduser("~/.config/waybar/colors.css")
@@ -128,3 +128,6 @@ for gpath in [os.path.expanduser("~/.config/gtk-3.0/gtk.css"), os.path.expanduse
 
 subprocess.Popen(["makoctl", "reload"])
 subprocess.Popen(["niri", "msg", "action", "load-config-file"])
+
+kv = os.path.expanduser("~/.config/matugen/templates/recolor-kvantum.sh")
+if os.path.exists(kv): subprocess.run(["bash", kv], check=False)
