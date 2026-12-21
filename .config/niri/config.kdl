@@ -129,23 +129,23 @@ spawn-at-startup "sh" "-c" "eval $(gnome-keyring-daemon --start --components=pkc
 spawn-at-startup "pipewire"
 spawn-at-startup "wireplumber"
 spawn-at-startup "pipewire-pulse"
-spawn-at-startup "niri-notify"
+spawn-at-startup "lizard-notify"
 spawn-at-startup "xhost" "+si:localuser:root"
-spawn-at-startup "niri-bar"
-spawn-at-startup "niri-widgets"
-spawn-at-startup "niri-ime"
-spawn-at-startup "niri-super"
+spawn-at-startup "lizard-bar"
+spawn-at-startup "lizard-widgets"
+spawn-at-startup "lizard-ime"
+spawn-at-startup "lizard-super"
 
 binds {
-    Ctrl+Space { spawn "niri-ime" "toggle"; }
-    Super_L { spawn "start-menu"; }
-    Super_R { spawn "start-menu"; }
+    Ctrl+Space { spawn "lizard-ime" "toggle"; }
+    Super_L { spawn "lizard-menu"; }
+    Super_R { spawn "lizard-menu"; }
     Mod+Shift+Slash { show-hotkey-overlay; }
     Mod+Return { spawn "foot"; }
     Mod+Period { spawn "rofimoji" "--selector" "rofi" "--clipboarder" "wl-copy" "--action" "copy"; }
     Mod+B { spawn "brave"; }
     Mod+Q { close-window; }
-    Print { spawn "$HOME/.local/bin/niri-shot"; }
+    Print { spawn "$HOME/.local/bin/lizard-shot"; }
     Mod+U { spawn "$HOME/.local/bin/record.sh"; }
 
     // Toggle Niri's themed Overview mode
@@ -248,12 +248,12 @@ animations {
 spawn-at-startup "sh" "-c" "swaybg -i $(eval echo $(grep '^wallpaper ' ~/.config/waypaper/config.ini | cut -d'=' -f2-)) -m fill"
 
 layer-rule {
-    match namespace="^(niri-bar|niri-window-island)$"
+    match namespace="^(lizard-bar|niri-window-island)$"
     place-within-backdrop true
 }
 
 layer-rule {
-    match namespace="niri-shot-select"
+    match namespace="lizard-shot-select"
     geometry-corner-radius 10
 }
 cursor {

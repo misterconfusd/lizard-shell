@@ -6,14 +6,14 @@
 **/target/
 
 # Compiled binaries & generated shims in .local/bin
-.local/bin/control-center
+.local/bin/lizard-cc
 .local/bin/layout-tuner
-.local/bin/niri-titlebar
+.local/bin/lizard-titlebar
 .local/bin/theme-studio
-.local/bin/start-menu
-.local/bin/niri-bar
-.local/bin/niri-notify
-.local/bin/niri-super
+.local/bin/lizard-menu
+.local/bin/lizard-bar
+.local/bin/lizard-notify
+.local/bin/lizard-super
 .local/bin/makoctl
 .local/bin/streamtube
 .local/bin/pdfcraft*

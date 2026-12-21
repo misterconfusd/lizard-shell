@@ -21,12 +21,12 @@
   },
   "custom/launcher": {
     "format": "",
-    "on-click": "start-menu",
+    "on-click": "lizard-menu",
     "tooltip-format": "Applications"
   },
   "custom/menu": {
     "format": "",
-    "on-click": "control-center",
+    "on-click": "lizard-cc",
     "tooltip-format": "Control Center"
   },
   "fixed-center": true,

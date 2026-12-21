@@ -1,2 +1,2 @@
 #!/usr/bin/env bash
-exec "$HOME/.local/bin/niri-shot" "$@"
+exec "$HOME/.local/bin/lizard-shot" "$@"
