@@ -1035,16 +1035,15 @@ gtk4::STYLE_PROVIDER_PRIORITY_USER + 1,
 );
 let win = Window::builder()
 .application(app)
-.default_width(386)
-.default_height(526)
-.resizable(false)
 .decorated(false)
 .build();
 win.add_css_class("sm-window");
 win.init_layer_shell();
-win.set_layer(Layer::Overlay);
+win.set_layer(Layer::Top);
+win.set_anchor(Edge::Top, true);
 win.set_anchor(Edge::Bottom, true);
 win.set_anchor(Edge::Left, true);
+win.set_anchor(Edge::Right, true);
 let mut bottom_gap = 14i32;
 if let Ok(txt) = fs::read_to_string(format!("{}/.cache/layout-tuner.conf", std::env::var("HOME").unwrap_or_default())) {
     let (mut bp, mut bh, mut bm) = (0, 41, 5);
@@ -1172,7 +1171,15 @@ let btn_theme = Button::new();
 let page_rc: Rc<Cell<usize>> = Rc::new(Cell::new(0));
 let paged_apps_rc: Rc<RefCell<Vec<AppEntry>>> = Rc::new(RefCell::new(Vec::new()));
 let slide_rev = Revealer::builder().transition_type(RevealerTransitionType::Crossfade).transition_duration(150).reveal_child(false).build();
-slide_rev.set_child(Some(&card));
+let overlay = gtk4::Overlay::new();
+let backdrop = GtkBox::new(Orientation::Vertical, 0);
+backdrop.set_hexpand(true); backdrop.set_vexpand(true);
+overlay.set_child(Some(&backdrop));
+card.set_size_request(386, 526);
+card.set_halign(Align::Start);
+card.set_valign(Align::End);
+overlay.add_overlay(&card);
+slide_rev.set_child(Some(&overlay));
 win.set_child(Some(&slide_rev));
 let all_apps = Rc::new(RefCell::new(load_apps()));
 let shown_items: Rc<RefCell<Vec<ResultItem>>> = Rc::new(RefCell::new(Vec::new()));
@@ -1229,6 +1236,14 @@ let hide_panel: Rc<dyn Fn()> = {
     })
 };
 
+    {
+        let bg_click = GestureClick::new();
+        let (hp_bg, pf_bg) = (hide_panel.clone(), popover_open.clone());
+        bg_click.connect_released(move |_, _, _, _| {
+            if !pf_bg.get() { hp_bg(); }
+        });
+        backdrop.add_controller(bg_click);
+    }
     let hide = hide_panel.clone();
     let pop_flag = popover_open.clone();
     win.connect_is_active_notify(move |w| {
