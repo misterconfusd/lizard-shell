@@ -689,6 +689,22 @@ pub fn build_updates_page() -> ScrolledWindow {
                         }
                     );
 
+                    let notification = if success {
+                        "Public and private repositories synchronized successfully."
+                    } else {
+                        "Hybrid sync failed. Check the terminal or sync logs."
+                    };
+
+                    let notification_title = if success {
+                        "Hybrid Sync Completed"
+                    } else {
+                        "Hybrid Sync Failed"
+                    };
+
+                    let _ = Command::new("notify-send")
+                        .args(["-a", "Lizard Shell", notification_title, notification])
+                        .spawn();
+
                     button.set_sensitive(true);
 
                     let button_reset = button.clone();
