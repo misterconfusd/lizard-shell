@@ -21,7 +21,7 @@ dst_kv = f"{home}/.config/Kvantum/MatugenDynamic/MatugenDynamic.kvconfig"
 dst_svg = f"{home}/.config/Kvantum/MatugenDynamic/MatugenDynamic.svg"
 
 bg, surf, surf_hi, fg, acc, brd = "#1e1e2e", "#282838", "#313244", "#cdd6f4", "#cba6f7", "#585b70"
-wb = f"{home}/.config/waybar/colors.css"
+wb = f"{home}/.config/lizard-shell/colors.css"
 if os.path.exists(wb):
     for line in open(wb):
         p = line.strip().rstrip(';').split()
