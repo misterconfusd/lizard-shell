@@ -296,7 +296,7 @@ fn read_bar_cfg() -> BarCfg {
         }
     }
 
-    if let Ok(txt) = fs::read_to_string(format!("{}/.config/waybar/colors.css", home)) {
+    if let Ok(txt) = fs::read_to_string(format!("{}/.config/lizard-shell/colors.css", home)) {
         for line in txt.lines() {
             let p: Vec<&str> = line.trim().trim_end_matches(';').split_whitespace().collect();
             if p.len() >= 3 && p[0] == "@define-color" {
@@ -2748,7 +2748,22 @@ glib::ControlFlow::Continue
         let prev_cpu = Rc::new(Cell::new(read_cpu_sample()));
 let prev_net = Rc::new(RefCell::new((read_net_bytes(), Instant::now())));
 let prev_cfg = Rc::new(RefCell::new(init_cfg));
+let theme_css_path = format!("{}/.config/lizard-shell/colors.css",
+    std::env::var("HOME").unwrap_or_default());
+let mut theme_css_mtime = fs::metadata(&theme_css_path)
+    .and_then(|m| m.modified()).ok();
+
 glib::timeout_add_local(Duration::from_millis(300), move || {
+let current_mtime = fs::metadata(&theme_css_path)
+    .and_then(|m| m.modified()).ok();
+
+if current_mtime != theme_css_mtime {
+    theme_css_mtime = current_mtime;
+    let cfg = read_bar_cfg();
+    apply_theme_css(&dyn_prov, &cfg);
+    *viz_color.borrow_mut() = cfg.blue.clone();
+}
+
 let cfg = read_bar_cfg();
 if *prev_cfg.borrow() != cfg {
 let _col_changed = prev_cfg.borrow().text != cfg.text;

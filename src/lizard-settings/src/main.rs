@@ -435,7 +435,7 @@ fn read_colors() -> (String, String, String, String) {
         "#cba6f7".into(),
         "#45475a".into(),
     );
-    if let Ok(txt) = fs::read_to_string(format!("{}/.config/waybar/colors.css", home)) {
+    if let Ok(txt) = fs::read_to_string(format!("{}/.config/lizard-shell/colors.css", home)) {
         for line in txt.lines() {
             let p: Vec<&str> = line.split_whitespace().collect();
             if p.len() >= 3 && p[0] == "@define-color" {
