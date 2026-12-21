@@ -276,14 +276,31 @@ fn main() {
         }
     }
 
+    // Sync both ~/.config/lizard-shell/colors.css and ~/.config/waybar/colors.css for all Lizard Rust apps
+    let ls_tmpl = format!("{}/.config/matugen/templates/lizard-shell-colors.css", home);
     let wb_tmpl = format!("{}/.config/matugen/templates/waybar-colors.css", home);
-    if let Ok(tmpl) = fs::read_to_string(&wb_tmpl) {
-        let wb_out = format!("{}/.config/waybar/colors.css", home);
-        let _ = fs::create_dir_all(format!("{}/.config/waybar", home));
-        let _ = fs::write(wb_out, render_template(&tmpl, &pal));
-    }
+    let rendered_shell_css = fs::read_to_string(&ls_tmpl)
+        .or_else(|_| fs::read_to_string(&wb_tmpl))
+        .map(|t| render_template(&t, &pal))
+        .unwrap_or_else(|_| format!(
+            "@define-color base {bg};\n@define-color bg {bg};\n@define-color surface {s};\n@define-color surface-hi {sh};\n@define-color surface-low {sl};\n@define-color surface-lowest {bg};\n@define-color border {brd};\n@define-color text {fg};\n@define-color subtext {sub};\n@define-color dim {sub};\n@define-color blue {pri};\n@define-color mauve {pri};\n@define-color primary-container {pc};\n@define-color green {ter};\n@define-color yellow {sec};\n@define-color pink {ter};\n@define-color teal {sec};\n@define-color red {err};\n@define-color crust {bg};\n",
+            bg = pal["background"].hex(), s = pal["surface"].hex(), sh = pal["surface_container_high"].hex(),
+            sl = pal["surface_container_low"].hex(), brd = pal["outline_variant"].hex(),
+            fg = pal["on_surface"].hex(), sub = pal["on_surface_variant"].hex(),
+            pri = pal["primary"].hex(), pc = pal["primary_container"].hex(),
+            sec = pal["secondary"].hex(), ter = pal["tertiary"].hex(), err = pal["error"].hex()
+        ));
+    let _ = fs::create_dir_all(format!("{}/.config/lizard-shell", home));
+    let _ = fs::create_dir_all(format!("{}/.config/waybar", home));
+    let _ = fs::write(format!("{}/.config/lizard-shell/colors.css", home), &rendered_shell_css);
+    let _ = fs::write(format!("{}/.config/waybar/colors.css", home), &rendered_shell_css);
 
     for hk in hooks {
         let _ = Command::new("bash").args(["-c", &hk]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
     }
+    let kv_sh = format!("{}/.config/matugen/templates/recolor-kvantum.sh", home);
+    if Path::new(&kv_sh).exists() {
+        let _ = Command::new("bash").arg(&kv_sh).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+    }
+    let _ = Command::new("niri").args(["msg", "action", "load-config-file"]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
 }
