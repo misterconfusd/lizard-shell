@@ -77,6 +77,30 @@ fn extract_seed_from_image(path: &str) -> Rgb {
     Rgb(203, 166, 247)
 }
 
+
+fn rel_lum(c: Rgb) -> f32 {
+    let ch = |v: u8| -> f32 {
+        let x = v as f32 / 255.0;
+        if x <= 0.03928 { x / 12.92 } else { ((x + 0.055) / 1.055).powf(2.4) }
+    };
+    0.2126 * ch(c.0) + 0.7152 * ch(c.1) + 0.0722 * ch(c.2)
+}
+
+fn contrast_ratio(a: Rgb, b: Rgb) -> f32 {
+    let (l1, l2) = (rel_lum(a), rel_lum(b));
+    let (hi, lo) = if l1 > l2 { (l1, l2) } else { (l2, l1) };
+    (hi + 0.05) / (lo + 0.05)
+}
+
+fn ensure_contrast(fg_h: f32, fg_s: f32, mut fg_l: f32, bg: Rgb, min_ratio: f32, lighter: bool) -> Rgb {
+    for _ in 0..24 {
+        let cand = hsl_to_rgb(fg_h, fg_s, fg_l);
+        if contrast_ratio(cand, bg) >= min_ratio { return cand; }
+        fg_l = if lighter { (fg_l + 0.03).min(0.98) } else { (fg_l - 0.03).max(0.03) };
+    }
+    hsl_to_rgb(fg_h, fg_s, fg_l)
+}
+
 fn build_palette(seed: Rgb, dark: bool, scheme: &str) -> HashMap<String, Rgb> {
     let (h, raw_s, _) = rgb_to_hsl(seed);
     let (sat_mult, sec_shift, ter_shift, bg_sat) = match scheme {
@@ -106,20 +130,29 @@ fn build_palette(seed: Rgb, dark: bool, scheme: &str) -> HashMap<String, Rgb> {
         add("tertiary_container", hsl_to_rgb(h + ter_shift, s * 0.58, 0.26));
         add("on_tertiary_container", hsl_to_rgb(h + ter_shift, s * 0.75, 0.90));
         add("tertiary_fixed_dim", hsl_to_rgb(h + ter_shift, s * 0.72, 0.74));
-        let matte_s: f32 = (bg_sat * 0.25_f32).min(0.06_f32);
-        add("background", Rgb(0, 0, 0));
-        add("on_background", hsl_to_rgb(h, 0.12, 0.92));
-        add("surface", hsl_to_rgb(h, matte_s, 0.04));
-        add("surface_container_lowest", Rgb(0, 0, 0));
+        let matte_s: f32 = (bg_sat * 0.30_f32).min(0.08_f32);
+        let bg_c = hsl_to_rgb(h, matte_s, 0.025);
+        let surf_c = hsl_to_rgb(h, matte_s, 0.055);
+        let surf_hi_c = hsl_to_rgb(h, matte_s * 1.1, 0.115);
+        let pri_c = ensure_contrast(h, s, 0.74, surf_hi_c, 5.2, true);
+        let on_pri_c = ensure_contrast(h, (s * 0.85).min(0.8), 0.12, pri_c, 6.0, false);
+        let on_surf_c = ensure_contrast(h, 0.10, 0.93, surf_hi_c, 10.5, true);
+        let on_sub_c = ensure_contrast(h, 0.10, 0.74, surf_hi_c, 5.5, true);
+        add("primary", pri_c);
+        add("on_primary", on_pri_c);
+        add("background", bg_c);
+        add("on_background", on_surf_c);
+        add("surface", surf_c);
+        add("surface_container_lowest", Rgb(3, 3, 4));
         add("surface_container_low", hsl_to_rgb(h, matte_s, 0.045));
-        add("surface_container", hsl_to_rgb(h, matte_s, 0.075));
-        add("surface_container_high", hsl_to_rgb(h, matte_s * 1.1, 0.105));
-        add("surface_container_highest", hsl_to_rgb(h, matte_s * 1.2, 0.145));
-        add("surface_variant", hsl_to_rgb(h, matte_s * 1.2, 0.155));
-        add("on_surface", hsl_to_rgb(h, 0.14, 0.92));
-        add("on_surface_variant", hsl_to_rgb(h, 0.12, 0.72));
-        add("outline", hsl_to_rgb(h, 0.14, 0.46));
-        add("outline_variant", hsl_to_rgb(h, 0.16, 0.22));
+        add("surface_container", hsl_to_rgb(h, matte_s * 1.05, 0.082));
+        add("surface_container_high", surf_hi_c);
+        add("surface_container_highest", hsl_to_rgb(h, matte_s * 1.15, 0.155));
+        add("surface_variant", hsl_to_rgb(h, matte_s * 1.15, 0.165));
+        add("on_surface", on_surf_c);
+        add("on_surface_variant", on_sub_c);
+        add("outline", ensure_contrast(h, 0.12, 0.52, surf_c, 3.2, true));
+        add("outline_variant", hsl_to_rgb(h, 0.14, 0.24));
     } else {
         add("primary", hsl_to_rgb(h, s, 0.42));
         add("on_primary", Rgb(255, 255, 255));
@@ -294,6 +327,17 @@ fn main() {
     let _ = fs::create_dir_all(format!("{}/.config/waybar", home));
     let _ = fs::write(format!("{}/.config/lizard-shell/colors.css", home), &rendered_shell_css);
     let _ = fs::write(format!("{}/.config/waybar/colors.css", home), &rendered_shell_css);
+
+    // Render GTK4 & GTK3 live CSS so all GTK apps adopt the active palette immediately
+    let gtk_tmpl_p = format!("{}/.config/matugen/templates/gtk-dynamic.css", home);
+    if let Ok(gt) = fs::read_to_string(&gtk_tmpl_p) {
+        let g_css = render_template(&gt, &pal);
+        for gdir in ["gtk-4.0", "gtk-3.0"] {
+            let dp = format!("{}/.config/{}", home, gdir);
+            let _ = fs::create_dir_all(&dp);
+            let _ = fs::write(format!("{}/gtk.css", dp), &g_css);
+        }
+    }
 
     for hk in hooks {
         let _ = Command::new("bash").args(["-c", &hk]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
