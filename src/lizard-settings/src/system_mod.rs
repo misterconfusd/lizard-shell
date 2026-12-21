@@ -644,21 +644,25 @@ pub fn build_updates_page() -> ScrolledWindow {
     for b in [&b_rbar, &b_rmako, &b_rniri] { srv_row.append(b); }
     s_card.append(&srv_row);
 
-    let b_sync = Button::with_label("Sync Dotfiles & Binaries to GitHub (sync.sh)");
-    b_sync.add_css_class("ms-btn"); b_sync.add_css_class("ms-accent");
+    let b_sync = Button::with_label("Hybrid Sync (Public + Private GitHub)");
+    b_sync.add_css_class("ms-btn");
+    b_sync.add_css_class("ms-accent");
+
     let bs_c = b_sync.clone();
+
     b_sync.connect_clicked(move |_| {
         if !bs_c.is_sensitive() {
             return;
         }
 
         bs_c.set_sensitive(false);
-        bs_c.set_label("Syncing both repositories...");
+        bs_c.set_label("Syncing Public + Private Repositories...");
 
         let button = bs_c.clone();
         let (tx, rx) = mpsc::channel();
+
         let script = format!(
-            "{}/lizard-shell/sync.sh",
+            "{}/.local/bin/lizard-hybrid-sync",
             std::env::var("HOME").unwrap_or_default()
         );
 
@@ -679,28 +683,32 @@ pub fn build_updates_page() -> ScrolledWindow {
                 Ok(success) => {
                     button.set_label(
                         if success {
-                            "Sync Complete!"
+                            "Hybrid Sync Complete!"
                         } else {
                             "Sync Failed - Check Logs"
                         }
                     );
+
                     button.set_sensitive(true);
 
                     let button_reset = button.clone();
+
                     glib::timeout_add_local_once(
                         Duration::from_millis(2500),
                         move || {
                             button_reset.set_label(
-                                "Sync Dotfiles & Binaries to GitHub (sync.sh)"
+                                "Hybrid Sync (Public + Private GitHub)"
                             );
                         },
                     );
 
                     glib::ControlFlow::Break
                 }
+
                 Err(mpsc::TryRecvError::Empty) => {
                     glib::ControlFlow::Continue
                 }
+
                 Err(mpsc::TryRecvError::Disconnected) => {
                     button.set_label("Sync Failed - Check Logs");
                     button.set_sensitive(true);
@@ -709,6 +717,7 @@ pub fn build_updates_page() -> ScrolledWindow {
             }
         });
     });
+
     s_card.append(&b_sync);
     root.append(&s_card);
 
