@@ -19,14 +19,14 @@ use std::{
 
 
 const PRESETS: [(&str, &str, &str, &str, &str, &str); 8] = [
-    ("Catppuccin Mocha", "#cba6f7", "#11111b", "#1e1e2e", "#f4f6fb", "#cba6f7"),
-    ("Emerald Forest",   "#34d399", "#0b1410", "#13221b", "#eefaf3", "#34d399"),
-    ("Monochrome Noir",  "#e4e4e7", "#0d0d0f", "#1a1a1f", "#fafafa", "#a1a1aa"),
-    ("Rosé Pine",        "#ebbcba", "#191724", "#26233a", "#f5f3ff", "#ebbcba"),
-    ("Tokyo Night",      "#7aa2f7", "#13141c", "#1f2335", "#eff3ff", "#7aa2f7"),
-    ("Gruvbox Dark",     "#fabd2f", "#1d2021", "#282828", "#fbf1c7", "#fabd2f"),
-    ("Nord Frost",       "#88c0d0", "#1e222a", "#2e3440", "#f4f7fb", "#88c0d0"),
-    ("Dracula",          "#bd93f9", "#1e1f29", "#282a36", "#f8f8f2", "#bd93f9"),
+    ("Catppuccin Mocha", "#cba6f7", "#050608", "#0e0f13", "#e6e8f0", "#2a2836"),
+    ("Emerald Forest",   "#34d399", "#050608", "#0d100f", "#e6f0ec", "#24302b"),
+    ("Monochrome Noir",  "#e4e4e7", "#050608", "#0e0e10", "#f0f0f2", "#28282c"),
+    ("Rosé Pine",        "#ebbcba", "#050608", "#0f0d10", "#f0eaec", "#30272b"),
+    ("Tokyo Night",      "#7aa2f7", "#050608", "#0d0e13", "#e6ebfa", "#252938"),
+    ("Gruvbox Dark",     "#fabd2f", "#050608", "#0f0e0c", "#f2ede2", "#302c22"),
+    ("Nord Frost",       "#88c0d0", "#050608", "#0d0f12", "#e8eff5", "#252d34"),
+    ("Dracula",          "#bd93f9", "#050608", "#0e0d12", "#eceaf5", "#2b2736"),
 ];
 fn spawn_sh(cmd: &str) {
     let _ = Command::new("bash").args(["-c", cmd]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
