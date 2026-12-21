@@ -34,10 +34,10 @@ finish() {
 
     if [ "$FAILED" -eq 0 ]; then
         echo "RESULT: ALL SYNCHRONIZED"
-        notify "Hybrid Sync Complete" "Public and private repositories synchronized."
+        # Notification handled by Lizard Settings.
     else
         echo "RESULT: COMPLETED WITH ERRORS"
-        notify "Hybrid Sync Failed" "One or more repositories could not synchronize. Check terminal."
+        # Notification handled by Lizard Settings.
     fi
 
     exit "$FAILED"
