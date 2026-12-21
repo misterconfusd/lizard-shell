@@ -18,7 +18,7 @@ urg = c.get("urgent", "#f38ba8")
 
 subprocess.run(["matugen", "color", "hex", p, "-m", "dark", "--type", "scheme-vibrant"], check=False)
 
-# 1. Shared palette (niri-bar, niri-widgets, mocha-settings)
+# 1. Shared palette (lizard-bar, lizard-widgets, lizard-settings)
 wb = os.path.expanduser("~/.config/waybar/colors.css")
 os.makedirs(os.path.dirname(wb), exist_ok=True)
 with open(wb, "w") as f:

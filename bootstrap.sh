@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_URL="https://github.com/misterconfusd/niri-mocha-dotfiles.git"
-TARGET_DIR="${NIRI_REPO_DIR:-$HOME/.local/share/niri-mocha-dotfiles}"
+REPO_URL="https://github.com/misterconfusd/lizard-shell.git"
+TARGET_DIR="${NIRI_REPO_DIR:-$HOME/.local/share/lizard-shell}"
 
 command -v git >/dev/null 2>&1 || { echo "git is required"; exit 1; }
 

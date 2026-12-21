@@ -4,7 +4,7 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "=========================================="
-echo "  Niri Dynamic Mocha Dotfiles Installer"
+echo "  Lizard Shell Installer"
 echo "=========================================="
 
 # 1. Init System Detection
@@ -172,30 +172,30 @@ else
     BUILD_DIR="/tmp/niri-cargo-target"
     mkdir -p "$HOME/.local/bin"
     RUST_APPS=(
-        "control-center"
-        "mocha-settings"
-        "niri-titlebar"
-        "start-menu"
-        "niri-bar"
-        "niri-notify"
-        "niri-super"
-        "niri-memboost"
-        "niri-shot"
-        "niri-installer"
+        "lizard-cc"
+        "lizard-settings"
+        "lizard-titlebar"
+        "lizard-menu"
+        "lizard-bar"
+        "lizard-notify"
+        "lizard-super"
+        "lizard-memboost"
+        "lizard-shot"
+        "lizard-installer"
     )
 
     INSTALL_IME=0
-    read -rp "Install optional zero-dependency Wayland Input Method (niri-ime: native Rust Sinhala Phonetic & custom .conf layouts)? [y/N]: " ime_choice
+    read -rp "Install optional zero-dependency Wayland Input Method (lizard-ime: native Rust Sinhala Phonetic & custom .conf layouts)? [y/N]: " ime_choice
     if [[ "${ime_choice:-N}" =~ ^[Yy]$ ]]; then
         INSTALL_IME=1
-        RUST_APPS+=("niri-ime")
+        RUST_APPS+=("lizard-ime")
     fi
 
     INSTALL_WIDGETS=0
-    read -rp "Install optional desktop widgets suite (niri-widgets: 20 Matugen-reactive widgets — Weather Station, Orbit Install optional desktop widgets suite (niri-widgets: Mond clock, audio visualizer, telemetry rings, scratchpad)? Glow Rings, Network Graph, Clocks, Spectrum)? [y/N]: " wdg_choice
+    read -rp "Install optional desktop widgets suite (lizard-widgets: 20 Matugen-reactive widgets — Weather Station, Orbit Install optional desktop widgets suite (lizard-widgets: Mond clock, audio visualizer, telemetry rings, scratchpad)? Glow Rings, Network Graph, Clocks, Spectrum)? [y/N]: " wdg_choice
     if [[ "${wdg_choice:-N}" =~ ^[Yy]$ ]]; then
         INSTALL_WIDGETS=1
-        RUST_APPS+=("niri-widgets")
+        RUST_APPS+=("lizard-widgets")
     fi
 
     need_build=0
@@ -227,16 +227,16 @@ else
             echo "   -> Warning: $app not found in bin/ or src/"
         fi
     done
-    ln -sf "$HOME/.local/bin/mocha-settings" "$HOME/.local/bin/layout-tuner"
-    ln -sf "$HOME/.local/bin/mocha-settings" "$HOME/.local/bin/theme-studio"
+    ln -sf "$HOME/.local/bin/lizard-settings" "$HOME/.local/bin/layout-tuner"
+    ln -sf "$HOME/.local/bin/lizard-settings" "$HOME/.local/bin/theme-studio"
     mkdir -p "$HOME/.local/share/applications"
-    cat << EOF > "$HOME/.local/share/applications/mocha-settings.desktop"
+    cat << EOF > "$HOME/.local/share/applications/lizard-settings.desktop"
 [Desktop Entry]
 Type=Application
 Name=Settings
 GenericName=System Settings
-Comment=Official Niri Mocha System & Rice Settings
-Exec=$HOME/.local/bin/mocha-settings
+Comment=Official Lizard Shell System & Rice Settings
+Exec=$HOME/.local/bin/lizard-settings
 Icon=preferences-system
 Terminal=false
 NoDisplay=false
@@ -249,17 +249,17 @@ fi
 
 # 6. Path & Init System Adaptation
 if [ "${INSTALL_IME:-0}" = "1" ]; then
-    grep -q 'spawn-at-startup "niri-ime"' ~/.config/niri/config.kdl 2>/dev/null ||         sed -i '/spawn-at-startup "niri-bar"/a spawn-at-startup "niri-ime"' ~/.config/niri/config.kdl 2>/dev/null || true
-    grep -q 'Ctrl+Space { spawn "niri-ime" "toggle"; }' ~/.config/niri/config.kdl 2>/dev/null ||         sed -i '/^binds {/a \    Ctrl+Space { spawn "niri-ime" "toggle"; }' ~/.config/niri/config.kdl 2>/dev/null || true
+    grep -q 'spawn-at-startup "lizard-ime"' ~/.config/niri/config.kdl 2>/dev/null ||         sed -i '/spawn-at-startup "lizard-bar"/a spawn-at-startup "lizard-ime"' ~/.config/niri/config.kdl 2>/dev/null || true
+    grep -q 'Ctrl+Space { spawn "lizard-ime" "toggle"; }' ~/.config/niri/config.kdl 2>/dev/null ||         sed -i '/^binds {/a \    Ctrl+Space { spawn "lizard-ime" "toggle"; }' ~/.config/niri/config.kdl 2>/dev/null || true
 else
-    sed -i '/spawn-at-startup "niri-ime"/d; /niri-ime/d' ~/.config/niri/config.kdl 2>/dev/null || true
+    sed -i '/spawn-at-startup "lizard-ime"/d; /lizard-ime/d' ~/.config/niri/config.kdl 2>/dev/null || true
 fi
 
 if [ "${INSTALL_WIDGETS:-0}" = "1" ]; then
-    grep -q 'spawn-at-startup "niri-widgets"' ~/.config/niri/config.kdl 2>/dev/null ||         sed -i '/spawn-at-startup "niri-bar"/a spawn-at-startup "niri-widgets"' ~/.config/niri/config.kdl 2>/dev/null || true
-    grep -q 'Mod+D { spawn "pkill" "-USR1" "-x" "niri-widgets"; }' ~/.config/niri/config.kdl 2>/dev/null ||         sed -i '/^binds {/a \    Mod+D { spawn "pkill" "-USR1" "-x" "niri-widgets"; }' ~/.config/niri/config.kdl 2>/dev/null || true
+    grep -q 'spawn-at-startup "lizard-widgets"' ~/.config/niri/config.kdl 2>/dev/null ||         sed -i '/spawn-at-startup "lizard-bar"/a spawn-at-startup "lizard-widgets"' ~/.config/niri/config.kdl 2>/dev/null || true
+    grep -q 'Mod+D { spawn "pkill" "-USR1" "-x" "lizard-widgets"; }' ~/.config/niri/config.kdl 2>/dev/null ||         sed -i '/^binds {/a \    Mod+D { spawn "pkill" "-USR1" "-x" "lizard-widgets"; }' ~/.config/niri/config.kdl 2>/dev/null || true
 else
-    sed -i '/niri-widgets/d' ~/.config/niri/config.kdl 2>/dev/null || true
+    sed -i '/lizard-widgets/d' ~/.config/niri/config.kdl 2>/dev/null || true
 fi
 
 echo "==> 7. Adapting configs for $INIT_SYS..."
@@ -301,13 +301,13 @@ mkdir -p "$HOME/.local/share/dbus-1/services" "$HOME/.local/bin"
 cat << DBUS_EOF > "$HOME/.local/share/dbus-1/services/org.freedesktop.Notifications.service"
 [D-BUS Service]
 Name=org.freedesktop.Notifications
-Exec=$HOME/.local/bin/niri-notify
+Exec=$HOME/.local/bin/lizard-notify
 DBUS_EOF
 
 cat << 'SHIM_EOF' > "$HOME/.local/bin/makoctl"
 #!/usr/bin/env bash
 [ "${1:-}" = "reload" ] && exit 0
-exec "$HOME/.local/bin/niri-notify" "$@"
+exec "$HOME/.local/bin/lizard-notify" "$@"
 SHIM_EOF
 chmod +x "$HOME/.local/bin/makoctl"
 

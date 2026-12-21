@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
-CFG="$HOME/.config/mocha-settings.conf"
+CFG="$HOME/.config/lizard-settings.conf"
 get_v() { grep -E "^$1=" "$CFG" 2>/dev/null | head -n1 | cut -d= -f2 | tr -d ' ' || echo "$2"; }
 WIN_R=$(get_v app_win_r 10); WIN_R=${WIN_R:-10}
 CARD_R=$(get_v app_card_r 10); CARD_R=${CARD_R:-10}
