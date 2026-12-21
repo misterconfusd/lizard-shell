@@ -56,9 +56,9 @@ layout {
         on
         width 2
         // Subtle semi-transparent Catppuccin Mocha Mauve-to-Pink gradient (active & inactive)
-        active-gradient from="#cba6f766" to="#f5c2e766" angle=45 relative-to="workspace-view"
-        inactive-gradient from="#cba6f766" to="#f5c2e766" angle=45 relative-to="workspace-view"
-        urgent-color "#f38ba8"
+        active-color "#34d399FF"
+        inactive-color "#34d399FF"
+        urgent-color "#34d399FF"
     }
 
     shadow {
@@ -145,8 +145,8 @@ binds {
     Mod+Period { spawn "rofimoji" "--selector" "rofi" "--clipboarder" "wl-copy" "--action" "copy"; }
     Mod+B { spawn "brave"; }
     Mod+Q { close-window; }
-    Print { spawn "$HOME/.local/bin/lizard-shot"; }
-    Mod+U { spawn "$HOME/.local/bin/record.sh"; }
+    Print { spawn "/home/confusd/.local/bin/lizard-shot"; }
+    Mod+U { spawn "/home/confusd/.local/bin/record.sh"; }
 
     // Toggle Niri's themed Overview mode
     Mod+Tab { toggle-overview; }
@@ -173,9 +173,9 @@ binds {
     Mod+F { maximize-column; }
     Mod+Shift+F { fullscreen-window; }
 
-    XF86AudioRaiseVolume allow-when-locked=true { spawn "$HOME/.local/bin/osd-notify" "vol-up"; }
-    XF86AudioLowerVolume allow-when-locked=true { spawn "$HOME/.local/bin/osd-notify" "vol-down"; }
-    XF86AudioMute allow-when-locked=true { spawn "$HOME/.local/bin/osd-notify" "vol-mute"; }
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "/home/confusd/.local/bin/osd-notify" "vol-up"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "/home/confusd/.local/bin/osd-notify" "vol-down"; }
+    XF86AudioMute allow-when-locked=true { spawn "/home/confusd/.local/bin/osd-notify" "vol-mute"; }
 
     Mod+Shift+E { quit; }
 

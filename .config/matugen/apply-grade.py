@@ -1,3 +1,4 @@
+import shutil
 #!/usr/bin/env python3
 import os, re, json, subprocess
 
@@ -19,8 +20,10 @@ urg = c.get("urgent", "#f38ba8")
 subprocess.run(["lizard-theme", "color", "hex", p, "-m", "dark", "--type", "scheme-vibrant"], check=False)
 
 # 1. Shared palette (lizard-bar, lizard-widgets, lizard-settings)
-wb = os.path.expanduser("~/.config/waybar/colors.css")
+wb = os.path.expanduser("~/.config/lizard-shell/colors.css")
 os.makedirs(os.path.dirname(wb), exist_ok=True)
+wb2 = os.path.expanduser("~/.config/waybar/colors.css")
+os.makedirs(os.path.dirname(wb2), exist_ok=True)
 with open(wb, "w") as f:
     f.write(f"""@define-color base       {bg};
 @define-color bg         {bg};
@@ -40,14 +43,16 @@ with open(wb, "w") as f:
 @define-color crust      {bg};
 """)
 
+shutil.copy2(wb, wb2)
+
 # 2. Niri (distinct active vs inactive border colors)
 niri_c = os.path.expanduser("~/.config/niri/colors.kdl")
 with open(niri_c, "w") as f:
     f.write(f"""layout {{
     border {{
         active-color "{brd}FF"
-        inactive-color "{brd_dim}FF"
-        urgent-color "{urg}FF"
+        inactive-color "{brd}FF"
+        urgent-color "{brd}FF"
     }}
 }}
 
