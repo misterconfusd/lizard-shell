@@ -70,6 +70,13 @@ window button.nw-pomo-primary:hover {{ background: alpha({acc}, 0.88); }}
 
 fn main() {
     unsafe {
+        if std::env::var_os("GSK_RENDERER").is_none() {
+            std::env::set_var("GSK_RENDERER", "cairo");
+        }
+        libc::signal(libc::SIGCHLD, libc::SIG_IGN);
+    }
+
+    unsafe {
         let mut sa: libc::sigaction = std::mem::zeroed();
         sa.sa_sigaction = handle_usr1 as *const () as usize;
         sa.sa_flags = 0;
@@ -145,7 +152,7 @@ fn main() {
         let mat_p = format!("{}/.config/waybar/colors.css", env::var("HOME").unwrap_or_default());
         let tick = Rc::new(Cell::new(0u32));
 
-        glib::timeout_add_local(Duration::from_millis(250), move || {
+        glib::timeout_add_local(Duration::from_millis(1000), move || {
             if REFRESH_WX.swap(false, Ordering::Relaxed) { u_weather(); }
             if TOGGLE_LAYER.swap(false, Ordering::Relaxed) {
                 let top = !is_top.get(); is_top.set(top);
@@ -159,12 +166,11 @@ fn main() {
                 prov.load_from_data(&base_css(&read_matugen()));
                 for (k, w, rf) in &wins {
                     let vis = get_kv(k, "1") != "0";
-                    if vis != w.is_visible() { w.set_visible(vis); }
+                    if vis != w.is_visible() { if vis { w.present(); } else { w.set_visible(false); } }
                     if vis { rf(); }
                 }
             }
             let n = tick.get().wrapping_add(1); tick.set(n);
-            if n % 4 == 0 {
                 if wins[0].1.is_visible() { u_mond(); }
                 if wins[1].1.is_visible() { u_media(); }
                 if wins[2].1.is_visible() { u_sys(); }
@@ -177,7 +183,6 @@ fn main() {
                 if wins[17].1.is_visible() { u_orbit(); }
                 if wins[18].1.is_visible() { u_tpulse(); }
                 if wins[19].1.is_visible() { u_weather(); }
-            }
             if n % 60 == 0 { unsafe { libc::malloc_trim(0); } }
             glib::ControlFlow::Continue
         });
