@@ -36,10 +36,10 @@ window.cc-window, window.cc-window.background, window.cc-window.csd, window.cc-w
 .cc-pill { background-color: transparent; border-radius: 999px; padding: 0; font-size: 7pt; line-height: 1; }
 .cc-pill.rec { background-color: transparent; color: #f38ba8; }
 .cc-pill.vpn { background-color: transparent; color: #a6e3a1; }
-.cc-drawer { background-color: rgba(0, 0, 0, 0.20); border-radius: 11px; padding: 8px; }
-.cc-dev-btn { background-color: rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 6px 10px; margin: 2px 0; border: none; font-size: 9pt; }
-.cc-dev-btn:hover { background-color: rgba(255, 255, 255, 0.15); }
-.cc-mgr-btn { background-color: rgba(255, 255, 255, 0.12); border: none; border-radius: 8px; padding: 6px 10px; margin-top: 2px; font-weight: bold; font-size: 9pt; }
+.cc-drawer { background-color: rgba(0, 0, 0, 0.24); background-clip: padding-box; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 13px; padding: 8px; }
+.cc-dev-btn { background-color: rgba(255, 255, 255, 0.06); background-clip: padding-box; border-radius: 10px; padding: 7px 11px; margin: 2px 0; border: 1px solid rgba(255, 255, 255, 0.06); font-size: 8.8pt; }
+.cc-dev-btn:hover { background-color: rgba(255, 255, 255, 0.13); border-color: rgba(255, 255, 255, 0.14); }
+.cc-mgr-btn { background-color: rgba(255, 255, 255, 0.11); background-clip: padding-box; border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 10px; padding: 7px 11px; margin-top: 2px; font-weight: 600; font-size: 8.8pt; }
 .cc-entry { background-color: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.20); border-radius: 8px; padding: 5px 8px; }
 .cc-prop-box { background-color: rgba(0, 0, 0, 0.22); border-radius: 8px; padding: 7px 9px; font-size: 8.5pt; }
 .cc-qr { font-family: monospace; font-size: 5pt; line-height: 0.9; background-color: #ffffff; color: #000000; border-radius: 8px; padding: 6px; }
@@ -348,11 +348,11 @@ fn apply_live_css(display: &gtk4::gdk::Display) {
          .cc-top-bar {{ background-color: {}; border: 1px solid {}; border-radius: 13px; padding: 6px 10px; }}
          .cc-studio-card, .cc-slider-card, .cc-notif-card {{ background-color: {}; border: 1px solid {}; border-radius: 14px; padding: 8px 10px; }}
          .cc-top-act {{ background-color: {}; border: 1px solid {}; border-radius: 999px; }}
-         .cc-round-btn {{ min-width: 40px; min-height: 40px; padding: 0; border-radius: 12px; background-color: {}; border: 1px solid {}; }}
+         .cc-round-btn {{ min-width: 40px; min-height: 40px; padding: 0; border-radius: 12px; background-color: {}; background-clip: padding-box; border: 1px solid {}; outline: none; box-shadow: none; }}
          .cc-top-act:hover, .cc-round-btn:hover {{ background-color: {}; }}
          .cc-dev-btn, .cc-top-act, .cc-round-btn, .cc-pill, .cc-clear-btn, .cc-entry, .cc-mute-btn, .cc-prop-box {{ color: {}; }}
          .cc-top-act image, .cc-round-btn image {{ -gtk-icon-style: symbolic; color: {}; }}
-         .cc-round-btn.active {{ background-color: {}; color: {}; border-color: {}; }}
+         .cc-round-btn.active {{ background-color: {}; background-clip: border-box; color: {}; border: 1px solid {}; outline: none; box-shadow: 0 0 0 0.5px rgba(255,255,255,0.18); }}
          .cc-round-btn.active image {{ -gtk-icon-style: symbolic; color: {}; font-weight: bold; }}
          scale highlight {{ background-color: {}; border-radius: 999px; }}
          scale.cc-vslider trough {{ min-width: 10px; border-radius: 999px; }}
@@ -548,19 +548,33 @@ fn main() {
         for (ico, tip, prog, args) in [
             ("camera-photo-symbolic", "Screenshot", "bash", &["-c", "sleep 0.2 && ~/.local/bin/screenshot-edit"][..]),
             ("utilities-system-monitor-symbolic", "Boost RAM", "bash", &["-c", "~/.local/bin/niri-memboost"][..]),
-            ("system-lock-screen-symbolic", "Lock Screen", "swaylock", &[][..]),
-            ("system-reboot-symbolic", "Reboot", "loginctl", &["reboot"][..]),
-            ("system-shutdown-symbolic", "Power Off", "loginctl", &["poweroff"][..]),
         ] {
             let b = mk_sq_tile(ico, tip);
             let hp = hide_panel.clone();
             b.connect_clicked(move |_| { spawn_bg(prog, args); hp(); });
             flow.insert(&b, -1);
         }
+        let slp_btn = mk_sq_tile("system-suspend-symbolic", "Sleep");
+        let lck_btn = mk_sq_tile("system-lock-screen-symbolic", "Lock Screen");
+        let reb_btn = mk_sq_tile("system-reboot-symbolic", "Reboot");
+        let pwr_btn = mk_sq_tile("system-shutdown-symbolic", "Power Off");
+        for btn in [&slp_btn, &lck_btn, &reb_btn, &pwr_btn] { flow.insert(btn, -1); }
         let drawer = GtkBox::new(Orientation::Vertical, 5);
         drawer.add_css_class("cc-drawer"); drawer.set_visible(false);
         let drawer_sc = ScrolledWindow::builder().max_content_height(120).propagate_natural_height(true).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic).child(&drawer).build();
         drawer_sc.set_visible(false);
+        { let dsc = drawer_sc.clone(); drawer.connect_visible_notify(move |d| { if !d.is_visible() { dsc.set_visible(false); } }); }
+        drawer_sc.set_kinetic_scrolling(true);
+        {
+            let d_ctrl = EventControllerScroll::new(EventControllerScrollFlags::VERTICAL);
+            let d_vadj = drawer_sc.vadjustment();
+            d_ctrl.connect_scroll(move |_, _dx, dy| {
+                let max_v = (d_vadj.upper() - d_vadj.page_size()).max(0.0);
+                d_vadj.set_value((d_vadj.value() + dy * 38.0).clamp(0.0, max_v));
+                glib::Propagation::Stop
+            });
+            drawer_sc.add_controller(d_ctrl);
+        }
         top_card.append(&drawer_sc);
 
         let add_form = GtkBox::new(Orientation::Vertical, 5); add_form.add_css_class("cc-drawer"); add_form.set_visible(false);
@@ -579,7 +593,7 @@ fn main() {
             let (drawer, drawer_sc, af_hide, d_mode, hp_m, win_p) = (drawer.clone(), drawer_sc.clone(), add_form.clone(), d_mode.clone(), hide_panel.clone(), win.clone());
             let (wb_p, bb_p, hb_p, ab_p, db_p, nb_p) = (w_btn.clone(), b_btn.clone(), h_btn.clone(), a_btn.clone(), d_btn.clone(), n_btn.clone());
             move |mode: &str| {
-                if drawer_sc.is_visible() && *d_mode.borrow() == mode {
+                if drawer_sc.is_visible() && drawer.is_visible() && *d_mode.borrow() == mode {
                     drawer.set_visible(false); drawer_sc.set_visible(false);
                     
                     return;
@@ -800,6 +814,28 @@ fn main() {
                         deep_b.connect_clicked(move |_| { spawn_bg("pkill", &["-x", "gammastep"]); glib::timeout_add_local_once(Duration::from_millis(120), || spawn_bg("gammastep", &["-P", "-O", "3500"])); nb3.add_css_class("active"); dr3.set_visible(false); w3.set_default_size(450, 520); });
                         drawer.append(&off_b); drawer.append(&warm_b); drawer.append(&deep_b);
                     }
+                    "confirm_sleep" | "confirm_lock" | "confirm_reboot" | "confirm_poweroff" => {
+                        let (label, prog, arg): (&str, &'static str, &'static str) = match mode {
+                            "confirm_sleep" => ("  Confirm Sleep", "systemctl", "suspend"),
+                            "confirm_lock" => ("  Confirm Lock Screen", "swaylock", ""),
+                            "confirm_reboot" => ("  Confirm Reboot", "loginctl", "reboot"),
+                            _ => ("⏻  Confirm Power Off", "loginctl", "poweroff"),
+                        };
+                        let row = GtkBox::new(Orientation::Horizontal, 6);
+                        let ok_b = left_btn(label, "cc-mgr-btn");
+                        ok_b.set_hexpand(true);
+                        let no_b = left_btn("Cancel", "cc-dev-btn");
+                        let (dr1, dsc1, hp1) = (drawer.clone(), drawer_sc.clone(), hp_m.clone());
+                        ok_b.connect_clicked(move |_| {
+                            dr1.set_visible(false); dsc1.set_visible(false);
+                            hp1();
+                            if arg.is_empty() { spawn_bg(prog, &[]); } else { spawn_bg(prog, &[arg]); }
+                        });
+                        let (dr2, dsc2) = (drawer.clone(), drawer_sc.clone());
+                        no_b.connect_clicked(move |_| { dr2.set_visible(false); dsc2.set_visible(false); });
+                        row.append(&ok_b); row.append(&no_b);
+                        drawer.append(&row);
+                    }
                     _ => {}
                 }
             }
@@ -811,6 +847,10 @@ fn main() {
         { let p = pop.clone(); a_btn.connect_clicked(move |_| p("airplane")); }
         { let p = pop.clone(); d_btn.connect_clicked(move |_| p("dnd")); }
         { let p = pop.clone(); n_btn.connect_clicked(move |_| p("nl")); }
+        { let p = pop.clone(); slp_btn.connect_clicked(move |_| p("confirm_sleep")); }
+        { let p = pop.clone(); lck_btn.connect_clicked(move |_| p("confirm_lock")); }
+        { let p = pop.clone(); reb_btn.connect_clicked(move |_| p("confirm_reboot")); }
+        { let p = pop.clone(); pwr_btn.connect_clicked(move |_| p("confirm_poweroff")); }
 
         let viz_card = GtkBox::new(Orientation::Vertical, 0);
         viz_card.add_css_class("cc-studio-card");
@@ -840,7 +880,7 @@ fn main() {
         glib::timeout_add_local(Duration::from_millis(45), move || { if va_t.is_visible() { *vp_t.borrow_mut() += 0.22; va_t.queue_draw(); } glib::ControlFlow::Continue });
         viz_card.append(&viz_area);
 
-        let fixed_count = 11i32;
+        let fixed_count = 12i32;
         let render_dock: Rc<RefCell<Option<Box<dyn Fn()>>>> = Rc::new(RefCell::new(None));
         let rd_clone = render_dock.clone();
         let (fl_c, af_c, dr_sc_c, hp_d, win_d) = (flow.clone(), add_form.clone(), drawer_sc.clone(), hide_panel.clone(), win.clone());
