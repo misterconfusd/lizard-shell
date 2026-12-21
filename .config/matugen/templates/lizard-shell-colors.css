@@ -1,0 +1,23 @@
+/* Lizard Shell - True Material You AMOLED Matte Palette */
+@define-color base           {{colors.background.default.hex}};
+@define-color bg             {{colors.background.default.hex}};
+@define-color surface        {{colors.surface.default.hex}};
+@define-color surface-hi     {{colors.surface_container_high.default.hex}};
+@define-color surface-low    {{colors.surface_container_low.default.hex}};
+@define-color surface-lowest {{colors.surface_container_lowest.default.hex}};
+
+@define-color border         {{colors.outline_variant.default.hex}};
+@define-color text           {{colors.on_surface.default.hex}};
+@define-color subtext        {{colors.on_surface_variant.default.hex}};
+@define-color dim            {{colors.outline.default.hex}};
+
+@define-color blue           {{colors.primary.default.hex}};
+@define-color mauve          {{colors.primary.default.hex}};
+@define-color primary-container {{colors.primary_container.default.hex}};
+
+@define-color green          {{colors.tertiary.default.hex}};
+@define-color yellow         {{colors.secondary.default.hex}};
+@define-color pink           {{colors.tertiary.default.hex}};
+@define-color teal           {{colors.secondary.default.hex}};
+@define-color red            {{colors.error.default.hex}};
+@define-color crust          {{colors.surface_container_lowest.default.hex}};
