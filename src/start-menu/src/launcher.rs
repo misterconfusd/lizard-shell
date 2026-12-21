@@ -186,7 +186,7 @@ fn apply_live_css(provider: &CssProvider) {
     let css = format!(
         "
         window.sm-window, window.sm-window.background, window.sm-window.csd {{ background: transparent; background-image: none; border: none; box-shadow: none; }}
-        .sm-card {{ background-color: alpha({bg}, 0.88); background-clip: padding-box; color: {fg}; border: 2px solid {brd}; border-radius: 20px; }}
+        .sm-card {{ background-color: {bg}; background-clip: padding-box; color: {fg}; border: 2px solid {brd}; border-radius: 20px; }}
         .sm-ascii-pill {{ background-color: {acc_soft}; color: {acc}; border: 1px solid {acc_mid}; }}
         .sm-search-badge {{ background: transparent; border: none; color: {fg}; opacity: 0.55; font-size: 8.5pt; padding: 0 4px; }}
         .sm-page-dot {{ min-width: 7px; min-height: 7px; padding: 0; border-radius: 999px; background-color: rgba(255,255,255,0.22); border: none; }}
@@ -196,8 +196,8 @@ fn apply_live_css(provider: &CssProvider) {
         .sm-section-card {{ background-color: {surf_card}; border: 1px solid {brd_soft}; }}
         .sm-place-chip {{ background-color: {surf}; color: {fg}; }}
         .sm-place-chip:hover {{ background-color: {acc}; color: {bg}; }}
-        .sm-grid-tile {{ min-width: 68px; min-height: 68px; padding: 4px; border-radius: 14px; background-color: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09); color: {fg}; }}
-        .sm-grid-tile:hover {{ background-color: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.22); }}
+        .sm-grid-tile {{ min-width: 68px; min-height: 68px; padding: 4px; border-radius: 14px; background-color: {surf}; border: 1px solid {brd_soft}; color: {fg}; }}
+        .sm-grid-tile:hover {{ background-color: {surf_hover}; border-color: {acc_mid}; }}
         .sm-pin-btn {{ min-width: 48px; min-height: 48px; padding: 2px; border-radius: 12px; background-color: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09); color: {fg}; }}
         .sm-pin-btn:hover {{ background-color: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.22); background-color: {surf}; color: {acc}; }}
         list.sm-list row {{
@@ -223,8 +223,8 @@ fn apply_live_css(provider: &CssProvider) {
         .sm-search-pill:focus-within {{ background-color: {surf_card}; border: 1px solid {brd_soft}; }}
         .sm-search-box {{ min-width: 28px; max-width: 28px; min-height: 28px; max-height: 28px; padding: 0; margin: 0; border-radius: 8px; background: transparent; background-image: none; border: none; box-shadow: none; color: {fg}; opacity: 0.65; }}
         .sm-search-pill entry {{ color: {fg}; caret-color: {acc}; }}
-        .sm-search-pill button.sm-dock-btn, .sm-dock-btn {{ background-color: {surf}; color: {fg}; }}
-        .sm-dock-btn:hover {{ background-color: {acc}; color: {bg}; }}
+        .sm-search-pill button.sm-dock-btn, .sm-dock-btn {{ background-color: {surf}; background-clip: padding-box; color: {fg}; border: 1px solid {brd_soft}; }}
+        .sm-dock-btn:hover {{ background-color: {acc}; color: {bg}; border-color: {acc}; }}
         .sm-ctx-box {{ background-color: {bg}; color: {fg}; border: 2px solid {acc}; }}
         .sm-ctx-btn {{ color: {fg}; }}
         .sm-ctx-btn:hover {{ background-color: {surf}; color: {acc}; }}
@@ -238,7 +238,7 @@ fn apply_live_css(provider: &CssProvider) {
         fg = fg,
         acc = acc,
         brd = brd,
-        surf_card = hex_to_rgba(&surf, 0.38),
+        surf_card = hex_to_rgba(&surf, 0.55),
         surf_hover = hex_to_rgba(&surf, 0.55),
         brd_soft = hex_to_rgba(&brd, 0.45),
         acc_soft = hex_to_rgba(&acc, 0.18),

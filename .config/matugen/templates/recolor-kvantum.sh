@@ -5,13 +5,16 @@ DST="$HOME/.config/Kvantum/MatugenDynamic"
 rm -rf "$DST"
 mkdir -p "$DST"
 
-# Copy .kvconfig from Orchis-solidDark# and .svg from system Orchis-solidDark / Orchis-solid
-cp "$HOME/.config/Kvantum/Orchis-solidDark#"/*.kvconfig "$DST/MatugenDynamic.kvconfig"
+# Copy .kvconfig and .svg from GraphiteDark
+if [ -f "/usr/share/Kvantum/Graphite/GraphiteDark.kvconfig" ]; then
+    cp "/usr/share/Kvantum/Graphite/GraphiteDark.kvconfig" "$DST/MatugenDynamic.kvconfig"
+    cp "/usr/share/Kvantum/Graphite/GraphiteDark.svg" "$DST/MatugenDynamic.svg"
+elif [ -f "$HOME/.config/Kvantum/GraphiteDark/GraphiteDark.kvconfig" ]; then
+    cp "$HOME/.config/Kvantum/GraphiteDark/GraphiteDark.kvconfig" "$DST/MatugenDynamic.kvconfig"
+    cp "$HOME/.config/Kvantum/GraphiteDark/GraphiteDark.svg" "$DST/MatugenDynamic.svg"
+fi
 
-SVG_SRC=$(find /usr/share/Kvantum ~/.config/Kvantum -name "Orchis-solidDark.svg" -o -name "Orchis-solid.svg" 2>/dev/null | head -n 1)
-[ -n "$SVG_SRC" ] && cp "$SVG_SRC" "$DST/MatugenDynamic.svg"
-
-# Recolor Orchis-solidDark hex palette with live Matugen colors
+# Recolor GraphiteDark hex palette with live Matugen colors
 sed -i \
     -e 's/#cba6f7/{{colors.primary.default.hex}}/Ig' \
     -e 's/#b4befe/{{colors.primary.default.hex}}/Ig' \
