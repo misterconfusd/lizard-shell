@@ -9,3 +9,10 @@ glib = "0.20"
 cairo-rs = { version = "0.20", features = ["png"] }
 gdk-pixbuf = "0.20"
 gtk4-layer-shell = "0.4"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"
