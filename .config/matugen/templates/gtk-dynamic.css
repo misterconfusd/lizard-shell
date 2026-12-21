@@ -70,3 +70,46 @@ menu separator, .menu separator, popover separator {
     min-height: 1px;
     margin: 4px 6px;
 }
+
+/* Exact Match with Lizard Menu & Control Center Surfaces (GTK3 + GTK4) */
+window, .background, .nemo-window, .nautilus-window {
+    background-color: @window_bg_color !important;
+    background-image: none !important;
+    color: @window_fg_color !important;
+}
+headerbar, .titlebar, toolbar, .primary-toolbar, menubar, .nemo-window .primary-toolbar {
+    background-color: @window_bg_color !important;
+    background-image: none !important;
+    color: @window_fg_color !important;
+    border-bottom: 1px solid @borders !important;
+    box-shadow: none !important;
+}
+.sidebar, placessidebar, stacksidebar, .nemo-places-sidebar, .nemo-places-sidebar .view {
+    background-color: @sidebar_bg_color !important;
+    background-image: none !important;
+    color: @sidebar_fg_color !important;
+    border-right: 1px solid @borders !important;
+}
+.view, iconview, treeview, textview, .nemo-window-pane .view, .nemo-window-pane widget {
+    background-color: @view_bg_color !important;
+    background-image: none !important;
+    color: @view_fg_color !important;
+}
+.path-bar, .path-bar button, .nemo-pathbar-button {
+    background-color: @card_bg_color !important;
+    background-image: none !important;
+    color: @card_fg_color !important;
+    border: 1px solid @borders !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+.path-bar button:checked, .path-bar button.current-dir, .nemo-pathbar-button:checked {
+    background-color: alpha(@accent_color, 0.22) !important;
+    color: @accent_color !important;
+    border-color: alpha(@accent_color, 0.45) !important;
+}
+statusbar, .nemo-window statusbar {
+    background-color: @window_bg_color !important;
+    color: @window_fg_color !important;
+    border-top: 1px solid @borders !important;
+}
