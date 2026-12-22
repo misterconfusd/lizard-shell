@@ -26,7 +26,8 @@
 @define-color theme_selected_bg_color alpha({{colors.primary.default.hex}}, 0.22);
 @define-color theme_selected_fg_color {{colors.primary.default.hex}};
 
-window, .background { background-color: @window_bg_color; color: @window_fg_color; }
+window.csd, window.solid-csd { background-color: @window_bg_color; color: @window_fg_color; }
+window.layer-shell, window.nw-win, window.popup { background: transparent !important; background-color: transparent !important; box-shadow: none !important; }
 headerbar, .titlebar, toolbar, menubar { background-color: @headerbar_bg_color; background-image: none; color: @headerbar_fg_color; border: none; box-shadow: none; }
 .view, textview, iconview, treeview { background-color: @view_bg_color; color: @view_fg_color; }
 .sidebar, placessidebar, stacksidebar { background-color: @sidebar_bg_color; color: @sidebar_fg_color; border: none; }
@@ -72,7 +73,7 @@ menu separator, .menu separator, popover separator {
 }
 
 /* Exact Match with Lizard Menu & Control Center Surfaces (GTK3 + GTK4) */
-window, .background, .nautilus-window {
+window.csd, window.solid-csd, .nautilus-window, window.thunar, ThunarWindow {
     background-color: @window_bg_color !important;
     background-image: none !important;
     color: @window_fg_color !important;
