@@ -70,9 +70,6 @@ window button.nw-pomo-primary:hover {{ background: alpha({acc}, 0.88); }}
 
 fn main() {
     unsafe {
-        if std::env::var_os("GSK_RENDERER").is_none() {
-            std::env::set_var("GSK_RENDERER", "cairo");
-        }
         libc::signal(libc::SIGCHLD, libc::SIG_IGN);
     }
 

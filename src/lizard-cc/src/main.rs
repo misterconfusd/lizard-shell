@@ -412,11 +412,6 @@ fn animate_drop(win: &Window, rev: &Revealer, opening: bool, is_closing: Rc<RefC
 }
 
 fn main() {
-    unsafe {
-        if std::env::var_os("GSK_RENDERER").is_none() {
-            std::env::set_var("GSK_RENDERER", "cairo");
-        }
-    }
 
     let home = std::env::var("HOME").unwrap_or_default();
     let sock_path = format!("{}/.cache/cc.sock", home);
@@ -579,11 +574,16 @@ fn main() {
         drawer_sc.set_kinetic_scrolling(false);
         attach_smooth_scroll(&drawer_sc);
         let drawer_rev = Revealer::builder().transition_type(RevealerTransitionType::SlideDown).transition_duration(130).reveal_child(false).child(&drawer_sc).build();
+        drawer_rev.set_visible(false);
         {
             let drev = drawer_rev.clone();
             drawer.connect_visible_notify(move |d| {
-                if !d.is_visible() && drev.reveals_child() {
-                    drev.set_reveal_child(false);
+                if !d.is_visible() {
+                    if drev.reveals_child() { drev.set_reveal_child(false); }
+                    let dr_h = drev.clone();
+                    glib::timeout_add_local_once(Duration::from_millis(135), move || {
+                        if !dr_h.reveals_child() { dr_h.set_visible(false); }
+                    });
                 }
             });
         }
@@ -598,12 +598,22 @@ fn main() {
         let canc_b = left_btn("Cancel", "cc-dev-btn");
         form_btns.append(&save_b); form_btns.append(&canc_b);
         add_form.append(&name_in); add_form.append(&cmd_in); add_form.append(&icon_in); add_form.append(&form_btns);
-        let add_rev = Revealer::builder().transition_type(RevealerTransitionType::SlideDown).transition_duration(200).reveal_child(false).child(&add_form).build();
+        let add_rev = Revealer::builder().transition_type(RevealerTransitionType::SlideDown).transition_duration(140).reveal_child(false).child(&add_form).build();
+        add_rev.set_visible(false);
         {
             let arev = add_rev.clone();
             add_form.connect_visible_notify(move |f| {
-                if f.is_visible() { arev.set_reveal_child(true); }
-                else { arev.set_reveal_child(false); }
+                if f.is_visible() {
+                    arev.set_visible(true);
+                    let ar_o = arev.clone();
+                    glib::timeout_add_local_once(Duration::from_millis(8), move || { ar_o.set_reveal_child(true); });
+                } else {
+                    arev.set_reveal_child(false);
+                    let ar_h = arev.clone();
+                    glib::timeout_add_local_once(Duration::from_millis(145), move || {
+                        if !ar_h.reveals_child() { ar_h.set_visible(false); }
+                    });
+                }
             });
         }
         top_card.append(&add_rev);
@@ -624,6 +634,7 @@ fn main() {
                 af_hide.set_visible(false);
                 while let Some(c) = drawer.first_child() { drawer.remove(&c); }
                 drawer.set_visible(true);
+                drawer_rev.set_visible(true);
                 drawer_rev.set_transition_type(RevealerTransitionType::SlideDown);
                 if !was_open {
                     let drev_open = drawer_rev.clone();
