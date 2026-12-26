@@ -82,7 +82,7 @@ window, window.background, window.csd, window.sm-window, window.sm-window.backgr
 .sm-header-sub { font-size: 9; opacity: 0.6; }
 .sm-place-chip { border-radius: 999px; padding: 4px 10px; font-size: 9; font-weight: 600; border: none; outline: none; box-shadow: none; background-image: none; }
 .sm-ascii-pill { font-family: monospace; font-size: 9; font-weight: bold; padding: 3px 10px; border-radius: 999px; }
-.sm-section-card { border-radius: 6px; padding: 8px; }
+.sm-section-card { background: transparent; background-color: transparent; background-image: none; border: none; border-radius: 20px; padding: 10px; }
 .sm-pin-btn { min-width: 50px; min-height: 50px; padding: 4px; border-radius: 6px; background-color: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09);  border-radius: 6px; padding: 6px 4px; border: none; outline: none; box-shadow: none; background: transparent; background-image: none; }
 .sm-pin-lbl { font-size: 9; font-weight: 600; margin-top: 4px; }
 .sm-list { background: transparent; }
@@ -94,8 +94,8 @@ window, window.background, window.csd, window.sm-window, window.sm-window.backgr
 .sm-row-title { font-size: 9; font-weight: 600; }
 .sm-row-sub { font-size: 9; opacity: 0.62; }
 .sm-math-val { font-size: 9; font-weight: bold; }
-.sm-search-pill { border-radius: 6px; padding: 4px 6px 4px 12px; min-height: 40px; border: 1px solid rgba(255,255,255,0.10); outline: none; box-shadow: none; }
-.sm-search-pill:focus-within { border-radius: 6px; padding: 4px 6px 4px 12px; min-height: 40px; border: 1px solid rgba(255,255,255,0.14); outline: none; box-shadow: none; }
+.sm-search-pill { border-radius: 999px; padding: 3px 8px 3px 14px; min-height: 36px; outline: none; box-shadow: none; }
+.sm-search-pill:focus-within { border-radius: 999px; padding: 3px 8px 3px 14px; min-height: 36px; outline: none; box-shadow: none; }
 .sm-search-pill entry,
 .sm-search-pill entry:focus,
 .sm-search-pill entry:focus-visible,
@@ -108,7 +108,7 @@ window, window.background, window.csd, window.sm-window, window.sm-window.backgr
     box-shadow: none;
     outline: none;
     min-height: 24px;
-    padding: 0 6px;
+    padding: 0 2px;
     margin: 0;
     font-size: 9;
 }
@@ -214,19 +214,66 @@ fn apply_live_css(provider: &CssProvider) {
     let css = format!(
         "
         window.sm-window, window.sm-window.background, window.sm-window.csd {{ background: transparent; background-image: none; border: none; box-shadow: none; }}
-        .sm-card {{ background-color: {bg}; background-clip: padding-box; color: {fg}; border: 2px solid {brd}; border-radius: 10px; }}
+        window.sm-window list.sm-list,
+        window.sm-window list.sm-list row,
+        window.sm-window list.sm-list row:hover,
+        window.sm-window list.sm-list row:active,
+        window.sm-window list.sm-list row:focus,
+        window.sm-window list.sm-list row:focus-visible,
+        window.sm-window list.sm-list row:selected,
+        window.sm-window list.sm-list row:selected:hover,
+        window.sm-window list.sm-list row:selected:focus,
+        window.sm-window list.sm-list row:selected:focus-visible {{
+            background: transparent;
+            background-color: transparent;
+            background-image: none;
+            border: none;
+            outline: none;
+            outline-width: 0;
+            box-shadow: none;
+        }}
+
+        scrollbar, scrollbar trough, scrollbar slider {{ min-width: 0; min-height: 0; opacity: 0; background: transparent; border: none; }}
+        .sm-card {{ background-color: transparent; background-image: none; color: {fg}; border: none; border-radius: 22px; }}
         .sm-ascii-pill {{ background-color: {acc_soft}; color: {acc}; border: 1px solid {acc_mid}; }}
         .sm-search-badge {{ background: transparent; border: none; color: {fg}; opacity: 0.55; font-size: 8.5pt; padding: 0 4px; }}
         .sm-page-dot {{ min-width: 7px; min-height: 7px; padding: 0; border-radius: 999px; background-color: rgba(255,255,255,0.22); border: none; }}
 .sm-page-dot.active {{ background-color: rgba(255,255,255,0.85); }}
 .sm-clear-btn {{ color: {fg}; opacity: 0.7; }}
         .sm-clear-btn:hover {{ background-color: {surf_hover}; opacity: 1.0; }}
-        .sm-section-card {{ background-color: {surf_card}; border: 1px solid {brd_soft}; }}
-        .sm-place-chip {{ background-color: {surf}; color: {fg}; }}
+        .sm-section-card {{ background-color: transparent; background-image: none; border: none; border-radius: 20px; padding: 12px; }}
+        .sm-dock-shelf {{ background-color: transparent; background-image: none; border: none; border-radius: 16px; padding: 6px 8px; }}
+        .sm-bento-card {{ background-color: transparent; background-image: none; border: none; border-radius: 20px; padding: 14px; }}
+        .sm-dock-rail {{ background-color: transparent; background-image: none; border: none; border-radius: 999px; padding: 10px 7px; }}
+        .sm-list-rail {{ background-color: transparent; background-image: none; border: none; border-radius: 20px; padding: 10px 8px; }}
+        .sm-app-ico-box {{ background: transparent; border: none; min-width: 28px; min-height: 28px; }}
+        .sm-row {{ background-color: transparent; background-image: none; border: none; border-radius: 12px; padding: 4px 8px; }}
+        .sm-app-name-pill {{ background: transparent; border: none; padding: 0 4px; min-height: 30px; }}
+        .sm-search-ico-box {{ background-color: transparent; border: none; min-width: 24px; min-height: 24px; padding-left: 4px; }}
+        .sm-bento-clock {{ font-size: 26pt; font-weight: 800; color: {fg}; }}
+        .sm-bento-date {{ font-size: 9.2pt; font-weight: 600; color: {fg}; opacity: 0.75; }}
+        .sm-bento-hdr {{ font-size: 8.5pt; font-weight: 700; letter-spacing: 0.04em; color: {fg}; opacity: 0.65; }}
+        .sm-bento-val {{ font-size: 9.5pt; font-weight: 700; color: {fg}; }}
+        .sm-bento-sub {{ font-size: 8.5pt; color: {fg}; opacity: 0.72; }}
+        progressbar.sm-sys-bar trough {{
+            background-color: rgba(255, 255, 255, 0.10);
+            border-radius: 999px;
+            min-height: 6px;
+        }}
+        progressbar.sm-sys-bar progress {{
+            background-color: {acc};
+            border-radius: 999px;
+            min-height: 6px;
+        }}
+        .sm-sys-row-lbl {{ font-size: 8.5pt; font-weight: 600; color: {fg}; opacity: 0.78; }}
+        .sm-sys-row-val {{ font-size: 8.5pt; font-weight: 700; color: {fg}; }}
+
+
+        .sm-place-chip {{ background-color: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); color: {fg}; }}
         .sm-place-chip:hover {{ background-color: {acc}; color: {bg}; }}
-        .sm-grid-tile {{ min-width: 68px; min-height: 68px; padding: 4px; border-radius: 6px; background-color: {surf}; border: 1px solid {brd_soft}; color: {fg}; }}
-        .sm-grid-tile:hover {{ background-color: {surf_hover}; border-color: {acc_mid}; }}
-        .sm-pin-btn {{ min-width: 48px; min-height: 48px; padding: 2px; border-radius: 6px; background-color: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09); color: {fg}; }}
+        .sm-grid-tile {{ min-width: 66px; min-height: 66px; padding: 4px; border-radius: 15px; background-color: transparent; background-image: none; border: 1px solid transparent; color: {fg}; }}
+        .sm-grid-tile:hover {{ background-color: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.24); }}
+        .sm-pin-btn {{ min-width: 68px; min-height: 68px; padding: 6px; border-radius: 14px; background-color: rgba(255, 255, 255, 0.05); background-image: none; border: 1px solid rgba(255, 255, 255, 0.10); color: {fg}; }}
         .sm-pin-btn:hover {{ background-color: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.22); background-color: {surf}; color: {acc}; }}
         list.sm-list row {{
             background: transparent;
@@ -240,20 +287,17 @@ fn apply_live_css(provider: &CssProvider) {
             box-shadow: none;
         }}
         list.sm-list row:hover {{ background-color: {surf_hover}; }}
-        list.sm-list row:selected {{
-            background-color: {acc_soft};
-            color: {fg};
-            border: 1px solid {acc_mid};
-        }}
+        window.sm-window list.sm-list > row:selected, window.sm-window list.sm-list > row:selected:focus, window.sm-window list.sm-list > row:selected:hover {{ background: transparent; background-color: transparent; background-image: none; box-shadow: none; outline: none; color: {fg}; border: none; border-radius: 14px; }}
         list.sm-list row:selected .sm-row-title {{ color: {acc}; }}
         .sm-math-val {{ color: {acc}; }}
-        .sm-search-pill {{ background-color: {surf_card}; border: 1px solid {brd_soft}; }}
-        .sm-search-pill:focus-within {{ background-color: {surf_card}; border: 1px solid {brd_soft}; }}
+        .sm-search-pill {{ background-color: transparent; background-image: none; border: none; border-radius: 999px; padding: 4px 12px 4px 14px; min-height: 40px; }}
+        .sm-search-pill:focus-within {{ background-color: rgba(255, 255, 255, 0.05); background-image: none; border: none; border-radius: 999px; padding: 4px 12px 4px 14px; min-height: 40px; }}
         .sm-search-box {{ min-width: 28px; max-width: 28px; min-height: 28px; max-height: 28px; padding: 0; margin: 0; border-radius: 8px; background: transparent; background-image: none; border: none; box-shadow: none; color: {fg}; opacity: 0.65; }}
         .sm-search-pill entry {{ color: {fg}; caret-color: {acc}; }}
-        .sm-search-pill button.sm-dock-btn, .sm-dock-btn {{ background-color: {surf}; background-clip: padding-box; color: {fg}; border: 1px solid {brd_soft}; }}
-        .sm-dock-btn:hover {{ background-color: {acc}; color: {bg}; border-color: {acc}; }}
-        .sm-ctx-box {{ background-color: {bg}; color: {fg}; border: 2px solid {acc}; }}
+        .sm-search-pill button.sm-dock-btn, .sm-dock-btn {{ background-color: transparent; background-image: none; color: {fg}; border: none; border-radius: 999px; padding: 0; min-width: 40px; min-height: 40px; }}
+        .sm-dock-btn:hover {{ background-color: rgba(255, 255, 255, 0.15); color: #ffffff; }}
+        .sm-dock-btn.danger:hover {{ background-color: rgba(243, 139, 168, 0.24); color: #f38ba8; }}
+        .sm-ctx-box {{ background-color: rgba(14, 17, 26, 0.92); color: {fg}; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 14px; }}
         .sm-ctx-btn {{ color: {fg}; }}
         .sm-ctx-btn:hover {{ background-color: {surf}; color: {acc}; }}
         .sm-ctx-btn.danger:hover {{ background-color: rgba(243, 139, 168, 0.2); color: #f38ba8; }}
@@ -265,8 +309,6 @@ fn apply_live_css(provider: &CssProvider) {
         surf = surf,
         fg = fg,
         acc = acc,
-        brd = brd,
-        surf_card = hex_to_rgba(&surf, 0.55),
         surf_hover = hex_to_rgba(&surf, 0.55),
         brd_soft = hex_to_rgba(&brd, 0.45),
         acc_soft = hex_to_rgba(&acc, 0.18),
@@ -902,7 +944,7 @@ fn rebuild_ui(
     dots_row: &GtkBox,
     page_rc: &Rc<Cell<usize>>,
     paged_apps_rc: &Rc<RefCell<Vec<AppEntry>>>,
-pinned_row: &GtkBox,
+pinned_row: &gtk4::FlowBox,
 list: &ListBox,
 all_apps: &Rc<RefCell<Vec<AppEntry>>>,
 query: &str,
@@ -953,7 +995,7 @@ launch_app(&app_c, false);
 h();
 });
 attach_ctx_menu(&btn, app, on_reload.clone(), hide_panel.clone());
-pinned_row.append(&btn);
+pinned_row.insert(&btn, -1);
 }
 }
 let mut items: Vec<ResultItem> = Vec::new();
@@ -1000,47 +1042,64 @@ is_dir,
 }
 }
 *shown_items.borrow_mut() = items.clone();
-        let is_searching = !query.trim().is_empty();
-        if is_searching {
-            grid_scroll.set_visible(false);
-            dots_row.set_visible(false);
-            scroll.set_visible(true);
-            for item in items.iter().take(24) {
-                let row = ListBoxRow::new();
-                let hb = GtkBox::new(Orientation::Horizontal, 10);
-                hb.add_css_class("sm-row");
-                match item {
-                    ResultItem::Math { expr, value } => {
-                        let ico = GtkImage::from_icon_name("accessories-calculator-symbolic"); ico.set_pixel_size(22); hb.append(&ico);
-                        let title = Label::new(Some(&format!("= {}", value))); title.add_css_class("sm-math-val"); title.set_xalign(0.0); title.set_hexpand(true); hb.append(&title);
-                        let desc = Label::new(Some(&format!("{} (Enter to copy)", expr))); desc.add_css_class("sm-row-sub"); hb.append(&desc);
-                    }
-                    ResultItem::File { name, path, is_dir } => {
-                        let ico = GtkImage::from_icon_name(if *is_dir { "folder-symbolic" } else { "text-x-generic-symbolic" }); ico.set_pixel_size(22); hb.append(&ico);
-                        let title = Label::new(Some(name)); title.add_css_class("sm-row-title"); title.set_xalign(0.0); title.set_hexpand(true); title.set_ellipsize(gtk4::pango::EllipsizeMode::End); hb.append(&title);
-                        let parent_hint = path.parent().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-                        let desc = Label::new(Some(&parent_hint)); desc.add_css_class("sm-row-sub"); hb.append(&desc);
-                    }
-                    ResultItem::App(app) => {
-                        let ico = make_app_icon(&app.icon, 26); hb.append(&ico);
-                        let title = Label::new(Some(&app.name)); title.add_css_class("sm-row-title"); title.set_xalign(0.0); title.set_hexpand(true); title.set_ellipsize(gtk4::pango::EllipsizeMode::End); hb.append(&title);
-                        if !app.generic.is_empty() {
-                            let desc = Label::new(Some(&app.generic)); desc.add_css_class("sm-row-sub"); desc.set_xalign(1.0); desc.set_ellipsize(gtk4::pango::EllipsizeMode::End); desc.set_max_width_chars(18); hb.append(&desc);
-                        }
-                        attach_ctx_menu(&row, app, on_reload.clone(), hide_panel.clone());
-                    }
+        scroll.set_visible(true);
+        let limit = if query.trim().is_empty() { 80 } else { 32 };
+        for item in items.iter().take(limit) {
+            let row = ListBoxRow::new();
+            let hb = GtkBox::new(Orientation::Horizontal, 8);
+            hb.add_css_class("sm-row");
+            match item {
+                ResultItem::Math { expr, value } => {
+                    let ico_box = GtkBox::new(Orientation::Horizontal, 0);
+                    ico_box.add_css_class("sm-app-ico-box");
+                    ico_box.set_size_request(30, 30);
+                    let ico = GtkImage::from_icon_name("accessories-calculator-symbolic"); ico.set_pixel_size(18); ico.set_hexpand(true); ico_box.append(&ico);
+                    hb.append(&ico_box);
+                    let title = Label::new(Some(&format!("= {} ({})", value, expr))); title.add_css_class("sm-math-val"); title.set_xalign(0.0); title.set_hexpand(true); title.set_ellipsize(gtk4::pango::EllipsizeMode::End); hb.append(&title);
                 }
-                row.set_child(Some(&hb));
-                list.append(&row);
+                ResultItem::File { name, is_dir, .. } => {
+                    let ico_box = GtkBox::new(Orientation::Horizontal, 0);
+                    ico_box.add_css_class("sm-app-ico-box");
+                    ico_box.set_size_request(30, 30);
+                    let ico = GtkImage::from_icon_name(if *is_dir { "folder-symbolic" } else { "text-x-generic-symbolic" }); ico.set_pixel_size(18); ico.set_hexpand(true); ico_box.append(&ico);
+                    hb.append(&ico_box);
+                    let title = Label::new(Some(name)); title.add_css_class("sm-row-title"); title.set_xalign(0.0); title.set_hexpand(true); title.set_ellipsize(gtk4::pango::EllipsizeMode::End); hb.append(&title);
+                }
+                ResultItem::App(app) => {
+                    hb.set_spacing(10);
+                    hb.set_halign(Align::Fill);
+                    let ico_box = GtkBox::new(Orientation::Horizontal, 0);
+                    ico_box.add_css_class("sm-app-ico-box");
+                    ico_box.set_size_request(28, 28);
+                    ico_box.set_halign(Align::Start);
+                    ico_box.set_valign(Align::Center);
+                    let ico = make_app_icon(&app.icon, 20);
+                    ico.set_halign(Align::Center);
+                    ico.set_valign(Align::Center);
+                    ico.set_hexpand(true);
+                    ico_box.append(&ico);
+                    hb.append(&ico_box);
+                    let name_pill = GtkBox::new(Orientation::Horizontal, 0);
+                    name_pill.add_css_class("sm-app-name-pill");
+                    name_pill.set_hexpand(true);
+                    name_pill.set_halign(Align::Fill);
+                    let title = Label::new(Some(&app.name));
+                    title.add_css_class("sm-row-title");
+                    title.set_xalign(1.0);
+                    title.set_halign(Align::End);
+                    title.set_valign(Align::Center);
+                    title.set_hexpand(true);
+                    title.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+                    name_pill.append(&title);
+                    hb.append(&name_pill);
+                    attach_ctx_menu(&row, app, on_reload.clone(), hide_panel.clone());
+                }
             }
+            row.set_child(Some(&hb));
+            list.append(&row);
+        }
+        if !query.trim().is_empty() {
             if let Some(first) = list.row_at_index(0) { list.select_row(Some(&first)); }
-        } else {
-            scroll.set_visible(false);
-            grid_scroll.set_visible(true);
-            dots_row.set_visible(true);
-            let apps_only: Vec<AppEntry> = items.iter().filter_map(|it| if let ResultItem::App(a) = it { Some(a.clone()) } else { None }).collect();
-            *paged_apps_rc.borrow_mut() = apps_only.clone();
-            render_grid_page(&grid_flow, &dots_row, &apps_only, &page_rc, &on_reload, hide_panel);
         }
 }
 pub fn mount(app: &Application) {
@@ -1093,69 +1152,17 @@ card.add_css_class("sm-card");
 card.set_margin_start(14);
 card.set_margin_bottom(14);
 
-let left_col = GtkBox::new(Orientation::Vertical, 8);
-left_col.set_hexpand(true);
+let main_left = GtkBox::new(Orientation::Vertical, 10);
+main_left.set_hexpand(true);
+main_left.set_vexpand(true);
 
-let search_pill = GtkBox::new(Orientation::Horizontal, 6);
-search_pill.add_css_class("sm-search-pill");
-search_pill.set_hexpand(true);
-let search = Entry::new();
-search.set_placeholder_text(Some("Search apps, files, math..."));
-search.set_hexpand(true); search.set_width_chars(1);
-let match_badge = Label::new(Some("")); match_badge.add_css_class("sm-search-badge"); match_badge.set_visible(false);
-let clear_btn = Button::new(); clear_btn.add_css_class("sm-clear-btn"); clear_btn.set_has_frame(false); clear_btn.set_can_focus(false); clear_btn.set_size_request(28, 28); clear_btn.set_valign(Align::Center); clear_btn.set_halign(Align::Center); clear_btn.set_visible(false);
-let clear_ico = GtkImage::from_icon_name("window-close-symbolic"); clear_ico.set_pixel_size(13); clear_btn.set_child(Some(&clear_ico));
-{ let s_c = search.clone(); clear_btn.connect_clicked(move |_| { s_c.set_text(""); s_c.grab_focus(); }); }
-let search_box_btn = Button::new(); search_box_btn.add_css_class("sm-dock-btn"); search_box_btn.set_size_request(28, 28);
-search_box_btn.add_css_class("sm-search-box"); search_box_btn.set_can_focus(false);
-let search_icon = GtkImage::from_icon_name("system-search-symbolic"); search_icon.set_pixel_size(15); search_box_btn.set_child(Some(&search_icon));
-search_pill.append(&search); search_pill.append(&match_badge); search_pill.append(&clear_btn); search_pill.append(&search_icon);
-left_col.append(&search_pill);
+let top_workspace = GtkBox::new(Orientation::Horizontal, 10);
+top_workspace.set_hexpand(true);
+top_workspace.set_vexpand(true);
 
-let list_card = GtkBox::new(Orientation::Vertical, 0);
-list_card.add_css_class("sm-section-card");
-list_card.set_vexpand(true); list_card.set_hexpand(true);
-
-let grid_flow = gtk4::FlowBox::new();
-grid_flow.set_max_children_per_line(4);
-grid_flow.set_min_children_per_line(4);
-grid_flow.set_homogeneous(true);
-grid_flow.set_column_spacing(6);
-grid_flow.set_row_spacing(6);
-grid_flow.set_valign(Align::Start);
-grid_flow.set_halign(Align::Fill);
-grid_flow.set_selection_mode(SelectionMode::None);
-
-let grid_scroll = ScrolledWindow::new();
-grid_scroll.set_min_content_height(344); grid_scroll.set_vexpand(true); grid_scroll.set_hexpand(true);
-grid_scroll.set_policy(PolicyType::Never, PolicyType::Never);
-grid_scroll.set_child(Some(&grid_flow));
-
-let scroll = ScrolledWindow::new(); scroll.set_min_content_height(352); scroll.set_vexpand(true); scroll.set_hexpand(true);
-scroll.set_policy(PolicyType::Never, PolicyType::Automatic);
-scroll.set_kinetic_scrolling(true);
-scroll.set_visible(false);
-let list = ListBox::new(); list.set_selection_mode(SelectionMode::Single); list.add_css_class("sm-list");
-scroll.set_child(Some(&list));
-
-list_card.append(&grid_scroll);
-list_card.append(&scroll);
-left_col.append(&list_card);
-
-let dots_row = GtkBox::new(Orientation::Horizontal, 6);
-dots_row.set_halign(Align::Center);
-left_col.append(&dots_row);
-
-let pinned_card = GtkBox::new(Orientation::Horizontal, 0);
-pinned_card.add_css_class("sm-section-card");
-pinned_card.set_halign(Align::Fill);
-let pinned_row = GtkBox::new(Orientation::Horizontal, 6);
-pinned_row.set_homogeneous(true); pinned_row.set_hexpand(true);
-pinned_card.append(&pinned_row);
-left_col.append(&pinned_card);
-
-let right_bar = GtkBox::new(Orientation::Vertical, 10);
-right_bar.add_css_class("sm-section-card");
+let right_bar = GtkBox::new(Orientation::Vertical, 0);
+right_bar.set_valign(Align::Fill);
+right_bar.add_css_class("sm-dock-rail");
 right_bar.set_vexpand(true);
 
 let make_side_btn = |icons: &[&str], tip: &str| -> Button {
@@ -1163,6 +1170,7 @@ let make_side_btn = |icons: &[&str], tip: &str| -> Button {
     b.add_css_class("sm-dock-btn");
     b.set_size_request(40, 40);
     b.set_halign(Align::Center);
+    b.set_valign(Align::Center);
     b.set_tooltip_text(Some(tip));
     let chosen = if let Some(disp) = gtk4::gdk::Display::default() {
         let theme = gtk4::IconTheme::for_display(&disp);
@@ -1174,22 +1182,226 @@ let make_side_btn = |icons: &[&str], tip: &str| -> Button {
     b
 };
 
-let btn_profile = make_side_btn(&["avatar-default-symbolic", "system-users-symbolic"], "User & Appearance");
-let side_spacer = GtkBox::new(Orientation::Vertical, 0); side_spacer.set_vexpand(true);
+let btn_profile = make_side_btn(&["avatar-default-symbolic", "system-users-symbolic"], "Profile");
+let btn_settings = make_side_btn(&["emblem-system-symbolic", "preferences-system-symbolic"], "Settings");
 let btn_sleep = make_side_btn(&["weather-clear-night-symbolic"], "Sleep");
-let btn_lock = make_side_btn(&["system-lock-screen-symbolic"], "Lock Screen");
 let btn_reboot = make_side_btn(&["system-reboot-symbolic"], "Reboot");
-let btn_power = make_side_btn(&["system-shutdown-symbolic"], "Shutdown");
+let btn_restart = make_side_btn(&["preferences-desktop-wallpaper-symbolic", "application-x-executable-symbolic", "system-run-symbolic"], "Restart Shell");
+let btn_power = make_side_btn(&["system-shutdown-symbolic"], "Power Off");
+btn_power.add_css_class("danger");
 
-right_bar.append(&btn_profile);
-right_bar.append(&side_spacer);
-right_bar.append(&btn_sleep);
-right_bar.append(&btn_lock);
-right_bar.append(&btn_reboot);
-right_bar.append(&btn_power);
+let dock_btns_list = [&btn_profile, &btn_settings, &btn_sleep, &btn_reboot, &btn_restart, &btn_power];
+for (i, b) in dock_btns_list.iter().enumerate() {
+    right_bar.append(*b);
+    if i + 1 < dock_btns_list.len() {
+        let sp = GtkBox::new(Orientation::Vertical, 0);
+        sp.set_vexpand(true);
+        right_bar.append(&sp);
+    }
+}
+top_workspace.append(&right_bar);
 
-card.append(&left_col);
-card.append(&right_bar);
+let bento_grid = GtkBox::new(Orientation::Horizontal, 10);
+bento_grid.set_hexpand(true);
+bento_grid.set_vexpand(true);
+
+let bento_col_l = GtkBox::new(Orientation::Vertical, 10);
+bento_col_l.set_hexpand(true);
+bento_col_l.set_vexpand(true);
+
+let w_clock = GtkBox::new(Orientation::Vertical, 4);
+w_clock.add_css_class("sm-bento-card");
+w_clock.set_size_request(182, 134);
+w_clock.set_hexpand(true);
+let lbl_clock_hdr = Label::new(Some("CLOCK"));
+lbl_clock_hdr.add_css_class("sm-bento-hdr");
+lbl_clock_hdr.set_xalign(0.5);
+lbl_clock_hdr.set_halign(Align::Center);
+let lbl_clock_time = Label::new(Some("01:14"));
+lbl_clock_time.add_css_class("sm-bento-clock");
+lbl_clock_time.set_xalign(0.5);
+lbl_clock_time.set_halign(Align::Center);
+lbl_clock_time.set_valign(Align::Center);
+lbl_clock_time.set_vexpand(true);
+let lbl_clock_date = Label::new(Some("Sunday, Dec 27"));
+lbl_clock_date.add_css_class("sm-bento-date");
+lbl_clock_date.set_xalign(0.5);
+lbl_clock_date.set_halign(Align::Center);
+w_clock.append(&lbl_clock_hdr);
+w_clock.append(&lbl_clock_time);
+w_clock.append(&lbl_clock_date);
+
+let w_sys = GtkBox::new(Orientation::Vertical, 8);
+w_sys.add_css_class("sm-bento-card");
+w_sys.set_size_request(182, 226);
+w_sys.set_hexpand(true);
+w_sys.set_vexpand(true);
+let lbl_sys_hdr = Label::new(Some("SYSTEM"));
+lbl_sys_hdr.add_css_class("sm-bento-hdr");
+lbl_sys_hdr.set_xalign(0.5);
+lbl_sys_hdr.set_halign(Align::Center);
+
+let make_meter = |name: &str| -> (GtkBox, Label, gtk4::ProgressBar) {
+    let col = GtkBox::new(Orientation::Vertical, 3);
+    let top = GtkBox::new(Orientation::Horizontal, 4);
+    let k = Label::new(Some(name));
+    k.add_css_class("sm-sys-row-lbl");
+    k.set_xalign(0.0);
+    k.set_hexpand(true);
+    let v = Label::new(Some("0%"));
+    v.add_css_class("sm-sys-row-val");
+    v.set_xalign(1.0);
+    top.append(&k);
+    top.append(&v);
+    let bar = gtk4::ProgressBar::new();
+    bar.add_css_class("sm-sys-bar");
+    bar.set_fraction(0.2);
+    col.append(&top);
+    col.append(&bar);
+    (col, v, bar)
+};
+
+let (cpu_box, lbl_cpu, bar_cpu) = make_meter("CPU LOAD");
+let (ram_box, lbl_ram, bar_ram) = make_meter("MEMORY");
+let (bat_box, lbl_bat, bar_bat) = make_meter("BATTERY");
+
+let sys_sp = GtkBox::new(Orientation::Vertical, 0);
+sys_sp.set_vexpand(true);
+let lbl_up = Label::new(Some("Uptime: 0h 0m"));
+lbl_up.add_css_class("sm-bento-sub");
+lbl_up.set_xalign(0.5);
+lbl_up.set_halign(Align::Center);
+
+w_sys.append(&lbl_sys_hdr);
+w_sys.append(&cpu_box);
+w_sys.append(&ram_box);
+w_sys.append(&bat_box);
+w_sys.append(&sys_sp);
+w_sys.append(&lbl_up);
+
+bento_col_l.append(&w_clock);
+bento_col_l.append(&w_sys);
+
+let bento_col_r = GtkBox::new(Orientation::Vertical, 10);
+bento_col_r.set_hexpand(true);
+bento_col_r.set_vexpand(true);
+
+let w_pinned = GtkBox::new(Orientation::Vertical, 8);
+w_pinned.add_css_class("sm-bento-card");
+w_pinned.set_size_request(182, 226);
+w_pinned.set_hexpand(true);
+w_pinned.set_vexpand(true);
+let lbl_pin_hdr = Label::new(Some("PINNED"));
+lbl_pin_hdr.add_css_class("sm-bento-hdr");
+lbl_pin_hdr.set_xalign(0.5);
+lbl_pin_hdr.set_halign(Align::Center);
+let pinned_row = gtk4::FlowBox::new();
+pinned_row.set_max_children_per_line(2);
+pinned_row.set_min_children_per_line(2);
+pinned_row.set_homogeneous(true);
+pinned_row.set_column_spacing(10);
+pinned_row.set_row_spacing(10);
+pinned_row.set_selection_mode(SelectionMode::None);
+pinned_row.set_halign(Align::Center);
+pinned_row.set_valign(Align::Center);
+pinned_row.set_hexpand(true);
+pinned_row.set_vexpand(true);
+w_pinned.append(&lbl_pin_hdr);
+w_pinned.append(&pinned_row);
+
+let w_media = GtkBox::new(Orientation::Vertical, 6);
+w_media.add_css_class("sm-bento-card");
+w_media.set_size_request(182, 134);
+w_media.set_hexpand(true);
+let lbl_med_hdr = Label::new(Some("NOW PLAYING"));
+lbl_med_hdr.add_css_class("sm-bento-hdr");
+lbl_med_hdr.set_xalign(0.5);
+lbl_med_hdr.set_halign(Align::Center);
+let lbl_med_title = Label::new(Some("No active media"));
+lbl_med_title.add_css_class("sm-bento-val");
+lbl_med_title.set_xalign(0.5);
+lbl_med_title.set_halign(Align::Center);
+lbl_med_title.set_valign(Align::Center);
+lbl_med_title.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+lbl_med_title.set_vexpand(true);
+let med_btns = GtkBox::new(Orientation::Horizontal, 10);
+med_btns.set_halign(Align::Center);
+med_btns.set_valign(Align::Center);
+let btn_prev = make_side_btn(&["media-skip-backward-symbolic"], "Previous");
+btn_prev.set_size_request(32, 32);
+let btn_play = make_side_btn(&["media-playback-start-symbolic"], "Play/Pause");
+btn_play.set_size_request(32, 32);
+let btn_next = make_side_btn(&["media-skip-forward-symbolic"], "Next");
+btn_next.set_size_request(32, 32);
+btn_prev.connect_clicked(|_| spawn_bg("playerctl", &["previous"]));
+btn_play.connect_clicked(|_| spawn_bg("playerctl", &["play-pause"]));
+btn_next.connect_clicked(|_| spawn_bg("playerctl", &["next"]));
+med_btns.append(&btn_prev);
+med_btns.append(&btn_play);
+med_btns.append(&btn_next);
+w_media.append(&lbl_med_hdr);
+w_media.append(&lbl_med_title);
+w_media.append(&med_btns);
+
+bento_col_r.append(&w_pinned);
+bento_col_r.append(&w_media);
+
+bento_grid.append(&bento_col_l);
+bento_grid.append(&bento_col_r);
+top_workspace.append(&bento_grid);
+main_left.append(&top_workspace);
+
+let search_pill = GtkBox::new(Orientation::Horizontal, 6);
+search_pill.add_css_class("sm-search-pill");
+search_pill.set_hexpand(true);
+let search_icon = GtkImage::from_icon_name("system-search-symbolic");
+search_icon.set_pixel_size(15);
+search_icon.set_hexpand(false);
+search_icon.set_valign(Align::Center);
+
+let search = Entry::new();
+search.set_placeholder_text(Some("Search apps, files, math..."));
+gtk4::prelude::EditableExt::set_alignment(&search, 0.0);
+search.set_halign(Align::Fill);
+search.set_hexpand(true);
+search.set_width_chars(1);
+let match_badge = Label::new(Some("")); match_badge.add_css_class("sm-search-badge"); match_badge.set_visible(false);
+let clear_btn = Button::new(); clear_btn.add_css_class("sm-clear-btn"); clear_btn.set_has_frame(false); clear_btn.set_can_focus(false); clear_btn.set_size_request(28, 28); clear_btn.set_valign(Align::Center); clear_btn.set_halign(Align::Center); clear_btn.set_visible(false);
+let clear_ico = GtkImage::from_icon_name("window-close-symbolic"); clear_ico.set_pixel_size(13); clear_btn.set_child(Some(&clear_ico));
+{ let s_c = search.clone(); clear_btn.connect_clicked(move |_| { s_c.set_text(""); s_c.grab_focus(); }); }
+let search_box_btn = Button::new(); search_box_btn.set_visible(false);
+
+search_pill.append(&search_icon);
+search_pill.append(&search);
+search_pill.append(&match_badge);
+search_pill.append(&clear_btn);
+main_left.append(&search_pill);
+
+let right_list_rail = GtkBox::new(Orientation::Vertical, 6);
+right_list_rail.add_css_class("sm-list-rail");
+right_list_rail.set_size_request(228, -1);
+right_list_rail.set_vexpand(true);
+
+let grid_flow = gtk4::FlowBox::new();
+grid_flow.set_visible(false);
+let grid_scroll = ScrolledWindow::new();
+grid_scroll.set_visible(false);
+let dots_row = GtkBox::new(Orientation::Horizontal, 0);
+dots_row.set_visible(false);
+
+let scroll = ScrolledWindow::new();
+scroll.set_vexpand(true);
+scroll.set_hexpand(true);
+scroll.set_policy(PolicyType::Never, PolicyType::External);
+scroll.set_kinetic_scrolling(true);
+let list = ListBox::new();
+list.set_selection_mode(SelectionMode::Single);
+list.add_css_class("sm-list");
+scroll.set_child(Some(&list));
+right_list_rail.append(&scroll);
+
+card.append(&main_left);
+card.append(&right_list_rail);
 
 let ascii_badge = Label::new(None);
 let top_revealer = Revealer::new();
@@ -1198,12 +1410,286 @@ let btn_term = Button::new();
 let btn_theme = Button::new();
 let page_rc: Rc<Cell<usize>> = Rc::new(Cell::new(0));
 let paged_apps_rc: Rc<RefCell<Vec<AppEntry>>> = Rc::new(RefCell::new(Vec::new()));
-let slide_rev = Revealer::builder().transition_type(RevealerTransitionType::Crossfade).transition_duration(150).reveal_child(false).build();
+let slide_rev = Revealer::builder().transition_type(RevealerTransitionType::Crossfade).transition_duration(190).reveal_child(false).build();
 let overlay = gtk4::Overlay::new();
-let backdrop = GtkBox::new(Orientation::Vertical, 0);
-backdrop.set_hexpand(true); backdrop.set_vexpand(true);
+let backdrop = gtk4::DrawingArea::new();
+backdrop.set_hexpand(true);
+backdrop.set_vexpand(true);
+backdrop.set_can_target(false);
+
+type MenuGlassCache = (i32, i32, i32, i32, String, gtk4::cairo::ImageSurface);
+let live_behind_ref: Rc<RefCell<Option<Rc<Vec<u8>>>>> = Rc::new(RefCell::new(None));
+let live_behind_draw = live_behind_ref.clone();
+let live_behind_show = live_behind_ref.clone();
+let live_behind_tick = live_behind_ref.clone();
+let menu_cache: Rc<RefCell<Vec<MenuGlassCache>>> = Rc::new(RefCell::new(Vec::new()));
+let menu_cache_show = menu_cache.clone();
+{
+    let cache_c = menu_cache.clone();
+    let card_ref = card.clone();
+    backdrop.set_draw_func(move |area, cr, w, h| {
+        if w <= 4 || h <= 4 { return; }
+        let Some(cb) = card_ref.compute_bounds(area) else { return; };
+        let bx = cb.x() as f64;
+        let by = cb.y() as f64;
+        let bw = cb.width() as f64;
+        let bh = cb.height() as f64;
+        if bw <= 20.0 || bh <= 20.0 { return; }
+
+        cr.set_antialias(gtk4::cairo::Antialias::Best);
+
+        let mut sw = w;
+        let mut sh = h;
+        if let Some(d) = gtk4::gdk::Display::default() {
+            if let Some(mon) = d.monitors().item(0).and_downcast::<gtk4::gdk::Monitor>() {
+                let g = mon.geometry();
+                if g.width() > 0 && g.height() > 0 { sw = g.width(); sh = g.height(); }
+            }
+        }
+        let off_x = ((sw - w) / 2).max(0);
+        let off_y = ((sh - h) / 2).max(0);
+        let wstamp = crate::glass::cc_wall_stamp();
+        let wall_opt = crate::glass::cc_get_wallpaper(sw, sh);
+
+        let pi = std::f64::consts::PI;
+        let draw_rrect = |cr: &gtk4::cairo::Context, x: f64, y: f64, rw: f64, rh: f64, rr: f64| {
+            let r = rr.min(rw * 0.5).min(rh * 0.5).max(0.0);
+            cr.new_sub_path();
+            cr.arc(x + rw - r, y + r, r, -0.5 * pi, 0.0);
+            cr.arc(x + rw - r, y + rh - r, r, 0.0, 0.5 * pi);
+            cr.arc(x + r, y + rh - r, r, 0.5 * pi, pi);
+            cr.arc(x + r, y + r, r, pi, 1.5 * pi);
+            cr.close_path();
+        };
+
+                let mut next_cache: Vec<MenuGlassCache> = Vec::new();
+        let mut section_cards: Vec<(f64, f64, f64, f64)> = Vec::new();
+        let mut search_pills: Vec<(f64, f64, f64, f64)> = Vec::new();
+        let mut sel_items: Vec<(f64, f64, f64, f64, bool)> = Vec::new();
+        let mut dock_btns: Vec<(f64, f64, f64, f64)> = Vec::new();
+        let mut list_vp: Option<(f64, f64, f64, f64)> = None;
+
+        let mut stack: Vec<gtk4::Widget> = vec![card_ref.clone().upcast()];
+        while let Some(node) = stack.pop() {
+            let mut ch_w = node.first_child();
+            while let Some(child) = ch_w {
+                if child.is_visible() {
+                    if child.has_css_class("sm-bento-card") || child.has_css_class("sm-dock-rail") || child.has_css_class("sm-list-rail") {
+                        if let Some(b) = child.compute_bounds(area) {
+                            if b.width() >= 20.0 && b.height() >= 20.0 {
+                                section_cards.push((b.x() as f64, b.y() as f64, b.width() as f64, b.height() as f64));
+                            }
+                        }
+                        stack.push(child.clone());
+                    } else if child.has_css_class("sm-search-pill") || child.has_css_class("sm-dock-shelf") {
+                        if let Some(b) = child.compute_bounds(area) {
+                            if b.width() >= 20.0 && b.height() >= 20.0 {
+                                search_pills.push((b.x() as f64, b.y() as f64, b.width() as f64, b.height() as f64));
+                            }
+                        }
+                    } else if child.is::<gtk4::ListBoxRow>() && (child.state_flags().contains(gtk4::StateFlags::SELECTED) || child.state_flags().contains(gtk4::StateFlags::PRELIGHT)) {
+                        if let Some(b) = child.compute_bounds(area) {
+                            if b.width() >= 20.0 && b.height() >= 20.0 {
+                                sel_items.push((b.x() as f64, b.y() as f64, b.width() as f64, b.height() as f64, true));
+                            }
+                        }
+                    } else if (child.has_css_class("sm-grid-tile") || child.has_css_class("sm-pin-btn"))
+                        && (child.has_focus() || child.state_flags().contains(gtk4::StateFlags::PRELIGHT))
+                    {
+                        if let Some(b) = child.compute_bounds(area) {
+                            if b.width() >= 20.0 && b.height() >= 20.0 {
+                                sel_items.push((b.x() as f64, b.y() as f64, b.width() as f64, b.height() as f64, false));
+                            }
+                        }
+                    } else if child.has_css_class("sm-dock-btn") {
+                        if let Some(b) = child.compute_bounds(area) {
+                            if b.width() >= 18.0 && b.height() >= 18.0 {
+                                dock_btns.push((b.x() as f64, b.y() as f64, b.width() as f64, b.height() as f64));
+                            }
+                        }
+                    } else if child.is::<gtk4::ScrolledWindow>() {
+                        if let Some(b) = child.compute_bounds(area) {
+                            if b.width() >= 20.0 && b.height() >= 20.0 {
+                                list_vp = Some((b.x() as f64, b.y() as f64, b.width() as f64, b.height() as f64));
+                            }
+                        }
+                        stack.push(child.clone());
+                    } else {
+                        stack.push(child.clone());
+                    }
+                }
+                ch_w = child.next_sibling();
+            }
+        }
+
+        if section_cards.is_empty() {
+            section_cards.push((bx, by, bw, bh));
+        }
+
+        let draw_specular_rim = |cr: &gtk4::cairo::Context, rx: f64, ry: f64, rw: f64, rh: f64, rr: f64, alpha: f64| {
+            cr.save().ok();
+            draw_rrect(cr, rx + 0.5, ry + 0.5, rw - 1.0, rh - 1.0, (rr - 0.5).max(1.0));
+            let rim = gtk4::cairo::LinearGradient::new(rx, ry, rx + rw, ry + rh);
+            rim.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, alpha);
+            rim.add_color_stop_rgba(0.26, 1.0, 1.0, 1.0, alpha * 0.40);
+            rim.add_color_stop_rgba(0.55, 1.0, 1.0, 1.0, 0.04);
+            rim.add_color_stop_rgba(0.80, 0.85, 0.94, 1.0, alpha * 0.16);
+            rim.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, alpha * 0.48);
+            let _ = cr.set_source(&rim);
+            cr.set_line_width(1.0);
+            let _ = cr.stroke();
+            cr.restore().ok();
+        };
+
+        for &(sx, sy, sw_c, sh_c) in &section_cards {
+            let cx = off_x + sx.round() as i32;
+            let cy = off_y + sy.round() as i32;
+            let cw = sw_c.round() as i32;
+            let ch = sh_c.round() as i32;
+
+            if let Some(surf) = cache_c
+                .borrow()
+                .iter()
+                .find(|(ox, oy, ow, oh, ws, _)| *ox == cx && *oy == cy && *ow == cw && *oh == ch && ws == &wstamp)
+                .map(|(_, _, _, _, _, s)| s.clone())
+                .or_else(|| crate::glass::render_cc_liquid_glass(wall_opt.as_deref().map(|v| v.as_slice()), sw, sh, cx, cy, cw, ch, 20.0))
+            {
+                cr.save().ok();
+                draw_rrect(cr, sx, sy, sw_c, sh_c, 20.0);
+                cr.clip();
+                let _ = cr.set_source_surface(&surf, sx, sy);
+                let _ = cr.paint();
+                cr.restore().ok();
+
+                draw_specular_rim(cr, sx, sy, sw_c, sh_c, 20.0, 0.88);
+                next_cache.push((cx, cy, cw, ch, wstamp.clone(), surf));
+            }
+        }
+
+        let mut render_droplet = |cr: &gtk4::cairo::Context, ix: f64, iy: f64, iw: f64, ih: f64, ir: f64| {
+            let dcx = off_x + ix.round() as i32;
+            let dcy = off_y + iy.round() as i32;
+            let dcw = iw.round() as i32;
+            let dch = ih.round() as i32;
+            let qx = dcx & !3;
+            let qy = dcy & !3;
+
+            let dsurf = if let Some((_, _, _, _, _, s)) = cache_c
+                .borrow()
+                .iter()
+                .find(|(ox, oy, ow, oh, ws, _)| *ox == qx && *oy == qy && *ow == dcw && *oh == dch && ws == &wstamp)
+            {
+                s.clone()
+            } else if let Some(s) = crate::glass::render_cc_droplet_glass(wall_opt.as_deref().map(|v| v.as_slice()), sw, sh, qx, qy, dcw, dch, ir) {
+                s
+            } else {
+                return;
+            };
+
+            cr.save().ok();
+            draw_rrect(cr, ix, iy, iw, ih, ir);
+            cr.clip();
+            let _ = cr.set_source_surface(&dsurf, ix, iy);
+            let _ = cr.paint();
+            cr.restore().ok();
+
+            next_cache.push((qx, qy, dcw, dch, wstamp.clone(), dsurf));
+        };
+
+        for &(sx, sy, sw_p, sh_p) in &search_pills {
+            let srad = if sh_p <= 46.0 { sh_p * 0.5 } else { 16.0 };
+            render_droplet(cr, sx, sy, sw_p, sh_p, srad);
+            draw_specular_rim(cr, sx, sy, sw_p, sh_p, srad, 0.84);
+        }
+
+
+
+        for &(dx, dy, dw_p, dh_p) in &dock_btns {
+            let drad = dw_p.min(dh_p) * 0.5;
+            render_droplet(cr, dx, dy, dw_p, dh_p, drad);
+            draw_specular_rim(cr, dx, dy, dw_p, dh_p, drad, 0.78);
+        }
+
+        for &(tx, ty, tw_p, th_p, is_row) in &sel_items {
+            if is_row {
+                if let Some((vx, vy, vw, vh)) = list_vp {
+                    if ty + th_p <= vy || ty >= vy + vh {
+                        continue;
+                    }
+                    cr.save().ok();
+                    draw_rrect(cr, vx, vy, vw, vh, 14.0);
+                    cr.clip();
+                    render_droplet(cr, tx + 2.0, ty + 1.0, tw_p - 4.0, th_p - 2.0, 13.0);
+                    draw_specular_rim(cr, tx + 2.0, ty + 1.0, tw_p - 4.0, th_p - 2.0, 13.0, 0.92);
+                    cr.restore().ok();
+                }
+            } else {
+                render_droplet(cr, tx, ty, tw_p, th_p, 15.0);
+                draw_specular_rim(cr, tx, ty, tw_p, th_p, 15.0, 0.74);
+            }
+        }
+
+*cache_c.borrow_mut() = next_cache;
+});
+}
 overlay.set_child(Some(&backdrop));
-card.set_size_request(386, 526);
+{
+    let bd_sel = backdrop.clone();
+    list.connect_selected_rows_changed(move |_| {
+        bd_sel.queue_draw();
+    });
+    let bd_scr = backdrop.clone();
+    scroll.vadjustment().connect_value_changed(move |_| {
+        bd_scr.queue_draw();
+    });
+}
+{
+let bd_tick = backdrop.clone();
+let card_tick = card.clone();
+let win_tick = win.clone();
+let last_sig = Rc::new(RefCell::new(String::new()));
+let wctr = Rc::new(Cell::new(0u32));
+let cached_ws = Rc::new(RefCell::new(crate::glass::cc_wall_stamp()));
+backdrop.add_tick_callback(move |area, _| {
+if !win_tick.is_visible() {
+return gtk4::glib::ControlFlow::Continue;
+}
+let wt = wctr.get().wrapping_add(1);
+wctr.set(wt);
+if wt % 45 == 0 {
+*cached_ws.borrow_mut() = crate::glass::cc_wall_stamp();
+}
+let mut sig = cached_ws.borrow().clone();
+let mut st: Vec<gtk4::Widget> = vec![card_tick.clone().upcast()];
+while let Some(nd) = st.pop() {
+let mut ch = nd.first_child();
+while let Some(c) = ch {
+if c.is_visible() {
+                    let is_active_sel = (c.is::<gtk4::ListBoxRow>() && (c.state_flags().contains(gtk4::StateFlags::SELECTED) || c.state_flags().contains(gtk4::StateFlags::PRELIGHT)))
+|| ((c.has_css_class("sm-grid-tile") || c.has_css_class("sm-pin-btn"))
+&& (c.has_focus() || c.state_flags().contains(gtk4::StateFlags::PRELIGHT)));
+if c.has_css_class("sm-bento-card") || c.has_css_class("sm-dock-rail") || c.has_css_class("sm-list-rail")
+|| c.has_css_class("sm-search-pill") || c.has_css_class("sm-dock-shelf")
+|| c.has_css_class("sm-dock-btn")
+|| is_active_sel
+{
+if let Some(b) = c.compute_bounds(area) {
+sig.push_str(&format!("|{}:{:.1},{:.1},{:.1}x{:.1}", if is_active_sel { 1 } else { 0 }, b.x(), b.y(), b.width(), b.height()));
+}
+}
+st.push(c.clone());
+}
+ch = c.next_sibling();
+}
+}
+if *last_sig.borrow() != sig {
+*last_sig.borrow_mut() = sig;
+bd_tick.queue_draw();
+}
+gtk4::glib::ControlFlow::Continue
+});
+}
+card.set_size_request(668, 444);
 card.set_halign(Align::Start);
 card.set_valign(Align::End);
 overlay.add_overlay(&card);
@@ -1350,8 +1836,91 @@ let hide = hide_panel.clone();
     grid_scroll.add_controller(sc_page);
 }
 { let h = hide_panel.clone(); btn_profile.connect_clicked(move |_| { h(); spawn_bg("lizard-settings", &[]); }); }
+{ let h = hide_panel.clone(); btn_settings.connect_clicked(move |_| { h(); spawn_bg("lizard-settings", &["--appearance"]); }); }
+{ let h = hide_panel.clone(); btn_restart.connect_clicked(move |_| { h(); spawn_bg("sh", &["-c", "pkill -9 lizard-bar lizard-widgets 2>/dev/null; nohup ~/.local/bin/lizard-bar >/dev/null 2>&1 & nohup ~/.local/bin/lizard-widgets >/dev/null 2>&1 &"]); }); }
+let refresh_bento: Rc<dyn Fn()> = {
+    let (lc_t, ld_t, lcpu_t, bcpu_t, lram_t, bram_t, lbat_t, bbat_t, lup_t, lmed_t) = (
+        lbl_clock_time.clone(), lbl_clock_date.clone(),
+        lbl_cpu.clone(), bar_cpu.clone(),
+        lbl_ram.clone(), bar_ram.clone(),
+        lbl_bat.clone(), bar_bat.clone(),
+        lbl_up.clone(), lbl_med_title.clone()
+    );
+    Rc::new(move || {
+        if let Ok(out) = std::process::Command::new("date").args(["+%H:%M|%A, %b %d"]).output() {
+            let s = String::from_utf8_lossy(&out.stdout);
+            if let Some((tm_s, dt_s)) = s.trim().split_once('|') {
+                lc_t.set_text(tm_s);
+                ld_t.set_text(dt_s);
+            }
+        }
+        if let Ok(mem) = fs::read_to_string("/proc/meminfo") {
+            let (mut tot, mut avail) = (0u64, 0u64);
+            for line in mem.lines() {
+                if line.starts_with("MemTotal:") {
+                    tot = line.split_whitespace().nth(1).and_then(|v| v.parse().ok()).unwrap_or(0);
+                } else if line.starts_with("MemAvailable:") {
+                    avail = line.split_whitespace().nth(1).and_then(|v| v.parse().ok()).unwrap_or(0);
+                }
+            }
+            if tot > 0 {
+                let used = tot.saturating_sub(avail);
+                let frac = (used as f64 / tot as f64).clamp(0.0, 1.0);
+                lram_t.set_text(&format!("{:.1}/{:.0}G", used as f64 / 1048576.0, tot as f64 / 1048576.0));
+                bram_t.set_fraction(frac);
+            }
+        }
+        if let Ok(load) = fs::read_to_string("/proc/loadavg") {
+            if let Some(l1) = load.split_whitespace().next().and_then(|v| v.parse::<f64>().ok()) {
+                let ncpu = std::thread::available_parallelism().map(|n| n.get() as f64).unwrap_or(4.0);
+                let frac = (l1 / ncpu).clamp(0.02, 1.0);
+                lcpu_t.set_text(&format!("{:.0}%", frac * 100.0));
+                bcpu_t.set_fraction(frac);
+            }
+        }
+        if let Ok(up) = fs::read_to_string("/proc/uptime") {
+            if let Some(secs_s) = up.split_whitespace().next() {
+                let secs = secs_s.parse::<f64>().unwrap_or(0.0) as u64;
+                lup_t.set_text(&format!("Uptime: {}h {}m", secs / 3600, (secs % 3600) / 60));
+            }
+        }
+        let mut found_bat = false;
+        for bat in ["BAT0", "BAT1"] {
+            if let Ok(cap) = fs::read_to_string(format!("/sys/class/power_supply/{}/capacity", bat)) {
+                if let Ok(pct) = cap.trim().parse::<f64>() {
+                    lbat_t.set_text(&format!("{:.0}%", pct));
+                    bbat_t.set_fraction((pct / 100.0).clamp(0.0, 1.0));
+                    found_bat = true;
+                    break;
+                }
+            }
+        }
+        if !found_bat {
+            lbat_t.set_text("AC");
+            bbat_t.set_fraction(1.0);
+        }
+        if let Ok(med) = std::process::Command::new("playerctl").args(["metadata", "--format", "{{title}}"]).output() {
+            let t = String::from_utf8_lossy(&med.stdout).trim().to_string();
+            if !t.is_empty() {
+                lmed_t.set_text(&t);
+            } else {
+                lmed_t.set_text("No active media");
+            }
+        }
+    })
+};
+refresh_bento();
+{
+    let win_t = win.clone();
+    let rb = refresh_bento.clone();
+    glib::timeout_add_local(Duration::from_millis(1200), move || {
+        if win_t.is_visible() {
+            rb();
+        }
+        glib::ControlFlow::Continue
+    });
+}
 { let h = hide_panel.clone(); btn_sleep.connect_clicked(move |_| { h(); spawn_bg("systemctl", &["suspend"]); }); }
-{ let h = hide_panel.clone(); btn_lock.connect_clicked(move |_| { h(); spawn_bg("swaylock", &[]); }); }
 { let h = hide_panel.clone(); btn_reboot.connect_clicked(move |_| { h(); spawn_bg("loginctl", &["reboot"]); }); }
 let p_btn = btn_power.clone();
 let pop_flag = popover_open.clone();
@@ -1519,11 +2088,28 @@ let show_panel = {
         slide_rev.set_reveal_child(false);
         win.set_margin(Edge::Left, 0);
         win.set_keyboard_mode(KeyboardMode::Exclusive);
+        let (mut csw, mut csh) = (1920, 1080);
+        if let Some(d) = gtk4::gdk::Display::default() {
+            if let Some(mon) = d.monitors().item(0).and_downcast::<gtk4::gdk::Monitor>() {
+                let g = mon.geometry();
+                if g.width() > 0 && g.height() > 0 { csw = g.width(); csh = g.height(); }
+            }
+        }
+                menu_cache_show.borrow_mut().clear();
+        if let Ok(out) = std::process::Command::new("date").args(["+%H:%M|%A, %b %d"]).output() {
+            let s = String::from_utf8_lossy(&out.stdout);
+            if let Some((tm_s, dt_s)) = s.trim().split_once('|') {
+                lbl_clock_time.set_text(tm_s);
+                lbl_clock_date.set_text(dt_s);
+            }
+        }
         win.set_visible(true);
         win.present();
         let sr = slide_rev.clone();
         let sc = search.clone();
-        glib::timeout_add_local_once(Duration::from_millis(12), move || {
+        let bd_show = backdrop.clone();
+        glib::timeout_add_local_once(Duration::from_millis(10), move || {
+            bd_show.queue_draw();
             sr.set_reveal_child(true);
             sc.grab_focus();
         });
