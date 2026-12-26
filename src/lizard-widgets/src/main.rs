@@ -40,15 +40,15 @@ fn base_css(pal: &MatugenPalette) -> String {
         .nw-hdr {{ color: {acc}; letter-spacing: 1.3px; font-weight: 800; }}
         .nw-row-txt {{ color: {fg}; }}
         .nw-app-lbl {{ color: alpha({fg}, 0.72); }}
-        .nw-pill-btn, .nw-mitem {{ background: alpha({acc}, 0.12); background-image: none; color: {fg}; border: 1px solid alpha({acc}, 0.28); border-radius: 9999px; padding: 3px 10px; box-shadow: 0 1px 6px alpha({acc}, 0.16); }}
-        .nw-pill-btn:hover, .nw-mitem:hover {{ background: alpha({acc}, 0.24); border-color: {acc}; }}
-        .nw-app-tile {{ background: alpha({acc}, 0.09); background-image: none; border: 1px solid alpha({acc}, 0.22); border-radius: 14px; box-shadow: 0 2px 8px alpha({acc}, 0.12); }}
-        .nw-app-tile:hover {{ background: alpha({acc}, 0.22); border-color: {acc}; }}
-        .nw-calc-disp {{ background: alpha({acc}, 0.10); color: {fg}; border: 1px solid alpha({acc}, 0.24); border-radius: 12px; padding: 6px 10px; font-weight: 800; }}
-        .nw-calc-btn {{ background: alpha({acc}, 0.11); background-image: none; color: {fg}; border: 1px solid alpha({acc}, 0.22); border-radius: 10px; min-height: 28px; box-shadow: none; }}
-        .nw-calc-btn:hover {{ background: alpha({acc}, 0.25); border-color: {acc}; }}
-        .nw-note {{ background: alpha({acc}, 0.07); color: {fg}; border-radius: 10px; padding: 6px; }}
-        .nw-pomo-seg {{ background: alpha({acc}, 0.09); border: 1px solid alpha({acc}, 0.20); border-radius: 9999px; padding: 2px; }}
+        .nw-pill-btn, .nw-mitem {{ background: {surf}; background-image: none; color: {fg}; border: 1px solid {brd}; border-radius: 9999px; padding: 3px 10px; box-shadow: none; }}
+        .nw-pill-btn:hover, .nw-mitem:hover {{ background: {acc}; color: {bg}; border-color: {acc}; }}
+        .nw-app-tile {{ background: {surf}; background-image: none; border: 1px solid {brd}; border-radius: 14px; box-shadow: none; }}
+        .nw-app-tile:hover {{ background: {brd}; border-color: {acc}; }}
+        .nw-calc-disp {{ background: {surf}; color: {fg}; border: 1px solid {brd}; border-radius: 12px; padding: 6px 10px; font-weight: 800; }}
+        .nw-calc-btn {{ background: {surf}; background-image: none; color: {fg}; border: 1px solid {brd}; border-radius: 10px; min-height: 28px; box-shadow: none; }}
+        .nw-calc-btn:hover {{ background: {brd}; border-color: {acc}; }}
+        .nw-note {{ background: {surf}; color: {fg}; border: 1px solid {brd}; border-radius: 10px; padding: 6px; }}
+        .nw-pomo-seg {{ background: {surf}; border: 1px solid {brd}; border-radius: 9999px; padding: 2px; }}
 window button.nw-pomo-tab {{ min-width: 0; background: transparent; background-image: none; color: {fg}; border: none; border-radius: 9999px; padding: 2px 4px; font-size: 7.6pt; font-weight: 600; min-height: 20px; box-shadow: none; }}
 window button.nw-pomo-tab:hover {{ background: alpha({acc}, 0.16); }}
 window button.nw-pomo-tab.active {{ background: {acc}; background-image: none; color: {bg}; }}
@@ -57,14 +57,14 @@ window button.nw-pomo-step {{ min-width: 0; background: alpha({acc}, 0.12); back
 window button.nw-pomo-step:hover {{ background: alpha({acc}, 0.24); }}
 window button.nw-pomo-primary {{ min-width: 0; background: {acc}; background-image: none; color: {bg}; border: none; border-radius: 9999px; padding: 0 10px; font-size: 8.4pt; font-weight: 700; min-height: 24px; box-shadow: 0 2px 8px alpha({acc}, 0.35); }}
 window button.nw-pomo-primary:hover {{ background: alpha({acc}, 0.88); }}
-.nw-pill-btn {{ background: alpha({acc}, 0.20); color: {fg}; border: none; border-radius: 8px; padding: 2px 8px; min-height: 22px; font-size: 8.2pt; }}
-         .nw-calc-disp {{ background: alpha({bg}, 0.55); color: {fg}; border-radius: 10px; padding: 6px 10px; font-size: 12pt; font-weight: 700; }}
-         .nw-calc-btn {{ background: alpha({acc}, 0.16); color: {fg}; border: none; border-radius: 9px; font-weight: 700; }}
+.nw-pill-btn {{ background: {surf}; color: {fg}; border: 1px solid {brd}; border-radius: 9999px; padding: 2px 10px; min-height: 22px; font-size: 8.2pt; }}
+         .nw-calc-disp {{ background: {surf}; color: {fg}; border: 1px solid {brd}; border-radius: 10px; padding: 6px 10px; font-size: 12pt; font-weight: 700; }}
+         .nw-calc-btn {{ background: {surf}; color: {fg}; border: 1px solid {brd}; border-radius: 9px; font-weight: 700; }}
          .nw-calc-btn:hover {{ background: alpha({acc}, 0.32); }}
          textview.nw-note, textview.nw-note text, textview.nw-note:focus {{ background: transparent; background-color: transparent; color: {fg}; font-size: 9.2pt; outline: none; }}
          textview.nw-note text selection {{ background-color: alpha({acc}, 0.35); color: {fg}; }}
          .nw-mitem {{ background: transparent; color: {fg}; border: none; border-radius: 8px; padding: 3px 8px; min-height: 22px; font-size: 8.5pt; }}",
-        bg = pal.bg_hex, fg = pal.fg_hex, acc = pal.acc_hex
+        bg = pal.bg_hex, surf = pal.surf_hex, brd = pal.brd_hex, fg = pal.fg_hex, acc = pal.acc_hex
     ) + if get_kv("widget_glow", "0") == "1" { format!("\n.nw-card {{ box-shadow: 0 4px 18px alpha({}, 0.16), inset 0 0 0 1px alpha({}, 0.14); }}", pal.acc_hex, pal.acc_hex) } else { String::new() }.as_str()
 }
 

@@ -35,9 +35,9 @@ pub fn make_widget_win(
             let no_card = k == "mond";
             let (op, bw, ba) = if no_card { (0.0, 0.0, 0.0) } else { (st.opacity, st.border_w, st.border_a) }; let extra = if no_card { "box-shadow: none; background-image: none;" } else { "" };
             pr.load_from_data(&format!(
-                "window.{cl} .nw-card {{ background-color: alpha({bg}, {op:.2}); border: {bw:.2}px solid alpha({acc}, {ba:.2}); border-radius: {rad:.0}px; padding: 12px 14px; transform: rotate({rot:.2}deg) scale({sx:.3}, {sy:.3}); {extra} }}
+                "window.{cl} .nw-card {{ background-color: alpha({bg}, {op:.2}); border: {bw:.2}px solid alpha({brd}, {ba:.2}); border-radius: {rad:.0}px; padding: 12px 14px; transform: rotate({rot:.2}deg) scale({sx:.3}, {sy:.3}); {extra} }}
                  window.{cl} .nw-inner {{ transform: translate({tx:.2}px, {ty:.2}px) rotate({irot:.2}deg); }}",
-                cl = cl, bg = pal.bg_hex, op = op, bw = bw, acc = pal.acc_hex, ba = ba,
+                cl = cl, bg = pal.bg_hex, op = op, bw = bw, brd = pal.brd_hex, ba = ba,
                 rad = st.radius, rot = nx * 0.55, sx = sx, sy = sy, tx = -nx * 0.75, ty = nx.abs() * 0.25, irot = -nx * 0.22
             ));
         }

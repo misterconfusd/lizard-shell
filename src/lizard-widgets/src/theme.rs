@@ -5,8 +5,8 @@ pub struct WidgetStyle { pub scale: f64, pub opacity: f64, pub radius: f64, pub 
 
 #[derive(Clone)]
 pub struct MatugenPalette {
-    pub bg_hex: String, pub fg_hex: String, pub acc_hex: String, pub sec_hex: String,
-    pub bg_rgb: (f64, f64, f64), pub fg_rgb: (f64, f64, f64), pub acc_rgb: (f64, f64, f64), pub sec_rgb: (f64, f64, f64),
+    pub bg_hex: String, pub surf_hex: String, pub brd_hex: String, pub fg_hex: String, pub acc_hex: String, pub sec_hex: String,
+    pub bg_rgb: (f64, f64, f64), pub surf_rgb: (f64, f64, f64), pub brd_rgb: (f64, f64, f64), pub fg_rgb: (f64, f64, f64), pub acc_rgb: (f64, f64, f64), pub sec_rgb: (f64, f64, f64),
 }
 
 pub fn cfg_path() -> String { format!("{}/.config/niri/widgets.conf", env::var("HOME").unwrap_or_default()) }
@@ -35,7 +35,7 @@ pub fn hex_to_rgb(h: &str) -> (f64, f64, f64) {
 }
 pub fn read_matugen() -> MatugenPalette {
     let home = env::var("HOME").unwrap_or_default();
-    let (mut bg, mut fg, mut acc, mut sec) = (String::from("#1e1e2e"), String::from("#cdd6f4"), String::from("#cba6f7"), String::from("#89b4fa"));
+    let (mut bg, mut surf, mut brd, mut fg, mut acc, mut sec) = (String::from("#1e1e2e"), String::from("#313244"), String::from("#45475a"), String::from("#cdd6f4"), String::from("#cba6f7"), String::from("#89b4fa"));
     for p in [format!("{}/.config/lizard-shell/colors.css", home), format!("{}/.config/gtk-4.0/gtk.css", home)] {
         if let Ok(raw) = fs::read_to_string(p) {
             for l in raw.lines() {
@@ -45,8 +45,10 @@ pub fn read_matugen() -> MatugenPalette {
                         if v.starts_with('#') {
                             match n {
                                 "base" | "bg" | "window_bg_color" => bg = v.into(),
+                                "surface" | "surface-hi" => surf = v.into(),
                                 "text" | "on_surface" | "window_fg_color" => fg = v.into(),
-                                "border" | "mauve" | "primary" | "accent_bg_color" => acc = v.into(),
+                                "border" => brd = v.into(),
+                                "mauve" | "primary" | "accent_bg_color" => acc = v.into(),
                                 "subtext" | "teal" | "secondary" | "tertiary" => sec = v.into(),
                                 _ => {}
                             }
@@ -57,13 +59,13 @@ pub fn read_matugen() -> MatugenPalette {
             break;
         }
     }
-    MatugenPalette { bg_rgb: hex_to_rgb(&bg), fg_rgb: hex_to_rgb(&fg), acc_rgb: hex_to_rgb(&acc), sec_rgb: hex_to_rgb(&sec), bg_hex: bg, fg_hex: fg, acc_hex: acc, sec_hex: sec }
+    MatugenPalette { bg_rgb: hex_to_rgb(&bg), surf_rgb: hex_to_rgb(&surf), brd_rgb: hex_to_rgb(&brd), fg_rgb: hex_to_rgb(&fg), acc_rgb: hex_to_rgb(&acc), sec_rgb: hex_to_rgb(&sec), bg_hex: bg, surf_hex: surf, brd_hex: brd, fg_hex: fg, acc_hex: acc, sec_hex: sec }
 }
 pub fn load_style(pfx: &str) -> WidgetStyle {
     let op: f64 = get_kv("opacity", "1.0").parse().unwrap_or(0.86);
     let rad: f64 = get_kv("radius", "18").parse().unwrap_or(18.0);
-    let bw: f64 = if pfx == "mond" { 0.0 } else { get_kv("border_w", "1.5").parse().unwrap_or(1.5) };
-    let ba: f64 = if pfx == "mond" { 0.0 } else { get_kv("border_a", "0.35").parse().unwrap_or(0.35) };
+    let bw: f64 = if pfx == "mond" { 0.0 } else { get_kv("border_w", "2.0").parse().unwrap_or(1.5) };
+    let ba: f64 = if pfx == "mond" { 0.0 } else { get_kv("border_a", "1.0").parse().unwrap_or(0.35) };
     WidgetStyle {
         scale: get_kv(&format!("{}_scale", pfx), "1.0").parse().unwrap_or(1.0),
         opacity: get_kv(&format!("{}_op", pfx), &op.to_string()).parse().unwrap_or(op),
