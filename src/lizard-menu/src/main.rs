@@ -7,9 +7,6 @@ use std::os::unix::net::UnixStream;
 
 fn main() {
     unsafe {
-        if std::env::var_os("GSK_RENDERER").is_none() {
-            std::env::set_var("GSK_RENDERER", "cairo");
-        }
         libc::signal(libc::SIGCHLD, libc::SIG_IGN);
     }
 

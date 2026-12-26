@@ -426,9 +426,6 @@ fn apply_island_pos(island: &gtk4::Box, win: &Window, pos: u32) {
 
 fn main() {
     unsafe {
-        if std::env::var_os("GSK_RENDERER").is_none() {
-            std::env::set_var("GSK_RENDERER", "cairo");
-        }
         libc::signal(libc::SIGCHLD, libc::SIG_IGN);
     }
 

@@ -1044,18 +1044,6 @@ win.set_anchor(Edge::Top, true);
 win.set_anchor(Edge::Bottom, true);
 win.set_anchor(Edge::Left, true);
 win.set_anchor(Edge::Right, true);
-let mut bottom_gap = 14i32;
-if let Ok(txt) = fs::read_to_string(format!("{}/.cache/layout-tuner.conf", std::env::var("HOME").unwrap_or_default())) {
-    let (mut bp, mut bh, mut bm) = (0, 41, 5);
-    for l in txt.lines() {
-        if let Some((k, v)) = l.split_once('=') {
-            if let Ok(n) = v.trim().parse::<i32>() {
-                match k.trim() { "bar_pos" => bp = n, "bar_h" => bh = n, "bar_margin_v" => bm = n, _ => {} }
-            }
-        }
-    }
-    if bp == 2 { bottom_gap = bh + bm + 14; }
-}
 win.set_margin(Edge::Bottom, 0);
 win.set_margin(Edge::Left, 0);
 win.set_keyboard_mode(KeyboardMode::OnDemand);

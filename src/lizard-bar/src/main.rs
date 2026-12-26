@@ -220,7 +220,7 @@ fn read_bar_cfg() -> BarCfg {
         show_vol: true,
         show_sys: true,
         show_tray: true,
-        bar_h: 41,
+        bar_h: 44,
         bar_r_tl: 20,
         bar_r_tr: 20,
         bar_r_br: 20,
@@ -400,7 +400,8 @@ fn is_proc_running(name: &str) -> bool {
 }
 
 fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
-    let pill_h = (c.bar_h - (c.bar_pad * 2).max(10)).clamp(22, 44);
+    let pill_h = (c.bar_h - (c.bar_pad * 2 + 6).max(18)).clamp(24, 44);
+    let bar_pad_x = (((c.bar_h - pill_h) / 2) - 2).max(2);
     let pill_pad_x = ((pill_h as f32 * 0.38).round() as i32).clamp(7, 16);
     let scale_ratio = (c.bar_h as f32 / 41.0).clamp(0.80, 1.35);
     let dyn_font_pt = ((c.bar_font_pt as f32 * scale_ratio).round() as i32).clamp(9, 16);
@@ -420,29 +421,56 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             box-shadow: none;
         }}
         .nb-bar {{
-            background-color: alpha({base}, 0.95);
+            background: transparent;
+            background-color: transparent;
+            background-image: none;
+            color: {text};
+            border: none;
+            box-shadow: none;
+            min-height: {bar_h}px;
+            padding: 0 {bar_pad_x}px;
+        }}
+        .nb-pill, .nb-group-pill, box.nb-pill, box.nb-group-pill {{
+            background-color: {surface};
             background-image: none;
             background-clip: padding-box;
             color: {text};
-            border-style: solid;
-            border-color: {border};
-            border-width: {bar_bw_t}px {bar_bw_r}px {bar_bw_b}px {bar_bw_l}px;
-            box-shadow: none;
-            border-radius: {bar_r_tl}px {bar_r_tr}px {bar_r_br}px {bar_r_bl}px;
-            min-height: {bar_h}px;
-            padding: 0 4px;
-        }}
-        .nb-pill, .nb-group-pill, box.nb-pill, box.nb-group-pill {{
-            background-color: alpha({surface}, 0.94);
-            background-image: none;
-            color: {text};
-            border: 1px solid alpha({border}, 0.65);
-            box-shadow: none;
+            border: 1px solid {border};
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
             border-radius: {pill_r}px;
             min-height: {pill_h}px; max-height: {pill_h}px;
             padding: 0 {pill_pad_x}px;
             margin: 0 2px;
             overflow: hidden;
+            transition: background-color 140ms ease, border-color 140ms ease;
+        }}
+        .nb-pill:hover, .nb-group-pill:hover {{
+            background-color: {surface_hi};
+            border-color: {blue};
+        }}
+        .nb-chip, box.nb-chip {{
+            background-color: {surface};
+            background-image: none;
+            background-clip: padding-box;
+            color: {text};
+            border: 1px solid {border};
+            box-shadow: none;
+            border-radius: {pill_r}px;
+            min-height: {pill_h}px; max-height: {pill_h}px;
+            padding: 0 9px;
+            margin: 0 2px;
+            transition: background-color 140ms ease, border-color 140ms ease;
+        }}
+        .nb-chip:hover, box.nb-chip:hover {{
+            background-color: {surface_hi};
+            border-color: {blue};
+        }}
+        .nb-pill image, .nb-group-pill image, .nb-chip image {{
+            color: {blue};
+        }}
+        .nb-pill button.nb-task-btn image {{
+            -gtk-icon-style: regular;
+            color: {text};
         }}
         .nb-win-title, .nb-stat {{ font-size: {dyn_font_pt}px; }}
         .nb-clock {{ font-size: {dyn_clock_pt}px; }}
@@ -458,12 +486,29 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             min-width: {ws_dot_act_w}px; max-width: {ws_dot_act_w}px;
         }}
         .nb-clock-pill {{
-            background-color: alpha({blue}, 0.16);
+            background-color: {surface};
+            border: 1px solid {border};
         }}
-        .nb-circle-pill {{
+        .nb-clock, label.nb-clock {{
+            color: {text};
+        }}
+        .nb-circle-pill, .nb-pill.nb-circle-pill, .nb-chip.nb-circle-pill, box.nb-pill.nb-circle-pill, box.nb-chip.nb-circle-pill {{
             min-width: {pill_h}px; max-width: {pill_h}px;
             min-height: {pill_h}px; max-height: {pill_h}px;
             padding: 0;
+            margin: 0 2px;
+        }}
+        .nb-circle-pill > image, .nb-circle-pill image {{
+            margin: 0;
+            padding: 0;
+        }}
+        .nb-circle-pill button.nb-icon-btn,
+        .nb-circle-pill button.nb-icon-btn:hover,
+        .nb-circle-pill button.nb-icon-btn:active,
+        .nb-circle-pill button.nb-icon-btn:focus {{
+            min-width: {pill_h}px; max-width: {pill_h}px;
+            min-height: {pill_h}px; max-height: {pill_h}px;
+            padding: 0; margin: 0;
         }}
         .nb-dragging {{
             opacity: 0.45;
@@ -498,19 +543,64 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         }}
         .nb-task-dot.active, .dock-app-dot.active {{ background-color: {blue}; }}
         .dock-app-dot.open {{ background-color: {text}; }}
-        button.nb-ws-dot {{ background-color: {dim}; }}
+        button.nb-ws-dot {{ background-color: alpha({text}, 0.28); }}
         button.nb-ws-dot:hover {{ background-color: {text}; }}
         button.nb-ws-dot.active {{ background-color: {blue}; }}
         button.nb-ws-dot.urgent {{ background-color: {red}; }}
+        button.nb-ws-pill,
+        button.nb-ws-pill:focus,
+        button.nb-ws-pill:focus-visible,
+        button.nb-ws-pill:active {{
+            min-width: 6px; max-width: 6px;
+            min-height: 6px; max-height: 6px;
+            padding: 0; margin: 0 3px;
+            border-radius: 999px;
+            background-color: alpha({text}, 0.28);
+            background-image: none;
+            border: none;
+            box-shadow: none;
+            outline: none;
+            transition: all 160ms cubic-bezier(0.22, 1, 0.36, 1);
+        }}
+        button.nb-ws-pill:hover {{
+            background-color: {text};
+        }}
+        button.nb-ws-pill.occupied {{
+            min-width: 7px; max-width: 7px;
+            min-height: 7px; max-height: 7px;
+            background-color: {text};
+        }}
+        button.nb-ws-pill.secondary-active {{
+            min-width: 14px; max-width: 14px;
+            min-height: 7px; max-height: 7px;
+            background-color: {surface_hi};
+            border: 1.5px solid {blue};
+        }}
+        button.nb-ws-pill.focused {{
+            min-width: 18px; max-width: 18px;
+            min-height: 7px; max-height: 7px;
+            background-color: {blue};
+        }}
+        button.nb-ws-pill.urgent {{
+            min-width: 8px; max-width: 8px;
+            min-height: 8px; max-height: 8px;
+            background-color: {red};
+        }}
+        .nb-ws-sep {{
+            min-width: 1px; max-width: 1px;
+            min-height: 10px; max-height: 10px;
+            margin: 0 4px;
+            background-color: {border};
+        }}
         window.nb-window, window.nb-window * {{ font-family: '{font_family}', 'JetBrainsMono Nerd Font', monospace; }}
-        .nb-stat, .nb-win-title, label.nb-stat, label.nb-win-title {{ color: {text}; font-size: {bar_font_pt}pt; font-weight: 500; }}
-        .nb-clock, label.nb-clock {{ color: {text}; font-size: {clock_pt}pt; font-weight: 600; }}
+        .nb-stat, .nb-win-title, label.nb-stat, label.nb-win-title {{ color: {text}; font-size: {bar_font_pt}pt; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 0.2px; }}
+        .nb-clock, label.nb-clock {{ color: {text}; font-size: {clock_pt}pt; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.3px; }}
         button.nb-icon-btn image, button.nb-task-btn image {{ -gtk-icon-size: {task_icon_sz}px; }}
         .nb-viz-dots {{ color: {blue}; }}
         .dock-stadium {{
             background-color: {base};
             color: {text};
-            border: 2px solid {blue};
+            border: 2px solid {border};
         }}
                 button.dock-circle {{
             background-color: {surface};
@@ -529,10 +619,10 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
 
         popover.tray-pop {{ background: transparent; border: none; box-shadow: none; margin-bottom: 10px; }}
         popover.tray-pop > contents {{
-            background-color: alpha({base}, 0.98);
+            background-color: {base};
             background-image: none;
             color: {text};
-            border: 1.5px solid {border};
+            border: 2px solid {border};
             border-radius: 14px;
             padding: 7px;
             box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
@@ -546,8 +636,8 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             opacity: 0.92;
         }}
         .tray-group-card {{
-            background-color: alpha({surface}, 0.85);
-            border: 1px solid alpha({border}, 0.45);
+            background-color: {surface};
+            border: 1px solid {border};
             border-radius: 10px;
             padding: 3px;
         }}
@@ -564,7 +654,7 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         switch.tray-sw {{
             min-width: 30px; min-height: 16px;
             background-color: alpha({dim}, 0.35);
-            border: 1px solid alpha({border}, 0.8);
+            border: 1px solid {border};
             border-radius: 999px;
             padding: 1px;
         }}
@@ -581,7 +671,7 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             background-color: {base};
         }}
         tooltip, tooltip.background {{
-            background-color: alpha({base}, 0.96);
+            background-color: {base};
             color: {text};
             border: 1px solid {border};
             border-radius: 8px;
@@ -628,7 +718,7 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         }}
         .tray-sub-box {{
             background-color: {base};
-            border: 1px solid alpha({border}, 0.55);
+            border: 1px solid {border};
             border-radius: 10px;
             padding: 3px;
             margin: 3px 4px;
@@ -642,7 +732,7 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             border-radius: 999px;
             padding: 0; margin: 0;
             background-color: {base};
-            border: 2px solid {blue};
+            border: 2px solid {border};
             box-shadow: none; background-image: none; outline: none;
             transition: all 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }}
@@ -678,16 +768,9 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         dim = c.dim,
         blue = c.blue,
         red = c.red,
-        bar_r_tl = c.bar_r_tl,
-        bar_r_tr = c.bar_r_tr,
-        bar_r_br = c.bar_r_br,
-        bar_r_bl = c.bar_r_bl,
-        bar_bw_t = c.bar_bw_t,
-        bar_bw_r = c.bar_bw_r,
-        bar_bw_b = c.bar_bw_b,
-        bar_bw_l = c.bar_bw_l,
         pill_r = c.pill_r,
         pill_h = pill_h,
+        bar_pad_x = bar_pad_x,
         pill_pad_x = pill_pad_x,
         dyn_font_pt = dyn_font_pt,
         dyn_clock_pt = dyn_clock_pt,
@@ -822,7 +905,16 @@ fn read_volume() -> (u32, bool) {
 }
 
 #[derive(Clone, PartialEq)]
-struct WsInfo { idx: u8, active: bool, urgent: bool }
+struct WsInfo {
+    id: u64,
+    idx: u8,
+    name: String,
+    output: String,
+    active: bool,
+    focused: bool,
+    urgent: bool,
+    win_count: usize,
+}
 
 #[derive(Clone, PartialEq)]
 struct WinInfo { id: u64, title: String, app_id: String, focused: bool, fullscreen: bool, win_w: f64, win_h: f64 }
@@ -849,14 +941,19 @@ fn query_niri_state() -> (Vec<WsInfo>, Vec<WinInfo>) {
     if let Some(ok) = niri_socket_req(r#""Workspaces""#) {
         if let Some(arr) = ok.get("Workspaces").and_then(|v| v.as_array()) {
             for item in arr {
+                let id = item.get("id").and_then(|v| v.as_u64()).unwrap_or(0);
                 let idx = item.get("idx").and_then(|v| v.as_u64()).unwrap_or(0) as u8;
+                let name = item.get("name").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let output = item.get("output").and_then(|v| v.as_str()).unwrap_or("default").to_string();
                 let active = item.get("is_active").and_then(|v| v.as_bool()).unwrap_or(false);
+                let focused = item.get("is_focused").and_then(|v| v.as_bool()).unwrap_or(false);
                 let urgent = item.get("is_urgent").and_then(|v| v.as_bool()).unwrap_or(false);
-                if idx > 0 { workspaces.push(WsInfo { idx, active, urgent }); }
+                if idx > 0 {
+                    workspaces.push(WsInfo { id, idx, name, output, active, focused, urgent, win_count: 0 });
+                }
             }
         }
     }
-    workspaces.sort_by_key(|w| w.idx);
 
     if let Some(ok) = niri_socket_req(r#""Windows""#) {
         if let Some(arr) = ok.get("Windows").and_then(|v| v.as_array()) {
@@ -875,6 +972,18 @@ fn query_niri_state() -> (Vec<WsInfo>, Vec<WinInfo>) {
         }
     }
     windows.sort_by_key(|w| w.id);
+    if let Some(ok) = niri_socket_req(r#""Windows""#) {
+        if let Some(arr) = ok.get("Windows").and_then(|v| v.as_array()) {
+            for item in arr {
+                if let Some(ws_id) = item.get("workspace_id").and_then(|v| v.as_u64()) {
+                    if let Some(ws) = workspaces.iter_mut().find(|w| w.id == ws_id) {
+                        ws.win_count += 1;
+                    }
+                }
+            }
+        }
+    }
+    workspaces.sort_by(|a, b| a.output.cmp(&b.output).then_with(|| a.idx.cmp(&b.idx)));
     (workspaces, windows)
 }
 
@@ -890,7 +999,7 @@ fn make_app_icon(icon_str: &str, size: i32) -> GtkImage {
     } else {
         GtkImage::from_icon_name("application-x-executable-symbolic")
     };
-    img.set_pixel_size(size);
+    img.set_pixel_size(size); img.set_size_request(size, size); img.set_halign(Align::Center);
     img
 }
 
@@ -1041,6 +1150,18 @@ fn active_music_title() -> Option<String> {
 }
 
 
+fn wrap_center(img: &GtkImage) -> gtk4::CenterBox {
+    img.set_hexpand(false);
+    img.set_vexpand(false);
+    img.set_halign(Align::Center);
+    img.set_valign(Align::Center);
+    let cb = gtk4::CenterBox::new();
+    cb.set_hexpand(true);
+    cb.set_vexpand(true);
+    cb.set_center_widget(Some(img));
+    cb
+}
+
 fn make_svg_icon(svg_body: &str, color: &str, size: i32) -> GtkImage {
     let ns = concat!("http://", "www.w3.org/2000/svg");
     let svg = format!(
@@ -1054,7 +1175,7 @@ fn make_svg_icon(svg_body: &str, color: &str, size: i32) -> GtkImage {
     if let Ok(pb) = gtk4::gdk_pixbuf::Pixbuf::from_stream(&stream, gtk4::gio::Cancellable::NONE) {
         let tex = gtk4::gdk::Texture::for_pixbuf(&pb);
         let img = GtkImage::from_paintable(Some(&tex));
-        img.set_pixel_size(size);
+        img.set_pixel_size(size); img.set_size_request(size, size); img.set_halign(Align::Center);
         img.set_valign(Align::Center);
         return img;
     }
@@ -1066,6 +1187,19 @@ fn make_svg_icon(svg_body: &str, color: &str, size: i32) -> GtkImage {
 const ONEUI_APPS_SVG: &str = r#"<rect x="2.2" y="2.2" width="4.6" height="4.6" rx="1.8"/><rect x="9.2" y="2.2" width="4.6" height="4.6" rx="1.8"/><rect x="2.2" y="9.2" width="4.6" height="4.6" rx="1.8"/><rect x="9.2" y="9.2" width="4.6" height="4.6" rx="1.8"/>"#;
 const CPU_SVG: &str = r#"<rect x="3.5" y="3.5" width="9" height="9" rx="3"/><circle cx="8" cy="8" r="1.6"/><line x1="6" y1="1.5" x2="6" y2="3.5"/><line x1="10" y1="1.5" x2="10" y2="3.5"/><line x1="6" y1="12.5" x2="6" y2="14.5"/><line x1="10" y1="12.5" x2="10" y2="14.5"/><line x1="1.5" y1="6" x2="3.5" y2="6"/><line x1="1.5" y1="10" x2="3.5" y2="10"/><line x1="12.5" y1="6" x2="14.5" y2="6"/><line x1="12.5" y1="10" x2="14.5" y2="10"/>"#;
 const RAM_SVG: &str = r#"<rect x="2" y="4" width="12" height="7" rx="2.5"/><line x1="5.2" y1="6.3" x2="5.2" y2="8.7"/><line x1="8" y1="6.3" x2="8" y2="8.7"/><line x1="10.8" y1="6.3" x2="10.8" y2="8.7"/><line x1="4.5" y1="11" x2="4.5" y2="13"/><line x1="8" y1="11" x2="8" y2="13"/><line x1="11.5" y1="11" x2="11.5" y2="13"/>"#;
+const VOL_SVG: &str = r#"<path d="M3 5.5h2.4L9 2.2v11.6L5.4 10.5H3a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z"/><path d="M11.4 5.5a3.5 3.5 0 0 1 0 5"/><path d="M13.4 3.5a6.2 6.2 0 0 1 0 9"/>"#;
+const MUTE_SVG: &str = r#"<path d="M4 5.5h2.4L10 2.2v11.6L6.4 10.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z"/><line x1="2.6" y1="2.6" x2="13.4" y2="13.4"/>"#;
+const MIC_SVG: &str = r#"<rect x="6" y="1.8" width="4" height="7.2" rx="2"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0"/><line x1="8" y1="12" x2="8" y2="14.4"/><line x1="5.5" y1="14.4" x2="10.5" y2="14.4"/>"#;
+const MIC_MUTE_SVG: &str = r#"<rect x="6" y="2.2" width="4" height="7" rx="2"/><line x1="8" y1="11.5" x2="8" y2="14.2"/><line x1="5.6" y1="14.2" x2="10.4" y2="14.2"/><line x1="2.8" y1="2.8" x2="13.2" y2="13.2"/>"#;
+const BT_SVG: &str = r#"<polyline points="5,4.8 11,11.2 8,14.2 8,1.8 11,4.8 5,11.2"/>"#;
+const NIGHT_SVG: &str = r#"<path d="M12.5 10.2A5 5 0 0 1 5.8 3.5a5 5 0 1 0 6.7 6.7z"/>"#;
+const BAT_SVG: &str = r#"<rect x="1.8" y="4.4" width="10.8" height="7.2" rx="2.2"/><line x1="14.2" y1="6.8" x2="14.2" y2="9.2"/><rect x="3.8" y="6.4" width="5.4" height="3.2" rx="1"/>"#;
+const AC_SVG: &str = r#"<line x1="6" y1="2" x2="6" y2="5.2"/><line x1="10" y1="2" x2="10" y2="5.2"/><rect x="4" y="5.2" width="8" height="5.5" rx="2.5"/><line x1="8" y1="10.7" x2="8" y2="14.2"/>"#;
+const LOC_SVG: &str = r#"<circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="1.8"/><line x1="8" y1="1.2" x2="8" y2="3.2"/><line x1="8" y1="12.8" x2="8" y2="14.8"/><line x1="1.2" y1="8" x2="3.2" y2="8"/><line x1="12.8" y1="8" x2="14.8" y2="8"/>"#;
+const CC_SVG: &str = r#"<line x1="2.5" y1="5.2" x2="13.5" y2="5.2"/><circle cx="5.8" cy="5.2" r="1.8"/><line x1="2.5" y1="10.8" x2="13.5" y2="10.8"/><circle cx="10.2" cy="10.8" r="1.8"/>"#;
+const DND_SVG: &str = r#"<circle cx="8" cy="8" r="5.8"/><line x1="5" y1="8" x2="11" y2="8"/>"#;
+const USB_SVG: &str = r#"<rect x="4" y="5.2" width="8" height="8.4" rx="2.2"/><rect x="5.6" y="2.2" width="4.8" height="3" rx="0.8"/>"#;
+const IME_SVG: &str = r#"<circle cx="8" cy="8" r="5.8"/><ellipse cx="8" cy="8" rx="2.5" ry="5.8"/><line x1="2.2" y1="8" x2="13.8" y2="8"/>"#;
 
 fn start_spectrum_listener() -> (std::sync::Arc<[std::sync::atomic::AtomicU32; 8]>, std::sync::Arc<std::sync::atomic::AtomicBool>) {
     use std::io::Read;
@@ -1244,23 +1378,6 @@ fn main() {
         ws_pill.add_css_class("nb-group-pill");
         ws_pill.set_valign(Align::Center);
 
-        let make_bar_icon_btn = |icons: &[&str], tip: &str, px: i32| -> Button {
-            let b = Button::new();
-            b.add_css_class("nb-icon-btn");
-            b.set_can_focus(false);
-            b.set_valign(Align::Center);
-            b.set_halign(Align::Center);
-            b.set_tooltip_text(Some(tip));
-            let c = GtkBox::new(Orientation::Horizontal, 0);
-            c.set_hexpand(true); c.set_vexpand(true);
-            c.set_halign(Align::Center); c.set_valign(Align::Center);
-            let img = GtkImage::from_icon_name(&pick_icon(icons));
-            img.set_pixel_size(px);
-            c.append(&img);
-            b.set_child(Some(&c));
-            b
-        };
-
         let btn_launcher = Button::new();
         btn_launcher.add_css_class("nb-icon-btn");
         btn_launcher.set_can_focus(false);
@@ -1299,7 +1416,7 @@ fn main() {
 
         let make_stat_pill = |icons: &[&str], show_ico: bool, init_txt: &str| -> (GtkBox, GtkImage, Label) {
             let p = GtkBox::new(Orientation::Horizontal, 6);
-            p.add_css_class("nb-pill");
+            p.add_css_class("nb-chip");
             p.set_valign(Align::Center);
             let img = GtkImage::from_icon_name(&pick_icon(icons));
             img.set_pixel_size(14);
@@ -1314,11 +1431,11 @@ fn main() {
         };
 
         let (net_pill, net_ico, net_lbl) = make_stat_pill(&["network-transmit-receive-symbolic"], false, "↑ 0B  ↓ 0B");
-        let (vol_pill, vol_ico, vol_lbl) = make_stat_pill(&["audio-volume-high-symbolic"], true, "50%");
+        let (vol_pill, _vol_tmp, vol_lbl) = make_stat_pill(&["audio-volume-high-symbolic"], false, "50%"); let vol_ico = make_svg_icon(VOL_SVG, &init_cfg.blue, 14); vol_pill.prepend(&vol_ico);
         let cpu_pill = GtkBox::new(Orientation::Horizontal, 6);
-        cpu_pill.add_css_class("nb-pill");
+        cpu_pill.add_css_class("nb-chip");
         cpu_pill.set_valign(Align::Center);
-        let cpu_ico = make_svg_icon(CPU_SVG, &init_cfg.text, 15);
+        let cpu_ico = make_svg_icon(CPU_SVG, &init_cfg.blue, 15);
         let cpu_lbl = Label::new(Some("0%"));
         cpu_lbl.add_css_class("nb-stat");
         cpu_lbl.set_valign(Align::Center);
@@ -1326,9 +1443,9 @@ fn main() {
         cpu_pill.append(&cpu_lbl);
 
         let mem_pill = GtkBox::new(Orientation::Horizontal, 6);
-        mem_pill.add_css_class("nb-pill");
+        mem_pill.add_css_class("nb-chip");
         mem_pill.set_valign(Align::Center);
-        let mem_ico = make_svg_icon(RAM_SVG, &init_cfg.text, 15);
+        let mem_ico = make_svg_icon(RAM_SVG, &init_cfg.blue, 15);
         let mem_lbl = Label::new(Some("0%"));
         mem_lbl.add_css_class("nb-stat");
         mem_lbl.set_valign(Align::Center);
@@ -1394,15 +1511,19 @@ fn main() {
         clock_lbl.set_valign(Align::Center);
         clock_pill.append(&clock_lbl);
 
-        let ime_pill = GtkBox::new(Orientation::Horizontal, 4);
-        ime_pill.add_css_class("nb-pill");
+        let ime_pill = GtkBox::new(Orientation::Horizontal, 0);
+        ime_pill.add_css_class("nb-chip");
+        ime_pill.add_css_class("nb-circle-pill");
         ime_pill.set_valign(Align::Center);
-        let ime_lbl = Label::new(Some("EN"));
-        ime_lbl.add_css_class("nb-stat");
-        ime_pill.append(&ime_lbl);
+        let ime_ico = make_svg_icon(IME_SVG, &init_cfg.text, 14);
+        ime_ico.set_hexpand(true); ime_ico.set_vexpand(true);
+        ime_ico.set_halign(Align::Center); ime_ico.set_valign(Align::Center);
+        ime_ico.set_opacity(0.55);
+        ime_pill.set_tooltip_text(Some("Input Method: English (Click to toggle)"));
+        ime_pill.append(&wrap_center(&ime_ico));
         {
             let p_c = ime_pill.clone();
-            let l_c = ime_lbl.clone();
+            let i_c = ime_ico.clone();
             let gc = GestureClick::new();
             gc.connect_pressed(move |_, _, _, _| {
                 let f = format!("{}/.cache/lizard-ime.conf", std::env::var("HOME").unwrap_or_default());
@@ -1416,11 +1537,25 @@ fn main() {
                     }
                 }
                 act = !act;
-                let _ = fs::write(&f, format!("active={}\nlayout={}\n", act, lay));
+                let _ = fs::write(&f, format!("active={}
+layout={}
+", act, lay));
                 spawn_bg("pkill", &["-USR1", "-x", "lizard-ime"]);
+                let cfg_now = read_bar_cfg();
                 let code = lay.split('-').next().unwrap_or("IM").to_uppercase();
-                if act { p_c.add_css_class("nb-clock-pill"); l_c.set_text(&code); }
-                else { p_c.remove_css_class("nb-clock-pill"); l_c.set_text("EN"); }
+                let msg = if act { format!("Switched to {} ({})", lay, code) } else { "Switched to English (EN)".to_string() };
+                spawn_bg("notify-send", &["-a", "Input Method", "-i", "input-keyboard-symbolic", "-t", "1800", "Input Method", &msg]);
+                if act {
+                    p_c.add_css_class("nb-clock-pill");
+                    if let Some(p) = make_svg_icon(IME_SVG, &cfg_now.blue, 14).paintable() { i_c.set_paintable(Some(&p)); }
+                    i_c.set_opacity(1.0);
+                    p_c.set_tooltip_text(Some(&format!("Input Method: {} (Active)", code)));
+                } else {
+                    p_c.remove_css_class("nb-clock-pill");
+                    if let Some(p) = make_svg_icon(IME_SVG, &cfg_now.text, 14).paintable() { i_c.set_paintable(Some(&p)); }
+                    i_c.set_opacity(0.55);
+                    p_c.set_tooltip_text(Some("Input Method: English (Click to toggle)"));
+                }
             });
             ime_pill.add_controller(gc);
         }
@@ -1430,15 +1565,17 @@ fn main() {
         cc_pill.add_css_class("nb-circle-pill");
         cc_pill.set_valign(Align::Center);
 
-        let btn_cc = make_bar_icon_btn(&["preferences-system-notifications-symbolic", "bell-symbolic", "user-available-symbolic"], "Control Center", 15);
+        let btn_cc = Button::new(); btn_cc.add_css_class("nb-icon-btn"); btn_cc.set_can_focus(false); btn_cc.set_halign(Align::Center); btn_cc.set_valign(Align::Center); btn_cc.set_tooltip_text(Some("Control Center"));
+        let cc_c = GtkBox::new(Orientation::Horizontal, 0); cc_c.set_hexpand(true); cc_c.set_vexpand(true); cc_c.set_halign(Align::Center); cc_c.set_valign(Align::Center);
+        let cc_ico = make_svg_icon(CC_SVG, &init_cfg.blue, 15); cc_c.append(&cc_ico); btn_cc.set_child(Some(&cc_c));
         btn_cc.set_focus_on_click(false);
         btn_cc.connect_clicked(|_| spawn_bg("lizard-cc", &[]));
         cc_pill.append(&btn_cc);
         let dev_pill = GtkBox::new(Orientation::Horizontal, 5);
-        dev_pill.add_css_class("nb-pill");
+        dev_pill.add_css_class("nb-chip");
         dev_pill.set_valign(Align::Center);
         dev_pill.set_visible(false);
-        let dev_ico = GtkImage::from_icon_name("drive-removable-media-usb-symbolic");
+        let dev_ico = make_svg_icon(USB_SVG, &init_cfg.blue, 14);
         dev_ico.set_pixel_size(14);
         let dev_lbl = Label::new(None);
         dev_lbl.add_css_class("nb-stat");
@@ -1461,46 +1598,46 @@ fn main() {
         right_box.append(&clock_pill);
         right_box.append(&cc_pill);
 
-        let bt_pill = GtkBox::new(Orientation::Horizontal, 5); bt_pill.add_css_class("nb-pill"); bt_pill.set_valign(Align::Center);
-        let bt_ico = GtkImage::from_icon_name("bluetooth-active-symbolic"); bt_ico.set_pixel_size(14);
-        let bt_lbl = Label::new(Some("On")); bt_lbl.add_css_class("nb-stat"); bt_lbl.set_max_width_chars(12); bt_lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-        bt_pill.append(&bt_ico); bt_pill.append(&bt_lbl);
+        let bt_pill = GtkBox::new(Orientation::Horizontal, 0); bt_pill.add_css_class("nb-chip"); bt_pill.add_css_class("nb-circle-pill"); bt_pill.set_valign(Align::Center);
+        let bt_ico = make_svg_icon(BT_SVG, &init_cfg.blue, 14); bt_ico.set_hexpand(true); bt_ico.set_vexpand(true); bt_ico.set_halign(Align::Center); bt_ico.set_valign(Align::Center);
+        let bt_lbl = Label::new(None); bt_lbl.set_visible(false);
+        bt_pill.append(&wrap_center(&bt_ico));
         { let gc = GestureClick::new(); gc.connect_pressed(|_, _, _, _| spawn_bg("sh", &["-c", "if bluetoothctl show | grep -q 'Powered: yes'; then bluetoothctl power off; else bluetoothctl power on; fi"])); bt_pill.add_controller(gc); }
 
-        let mic_pill = GtkBox::new(Orientation::Horizontal, 5); mic_pill.add_css_class("nb-pill"); mic_pill.set_valign(Align::Center);
-        let mic_ico = GtkImage::from_icon_name("audio-input-microphone-symbolic"); mic_ico.set_pixel_size(14);
-        let mic_lbl = Label::new(Some("100%")); mic_lbl.add_css_class("nb-stat");
-        mic_pill.append(&mic_ico); mic_pill.append(&mic_lbl);
+        let mic_pill = GtkBox::new(Orientation::Horizontal, 0); mic_pill.add_css_class("nb-chip"); mic_pill.add_css_class("nb-circle-pill"); mic_pill.set_valign(Align::Center);
+        let mic_ico = make_svg_icon(MIC_SVG, &init_cfg.blue, 14); mic_ico.set_hexpand(true); mic_ico.set_vexpand(true); mic_ico.set_halign(Align::Center); mic_ico.set_valign(Align::Center);
+        let mic_lbl = Label::new(None); mic_lbl.set_visible(false);
+        mic_pill.append(&wrap_center(&mic_ico));
         { let gc = GestureClick::new(); gc.connect_pressed(|_, _, _, _| spawn_bg("wpctl", &["set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])); mic_pill.add_controller(gc); }
 
-        let loc_pill = GtkBox::new(Orientation::Horizontal, 5); loc_pill.add_css_class("nb-pill"); loc_pill.set_valign(Align::Center);
-        let loc_ico = GtkImage::from_icon_name("find-location-symbolic"); loc_ico.set_pixel_size(14);
-        let loc_lbl = Label::new(Some("Off")); loc_lbl.add_css_class("nb-stat");
-        loc_pill.append(&loc_ico); loc_pill.append(&loc_lbl);
+        let loc_pill = GtkBox::new(Orientation::Horizontal, 0); loc_pill.add_css_class("nb-chip"); loc_pill.add_css_class("nb-circle-pill"); loc_pill.set_valign(Align::Center);
+        let loc_ico = make_svg_icon(LOC_SVG, &init_cfg.blue, 14); loc_ico.set_hexpand(true); loc_ico.set_vexpand(true); loc_ico.set_halign(Align::Center); loc_ico.set_valign(Align::Center);
+        let loc_lbl = Label::new(None); loc_lbl.set_visible(false);
+        loc_pill.append(&wrap_center(&loc_ico));
         { let gc = GestureClick::new(); gc.connect_pressed(|_, _, _, _| spawn_bg("lizard-cc", &[])); loc_pill.add_controller(gc); }
 
-        let bat_pill = GtkBox::new(Orientation::Horizontal, 5); bat_pill.add_css_class("nb-pill"); bat_pill.set_valign(Align::Center);
-        let bat_ico = GtkImage::from_icon_name("battery-full-symbolic"); bat_ico.set_pixel_size(14);
+        let bat_pill = GtkBox::new(Orientation::Horizontal, 5); bat_pill.add_css_class("nb-chip"); bat_pill.set_valign(Align::Center);
+        let bat_ico = make_svg_icon(BAT_SVG, &init_cfg.blue, 14); bat_ico.set_halign(Align::Center); bat_ico.set_valign(Align::Center);
         let bat_lbl = Label::new(Some("100%")); bat_lbl.add_css_class("nb-stat");
         bat_pill.append(&bat_ico); bat_pill.append(&bat_lbl);
 
-        let night_pill = GtkBox::new(Orientation::Horizontal, 5); night_pill.add_css_class("nb-pill"); night_pill.set_valign(Align::Center);
-        let night_ico = GtkImage::from_icon_name("night-light-symbolic"); night_ico.set_pixel_size(14);
-        let night_lbl = Label::new(Some("Off")); night_lbl.add_css_class("nb-stat");
-        night_pill.append(&night_ico); night_pill.append(&night_lbl);
+        let night_pill = GtkBox::new(Orientation::Horizontal, 0); night_pill.add_css_class("nb-chip"); night_pill.add_css_class("nb-circle-pill"); night_pill.set_valign(Align::Center);
+        let night_ico = make_svg_icon(NIGHT_SVG, &init_cfg.blue, 14); night_ico.set_hexpand(true); night_ico.set_vexpand(true); night_ico.set_halign(Align::Center); night_ico.set_valign(Align::Center);
+        let night_lbl = Label::new(None); night_lbl.set_visible(false);
+        night_pill.append(&wrap_center(&night_ico));
         { let gc = GestureClick::new(); gc.connect_pressed(|_, _, _, _| spawn_bg("sh", &["-c", "if pgrep -x wlsunset >/dev/null; then pkill -x wlsunset; else nohup wlsunset -t 4200 -T 6500 >/dev/null 2>&1 & fi"])); night_pill.add_controller(gc); }
 
         let dnd_pill = GtkBox::new(Orientation::Horizontal, 0);
-        dnd_pill.add_css_class("nb-pill");
+        dnd_pill.add_css_class("nb-chip");
         dnd_pill.add_css_class("nb-circle-pill");
         dnd_pill.set_valign(Align::Center);
-        let dnd_ico = GtkImage::from_icon_name(&pick_icon(&["notifications-disabled-symbolic", "bell-slash-symbolic", "notifications-symbolic"]));
+        let dnd_ico = make_svg_icon(DND_SVG, &init_cfg.blue, 14);
         dnd_ico.set_pixel_size(14);
         dnd_ico.set_halign(Align::Center);
         dnd_ico.set_valign(Align::Center);
         dnd_ico.set_hexpand(true);
         dnd_ico.set_vexpand(true);
-        dnd_pill.append(&dnd_ico);
+        dnd_pill.append(&wrap_center(&dnd_ico));
         {
             let p_c = dnd_pill.clone();
             let i_c = dnd_ico.clone();
@@ -2298,7 +2435,47 @@ if c.bar_r_tl == 0 && c.bar_r_tr == 0 && c.bar_r_br == 0 && c.bar_r_bl == 0 && c
     win.set_exclusive_zone(0);
     win.auto_exclusive_zone_enable();
 }
-win.set_child(Some(&bar_box));
+let bar_overlay = gtk4::Overlay::new();
+bar_overlay.set_hexpand(true);
+let bar_bg = gtk4::DrawingArea::new();
+bar_bg.set_hexpand(true);
+bar_bg.set_vexpand(true);
+bar_bg.set_can_target(false);
+bar_bg.set_draw_func(move |_area, cr, w, h| {
+    let wf = w as f64;
+    let hf = h as f64;
+    if wf <= 2.0 || hf <= 2.0 { return; }
+    let cfg = read_bar_cfg();
+    let bw = 2.0_f64;
+    let half = bw * 0.5;
+    let r = (cfg.bar_r_tl as f64).min((hf - bw) * 0.5).max(0.0);
+    cr.set_antialias(gtk4::cairo::Antialias::Best);
+
+    let x0 = half;
+    let y0 = half;
+    let x1 = wf - half;
+    let y1 = hf - half;
+    let pi = std::f64::consts::PI;
+
+    cr.new_sub_path();
+    cr.arc(x1 - r, y0 + r, r, -0.5 * pi, 0.0);
+    cr.arc(x1 - r, y1 - r, r, 0.0, 0.5 * pi);
+    cr.arc(x0 + r, y1 - r, r, 0.5 * pi, pi);
+    cr.arc(x0 + r, y0 + r, r, pi, 1.5 * pi);
+    cr.close_path();
+
+    let (br, bg_c, bb) = parse_hex_rgb(&cfg.base);
+    cr.set_source_rgba(br, bg_c, bb, 1.0);
+    let _ = cr.fill_preserve();
+
+    let (sr, sg, sb) = parse_hex_rgb(&cfg.border);
+    cr.set_source_rgba(sr, sg, sb, 1.0);
+    cr.set_line_width(bw);
+    let _ = cr.stroke();
+});
+bar_overlay.set_child(Some(&bar_bg));
+bar_overlay.add_overlay(&bar_box);
+win.set_child(Some(&bar_overlay));
 }
 }
 };
@@ -2519,53 +2696,95 @@ isl_win.set_visible(has_focused_win);
 let pins = load_pinned_apps();
 if *prev_ws.borrow() != ws_list {
 *prev_ws.borrow_mut() = ws_list.clone();
-for container in [&ws_bar_c, &ws_dock_c] {
-while let Some(c) = container.first_child() { container.remove(&c); }
-if ws_list.len() > 5 {
-let active_idx = ws_list.iter().find(|w| w.active).map(|w| w.idx).unwrap_or(1);
-let any_urgent = ws_list.iter().any(|w| w.urgent);
-let badge = Button::with_label(&format!("{} / {}", active_idx, ws_list.len()));
-badge.add_css_class("nb-icon-btn");
-badge.add_css_class("nb-stat");
-if any_urgent { badge.add_css_class("urgent"); }
-badge.set_can_focus(false);
-badge.set_valign(Align::Center);
-badge.set_tooltip_text(Some("Click to switch workspace or scroll"));
-let ws_snapshot = ws_list.clone();
-badge.connect_clicked(move |btn| {
-let pop = Popover::new();
-pop.add_css_class("tray-pop");
-pop.set_parent(btn);
-pop.set_has_arrow(false);
-pop.set_offset(0, -10);
-let grid = GtkBox::new(Orientation::Horizontal, 4);
-grid.add_css_class("tray-menu-box");
-for w in &ws_snapshot {
-let wb = Button::with_label(&w.idx.to_string());
-wb.add_css_class("tray-menu-btn");
-if w.active { wb.add_css_class("tray-checked"); }
-let idx_s = w.idx.to_string();
-let p_c = pop.clone();
-wb.connect_clicked(move |_| {
-niri_action(&["focus-workspace", &idx_s]);
-p_c.popdown();
-});
-grid.append(&wb);
+let mut outputs: Vec<String> = Vec::new();
+for w in &ws_list {
+    if !outputs.contains(&w.output) { outputs.push(w.output.clone()); }
 }
-pop.set_child(Some(&grid));
-pop.popup();
+// Put the currently focused monitor first
+if let Some(foc_out) = ws_list.iter().find(|w| w.focused).map(|w| w.output.clone()) {
+    if let Some(pos) = outputs.iter().position(|o| o == &foc_out) {
+        let first = outputs.remove(pos);
+        outputs.insert(0, first);
+    }
+}
+let multi_mon = outputs.len() > 1;
+
+for container in [&ws_bar_c, &ws_dock_c] {
+    while let Some(c) = container.first_child() { container.remove(&c); }
+    if ws_list.len() > 7 {
+        let active_ws = ws_list.iter().find(|w| w.focused).or_else(|| ws_list.iter().find(|w| w.active));
+        let active_lbl = active_ws.map(|w| if w.name.is_empty() { w.idx.to_string() } else { w.name.clone() }).unwrap_or_else(|| "1".into());
+        let any_urgent = ws_list.iter().any(|w| w.urgent);
+        let badge = Button::with_label(&format!("{} / {}", active_lbl, ws_list.len()));
+        badge.add_css_class("nb-ws-pill");
+        badge.add_css_class("focused");
+        if any_urgent { badge.add_css_class("urgent"); }
+        badge.set_can_focus(false);
+        badge.set_valign(Align::Center);
+        badge.set_tooltip_text(Some("Click to switch workspace or scroll"));
+        let ws_snapshot = ws_list.clone();
+        badge.connect_clicked(move |btn| {
+            let pop = Popover::new();
+            pop.add_css_class("tray-pop");
+            pop.set_parent(btn);
+            pop.set_has_arrow(false);
+            pop.set_offset(0, -10);
+            let grid = GtkBox::new(Orientation::Horizontal, 4);
+            grid.add_css_class("tray-menu-box");
+            for w in &ws_snapshot {
+                let lbl = if w.name.is_empty() { w.idx.to_string() } else { format!("{}:{}", w.idx, w.name) };
+                let wb = Button::with_label(&lbl);
+                wb.add_css_class("tray-menu-btn");
+                if w.focused || w.active { wb.add_css_class("tray-checked"); }
+                let idx_s = w.idx.to_string();
+                let out_s = w.output.clone();
+                let p_c = pop.clone();
+                wb.connect_clicked(move |_| {
+                    niri_action(&["focus-monitor", &out_s]);
+                    niri_action(&["focus-workspace", &idx_s]);
+                    p_c.popdown();
+                });
+                grid.append(&wb);
+            }
+            pop.set_child(Some(&grid));
+            pop.popup();
+        });
+        container.append(&badge);
+    } else {
+        for (oi, out_name) in outputs.iter().enumerate() {
+            if oi > 0 {
+                let sep = GtkBox::new(Orientation::Vertical, 0);
+                sep.add_css_class("nb-ws-sep");
+                sep.set_valign(Align::Center);
+                container.append(&sep);
+            }
+            let mon_ws: Vec<&WsInfo> = ws_list.iter().filter(|w| &w.output == out_name).collect();
+            for ws in mon_ws {
+                let b = Button::new();
+                b.add_css_class("nb-ws-pill");
+                b.set_can_focus(false);
+                b.set_valign(Align::Center);
+                if ws.focused {
+                    b.add_css_class("focused");
+                } else if ws.active {
+                    b.add_css_class("secondary-active");
+                } else if ws.win_count > 0 {
+                    b.add_css_class("occupied");
+                }
+                if ws.urgent { b.add_css_class("urgent"); }
+                if multi_mon {
+                    b.set_tooltip_text(Some(&format!("{} • Workspace {}", ws.output, ws.idx)));
+                }
+                let idx_str = ws.idx.to_string();
+                let out_str = ws.output.clone();
+b.connect_clicked(move |_btn| {
+if multi_mon {
+niri_action(&["focus-monitor", &out_str]);
+}
+niri_action(&["focus-workspace", &idx_str]);
 });
-container.append(&badge);
-} else {
-for ws in &ws_list {
-let b = Button::new();
-b.add_css_class("nb-ws-dot");
-b.set_can_focus(false);
-if ws.active { b.add_css_class("active"); }
-if ws.urgent { b.add_css_class("urgent"); }
-let idx_str = ws.idx.to_string();
-b.connect_clicked(move |_btn| niri_action(&["focus-workspace", &idx_str]));
 container.append(&b);
+}
 }
 }
 }
@@ -2762,6 +2981,7 @@ if current_mtime != theme_css_mtime {
     let cfg = read_bar_cfg();
     apply_theme_css(&dyn_prov, &cfg);
     *viz_color.borrow_mut() = cfg.blue.clone();
+    bar_box.queue_draw();
 }
 
 let cfg = read_bar_cfg();
@@ -2782,9 +3002,12 @@ let _col_changed = prev_cfg.borrow().text != cfg.text;
 
 apply_theme_css(&dyn_prov, &cfg);
                 *viz_color.borrow_mut() = cfg.blue.clone();
+                bar_box.queue_draw();
                 if let Some(p) = make_svg_icon(ONEUI_APPS_SVG, &cfg.blue, cfg.task_icon_sz).paintable() { launcher_ico.set_paintable(Some(&p)); }
-                if let Some(p) = make_svg_icon(CPU_SVG, &cfg.text, cfg.sys_icon_sz).paintable() { cpu_ico.set_paintable(Some(&p)); }
-                if let Some(p) = make_svg_icon(RAM_SVG, &cfg.text, cfg.sys_icon_sz).paintable() { mem_ico.set_paintable(Some(&p)); }
+                if let Some(p) = make_svg_icon(CPU_SVG, &cfg.blue, cfg.sys_icon_sz).paintable() { cpu_ico.set_paintable(Some(&p)); }
+                if let Some(p) = make_svg_icon(RAM_SVG, &cfg.blue, cfg.sys_icon_sz).paintable() { mem_ico.set_paintable(Some(&p)); }
+                if let Some(p) = make_svg_icon(CC_SVG, &cfg.blue, cfg.sys_icon_sz).paintable() { cc_ico.set_paintable(Some(&p)); }
+                if let Some(p) = make_svg_icon(DND_SVG, &cfg.blue, cfg.sys_icon_sz).paintable() { dnd_ico.set_paintable(Some(&p)); }
                 let h_scale = (cfg.bar_h as f32 / 41.0).clamp(0.80, 1.35);
                 let eff_sys_ico = ((cfg.sys_icon_sz as f32 * h_scale).round() as i32).clamp(11, 22);
                 net_ico.set_pixel_size(eff_sys_ico);
@@ -2832,17 +3055,24 @@ net_lbl.set_text(&format!("↑ {}  ↓ {}", up, dn));
 _ => {}
 }
 *prev_n = (cur_net, now);
+let mprops = read_mod_props();
 let (vol, muted) = read_volume();
-if muted {
-vol_ico.set_icon_name(Some("audio-volume-muted-symbolic"));
-vol_lbl.set_text("Mute");
+if muted || vol == 0 {
+if let Some(p) = make_svg_icon(MUTE_SVG, &cfg.red, 14).paintable() { vol_ico.set_paintable(Some(&p)); }
+vol_ico.set_hexpand(true);
+vol_ico.set_halign(Align::Center);
+vol_lbl.set_visible(false);
+vol_pill.set_spacing(0);
+vol_pill.add_css_class("nb-circle-pill");
+vol_pill.set_tooltip_text(Some("Volume: Muted (Click to unmute)"));
 } else {
-let v_icon = if vol == 0 { "audio-volume-muted-symbolic" }
-else if vol < 35 { "audio-volume-low-symbolic" }
-else if vol < 70 { "audio-volume-medium-symbolic" }
-else { "audio-volume-high-symbolic" };
-vol_ico.set_icon_name(Some(v_icon));
+if let Some(p) = make_svg_icon(VOL_SVG, &cfg.blue, 14).paintable() { vol_ico.set_paintable(Some(&p)); }
+vol_ico.set_hexpand(false);
 vol_lbl.set_text(&format!("{}%", vol));
+vol_lbl.set_visible(mprops.vol_pct);
+vol_pill.set_spacing(if mprops.vol_pct { 6 } else { 0 });
+if mprops.vol_pct { vol_pill.remove_css_class("nb-circle-pill"); } else { vol_pill.add_css_class("nb-circle-pill"); }
+vol_pill.set_tooltip_text(Some(&format!("Volume: {}%", vol)));
 }
                 let playing = active_music_title().is_some();
                 audio_active_flag.store(playing, std::sync::atomic::Ordering::Relaxed);
@@ -2850,57 +3080,54 @@ vol_lbl.set_text(&format!("{}%", vol));
 
                 if let Some((d_lbl, d_tip, is_usb)) = scan_external_devices() {
                     dev_is_usb.set(is_usb);
-                    dev_ico.set_icon_name(Some(if is_usb { "drive-removable-media-usb-symbolic" } else { "bluetooth-active-symbolic" }));
+                    if let Some(p) = make_svg_icon(if is_usb { USB_SVG } else { BT_SVG }, &cfg.blue, 14).paintable() { dev_ico.set_paintable(Some(&p)); }
                     dev_lbl.set_text(&d_lbl);
                     dev_pill.set_tooltip_text(Some(&d_tip));
                     dev_pill.set_visible(true);
                 } else {
                     dev_pill.set_visible(false);
                 }
-                let mprops = read_mod_props();
                 center_title.set_max_width_chars(mprops.app_max_chars);
                 clock_lbl.set_text(&format_clock_custom(&mprops));
-                vol_lbl.set_visible(mprops.vol_pct || muted);
                 if bt_pill.parent().is_some() {
                     let (on, txt) = read_bt_status();
-                    bt_ico.set_icon_name(Some(if on { "bluetooth-active-symbolic" } else { "bluetooth-disabled-symbolic" }));
-                    bt_lbl.set_text(&txt); bt_lbl.set_visible(mprops.bt_label);
+                    if let Some(p) = make_svg_icon(BT_SVG, if on { &cfg.blue } else { &cfg.text }, 14).paintable() { bt_ico.set_paintable(Some(&p)); }
+                    bt_ico.set_opacity(if on { 1.0 } else { 0.45 });
+                    bt_pill.set_tooltip_text(Some(&format!("Bluetooth: {}", txt)));
                 }
                 if mic_pill.parent().is_some() {
                     let (mp, mm) = read_mic_status();
-                    mic_ico.set_icon_name(Some(if mm { "microphone-sensitivity-muted-symbolic" } else { "audio-input-microphone-symbolic" }));
-                    mic_lbl.set_text(&if mm { "Mute".into() } else { format!("{}%", mp) }); mic_lbl.set_visible(mprops.mic_label);
+                    if let Some(p) = make_svg_icon(if mm { MIC_MUTE_SVG } else { MIC_SVG }, if mm { &cfg.red } else { &cfg.blue }, 14).paintable() { mic_ico.set_paintable(Some(&p)); }
+                    mic_pill.set_tooltip_text(Some(&if mm { "Microphone: Muted".into() } else { format!("Microphone: {}%", mp) }));
                 }
                 if loc_pill.parent().is_some() {
                     let on = is_proc_running("geoclue");
-                    loc_ico.set_icon_name(Some(if on { "find-location-symbolic" } else { "location-services-disabled-symbolic" }));
-                    loc_lbl.set_text(if on { "Active" } else { "Off" }); loc_lbl.set_visible(mprops.loc_label);
+                    if let Some(p) = make_svg_icon(LOC_SVG, if on { &cfg.blue } else { &cfg.text }, 14).paintable() { loc_ico.set_paintable(Some(&p)); }
+                    loc_ico.set_opacity(if on { 1.0 } else { 0.45 });
+                    loc_pill.set_tooltip_text(Some(if on { "Location: Active" } else { "Location: Off" }));
                 }
                 if bat_pill.parent().is_some() {
-                    let (bp, bc, hb) = read_bat_status();
-                    bat_ico.set_icon_name(Some(if !hb { "ac-adapter-symbolic" } else if bc { "battery-good-charging-symbolic" } else { "battery-good-symbolic" }));
-                    bat_lbl.set_text(&if !hb { "AC".into() } else { format!("{}%", bp) });
+                    let (bp, _bc, hb) = read_bat_status();
+                    if !hb {
+                        if let Some(p) = make_svg_icon(AC_SVG, &cfg.blue, 14).paintable() { bat_ico.set_paintable(Some(&p)); }
+                        bat_ico.set_hexpand(true);
+                        bat_lbl.set_visible(false);
+                        bat_pill.add_css_class("nb-circle-pill");
+                        bat_pill.set_tooltip_text(Some("Power: AC Connected"));
+                    } else {
+                        if let Some(p) = make_svg_icon(BAT_SVG, &cfg.blue, 14).paintable() { bat_ico.set_paintable(Some(&p)); }
+                        bat_ico.set_hexpand(false);
+                        bat_lbl.set_text(&format!("{}%", bp));
+                        bat_lbl.set_visible(true);
+                        bat_pill.remove_css_class("nb-circle-pill");
+                        bat_pill.set_tooltip_text(Some(&format!("Battery: {}%", bp)));
+                    }
                 }
                 if night_pill.parent().is_some() {
                     let on = is_proc_running("wlsunset") || is_proc_running("gammastep");
-                    night_ico.set_icon_name(Some(if on { "night-light-symbolic" } else { "weather-clear-night-symbolic" }));
-                    night_lbl.set_text(if on { "On" } else { "Off" }); night_lbl.set_visible(mprops.night_label);
-                }
-                if ime_pill.parent().is_some() {
-                    let running = is_proc_running("lizard-ime");
-                    ime_pill.set_visible(running);
-                    let raw = fs::read_to_string(format!("{}/.cache/lizard-ime.conf", std::env::var("HOME").unwrap_or_default())).unwrap_or_default();
-                    let mut act = false;
-                    let mut lay = String::from("IM");
-                    for l in raw.lines() {
-                        if let Some((k, v)) = l.split_once('=') {
-                            if k.trim() == "active" { act = v.trim() == "true"; }
-                            else if k.trim() == "layout" && !v.trim().is_empty() { lay = v.trim().to_string(); }
-                        }
-                    }
-                    let code = lay.split('-').next().unwrap_or("IM").to_uppercase();
-                    if act { ime_pill.add_css_class("nb-clock-pill"); ime_lbl.set_text(&code); }
-                    else { ime_pill.remove_css_class("nb-clock-pill"); ime_lbl.set_text("EN"); }
+                    if let Some(p) = make_svg_icon(NIGHT_SVG, if on { &cfg.blue } else { &cfg.text }, 14).paintable() { night_ico.set_paintable(Some(&p)); }
+                    night_ico.set_opacity(if on { 1.0 } else { 0.45 });
+                    night_pill.set_tooltip_text(Some(if on { "Night Light: On" } else { "Night Light: Off" }));
                 }
                 if dnd_pill.parent().is_some() {
                     let on = Path::new(&format!("{}/.cache/niri-dnd", std::env::var("HOME").unwrap_or_default())).exists();
