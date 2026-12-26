@@ -1,3 +1,4 @@
+mod glass;
 use gtk4::gio::ApplicationFlags;
 use gtk4::prelude::*;
 use gtk4::{
@@ -9,7 +10,7 @@ use gtk4::{
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 use qrcode::{types::Color as QrColor, QrCode};
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     fs,
     io::Write,
     os::unix::net::{UnixListener, UnixStream},
@@ -30,25 +31,25 @@ button {
 window.cc-window, window.cc-window.background, window.cc-window.csd, window.cc-window.solid-csd, window.cc-window > revealer, window.cc-window > revealer > box {
     background-color: transparent; background-image: none; border: none; box-shadow: none; outline: none;
 }
-.cc-card { margin: 0px; padding: 14px 16px; border-radius: 10px; box-shadow: none; }
+.cc-card { background: transparent; background-color: transparent; background-image: none; border: none; margin: 0px; padding: 14px 16px; border-radius: 22px; box-shadow: none; }
 .cc-header { font-weight: 600; font-size: 10.5pt; letter-spacing: 0.1px; opacity: 0.95; }
 .cc-subhdr { font-weight: 500; font-size: 8.6pt; opacity: 0.85; letter-spacing: 0.1px; }
 .cc-pill { background-color: transparent; border-radius: 999px; padding: 0; font-size: 7pt; line-height: 1; }
 .cc-pill.rec { background-color: transparent; color: #f38ba8; }
 .cc-pill.vpn { background-color: transparent; color: #a6e3a1; }
-.cc-drawer { background-color: rgba(0, 0, 0, 0.24); background-clip: padding-box; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 6px; padding: 8px; }
+.cc-drawer { background-color: rgba(255, 255, 255, 0.04); background-clip: padding-box; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; padding: 8px; margin-top: 6px; }
 .cc-dev-btn { background-color: rgba(255, 255, 255, 0.06); background-clip: padding-box; border-radius: 6px; padding: 7px 11px; margin: 2px 0; border: 1px solid rgba(255, 255, 255, 0.06); font-size: 8.8pt; }
 .cc-dev-btn:hover { background-color: rgba(255, 255, 255, 0.13); border-color: rgba(255, 255, 255, 0.14); }
 .cc-mgr-btn { background-color: rgba(255, 255, 255, 0.11); background-clip: padding-box; border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 6px; padding: 7px 11px; margin-top: 2px; font-weight: 600; font-size: 8.8pt; }
 .cc-entry { background-color: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.20); border-radius: 8px; padding: 5px 8px; }
 .cc-prop-box { background-color: rgba(0, 0, 0, 0.22); border-radius: 8px; padding: 7px 9px; font-size: 8.5pt; }
 .cc-qr { font-family: monospace; font-size: 5pt; line-height: 0.9; background-color: #ffffff; color: #000000; border-radius: 8px; padding: 6px; }
-.cc-mute-btn, .cc-mute-btn:disabled { min-width: 30px; min-height: 30px; padding: 0; margin: 0; border-radius: 999px; background-color: rgba(255, 255, 255, 0.10); border: none; opacity: 1.0; }
+.cc-mute-btn, .cc-mute-btn:disabled { min-width: 32px; min-height: 32px; padding: 0; margin: 0; border-radius: 999px; background-color: transparent; background-image: none; border: none; opacity: 1.0; }
 .cc-mute-btn:focus { outline: none; box-shadow: none; }
 .cc-mute-btn image { -gtk-icon-style: symbolic; color: currentColor; opacity: 1.0; }
 .cc-mute-btn.muted { background-color: rgba(243, 139, 168, 0.32); }
-scale trough { min-height: 14px; border-radius: 6px; background-color: rgba(255, 255, 255, 0.15); border: none; }
-scale highlight { min-height: 14px; border-radius: 6px; border: none; }
+scale trough { min-height: 18px; border-radius: 999px; background-color: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.22); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25); }
+scale highlight { min-height: 18px; border-radius: 999px; border: none; }
 scale slider { min-width: 0px; min-height: 0px; margin: 0; padding: 0; background: transparent; border: none; box-shadow: none; }
 .cc-notif-item { background-color: rgba(255, 255, 255, 0.07); border-radius: 6px; padding: 8px 12px; }
 .cc-notif-app { font-size: 7.6pt; opacity: 0.65; font-weight: 500; }
@@ -344,41 +345,33 @@ fn left_btn(label: &str, cls: &str) -> Button {
 
 
 fn apply_live_css(display: &gtk4::gdk::Display) {
-    let (bg, surf, fg, acc, brd) = live_colors();
-    let card_bg = "rgba(255, 255, 255, 0.045)".to_string();
+    let (bg, _surf, fg, acc, brd) = live_colors(); let _ = brd;
+    let _card_bg = "rgba(255, 255, 255, 0.045)".to_string();
     let card_brd = brd.clone();
-    let tile_bg = "rgba(255, 255, 255, 0.065)".to_string();
-    let tile_hov = hex_to_rgba(&fg, 0.14);
+    let _tile_bg = "rgba(255, 255, 255, 0.065)".to_string();
+    let _tile_hov = hex_to_rgba(&fg, 0.14);
     let css = format!(
-        ".cc-card {{ background-color: {}; background-clip: padding-box; color: {}; border: 2px solid {}; border-radius: 10px; box-shadow: none; }}
-         .cc-top-bar {{ background-color: {}; border: 1px solid {}; border-radius: 6px; padding: 6px 10px; }}
-         .cc-studio-card, .cc-slider-card, .cc-notif-card {{ background-color: {}; border: 1px solid {}; border-radius: 6px; padding: 8px 10px; }}
-         .cc-top-act {{ background-color: {}; border: 1px solid {}; border-radius: 999px; }}
-         .cc-round-btn {{ min-width: 40px; min-height: 40px; padding: 0; border-radius: 6px; background-color: {}; background-clip: padding-box; border: 1px solid {}; outline: none; box-shadow: none; }}
-         .cc-top-act:hover, .cc-round-btn:hover {{ background-color: {}; border-color: {}; }}
-         .cc-dev-btn, .cc-mgr-btn, .cc-clear-btn, .cc-notif-item {{ background-color: {}; border: 1px solid {}; }}
+        ".cc-card {{ background-color: transparent; background-image: none; color: {}; border: none; border-radius: 22px; box-shadow: none; }}
+         .cc-top-bar {{ background-color: rgba(10, 12, 20, 0.34); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 14px; padding: 6px 10px; }}
+         .cc-studio-card, .cc-slider-card, .cc-notif-card {{ background-color: transparent; background-image: none; border: none; border-radius: 20px; padding: 10px 12px; }}
+         .cc-top-act {{ background-color: transparent; background-image: none; border: none; border-radius: 999px; }}
+         .cc-round-btn {{ min-width: 40px; min-height: 40px; padding: 0; border-radius: 14px; background-color: transparent; background-image: none; border: none; outline: none; box-shadow: none; }}
+         .cc-top-act:hover, .cc-round-btn:hover {{ background-color: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.32); }}
+         .cc-dev-btn, .cc-mgr-btn, .cc-clear-btn, .cc-notif-item {{ background-color: transparent; background-image: none; border: none; border-radius: 11px; }}
          .cc-dev-btn, .cc-top-act, .cc-round-btn, .cc-pill, .cc-clear-btn, .cc-entry, .cc-mute-btn, .cc-prop-box {{ color: {}; }}
          .cc-top-act image, .cc-round-btn image {{ -gtk-icon-style: symbolic; color: {}; }}
-         .cc-round-btn.active {{ background-color: {}; background-clip: border-box; color: {}; border: 1px solid {}; outline: none; box-shadow: none; }}
-         .cc-round-btn.active image {{ -gtk-icon-style: symbolic; color: {}; font-weight: bold; }}
-         scale highlight {{ background-color: {}; border-radius: 999px; }}
+         .cc-round-btn.active {{ background-color: rgba(255, 255, 255, 0.34); background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0.22) 100%); background-clip: padding-box; color: #0c0e16; border: 1px solid rgba(255, 255, 255, 0.68); outline: none; box-shadow: none; }}
+         .cc-round-btn.active image {{ -gtk-icon-style: symbolic; color: #0c0e16; font-weight: bold; }}
+         scale highlight {{ background-color: rgba(255, 255, 255, 0.78); background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.65) 100%); border-radius: 999px; box-shadow: 0 0 8px rgba(255, 255, 255, 0.28); }}
          scale.cc-vslider trough {{ min-width: 10px; border-radius: 999px; }}
          scale.cc-vslider slider {{ min-width: 16px; min-height: 16px; border-radius: 999px; }}
          .cc-mgr-btn {{ color: {}; }}
          tooltip, tooltip.background, tooltip.csd {{ background: transparent; border: none; box-shadow: none; padding: 0; }}
          tooltip > box {{ background-color: {}; background-clip: padding-box; color: {}; border: 1px solid {}; border-radius: 999px; padding: 3px 10px; box-shadow: none; }}
          tooltip label {{ color: {}; font-size: 7.8pt; font-weight: 500; padding: 0; }}",
-        bg, fg, brd,
-        card_bg, card_brd,
-        card_bg, card_brd,
-        tile_bg, card_brd,
-        tile_bg, card_brd,
-        tile_hov, acc,
-        tile_bg, card_brd,
+        fg,
         fg, fg,
-        acc, bg, acc,
-        bg,
-        acc, acc,
+        acc,
         bg, fg, card_brd,
         fg
     );
@@ -409,7 +402,7 @@ fn attach_smooth_scroll(sc: &ScrolledWindow) {
                     ac_t.set(false);
                     glib::ControlFlow::Break
                 } else {
-                    va_t.set_value(cur + diff * 0.28);
+                    va_t.set_value(cur + diff * 0.36);
                     glib::ControlFlow::Continue
                 }
             });
@@ -517,7 +510,7 @@ fn main() {
         let is_closing = Rc::new(RefCell::new(false));
         let rev = Revealer::builder()
             .transition_type(RevealerTransitionType::Crossfade)
-            .transition_duration(150)
+            .transition_duration(210)
             .reveal_child(false)
             .build();
 
@@ -543,7 +536,7 @@ fn main() {
         let root = GtkBox::new(Orientation::Vertical, 10);
         root.add_css_class("cc-card");
 
-        let top_card = GtkBox::new(Orientation::Vertical, 6);
+        let top_card = GtkBox::new(Orientation::Vertical, 0); top_card.set_vexpand(false);
         top_card.add_css_class("cc-studio-card");
 
         let flow = gtk4::FlowBox::new();
@@ -551,12 +544,12 @@ fn main() {
         flow.set_min_children_per_line(5);
         flow.set_homogeneous(true);
         flow.set_column_spacing(8);
-        flow.set_row_spacing(8);
+        flow.set_row_spacing(8); 
         flow.set_selection_mode(gtk4::SelectionMode::None);
 
         let top_sc = ScrolledWindow::builder()
-            .min_content_height(104).max_content_height(104)
-            .hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic)
+            .min_content_height(100).max_content_height(100)
+            .hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::External)
             .child(&flow).build();
         top_sc.set_kinetic_scrolling(true);
         let top_sc_ctrl = EventControllerScroll::new(EventControllerScrollFlags::VERTICAL);
@@ -599,11 +592,11 @@ fn main() {
         for btn in [&slp_btn, &lck_btn, &reb_btn, &pwr_btn] { flow.insert(btn, -1); }
         let drawer = GtkBox::new(Orientation::Vertical, 5);
         drawer.add_css_class("cc-drawer"); drawer.set_visible(false);
-        let drawer_sc = ScrolledWindow::builder().max_content_height(260).propagate_natural_height(true).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic).child(&drawer).build();
+        let drawer_sc = ScrolledWindow::builder().max_content_height(260).propagate_natural_height(true).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::External).child(&drawer).build();
         drawer_sc.set_kinetic_scrolling(false);
         attach_smooth_scroll(&drawer_sc);
-        let drawer_rev = Revealer::builder().transition_type(RevealerTransitionType::SlideDown).transition_duration(130).reveal_child(false).child(&drawer_sc).build();
-        drawer_rev.set_visible(false);
+        let drawer_rev = Revealer::builder().transition_type(RevealerTransitionType::SlideDown).transition_duration(180).reveal_child(false).child(&drawer_sc).build();
+        drawer_rev.set_visible(false); drawer_rev.set_vexpand(false);
         {
             let drev = drawer_rev.clone();
             drawer.connect_visible_notify(move |d| {
@@ -743,7 +736,7 @@ fn main() {
                                             let (s1, p1, d1, w1) = (ssid.clone(), pw.clone(), dr.clone(), w_c.clone());
                                             ok.connect_clicked(move |_| { spawn_bg("nmcli", &["dev", "wifi", "connect", &s1, "password", &p1.text()]); d1.set_visible(false); w1.set_default_size(450, 700); });
                                             let (d2, w2) = (dr.clone(), w_c.clone());
-                                            cancel.connect_clicked(move |_| { d2.set_visible(false); w2.set_default_size(450, 700); });
+                                            cancel.connect_clicked(move |_| { d2.set_visible(false); w2.set_default_size(440, 640); });
                                             row.append(&ok); row.append(&cancel); dr.append(&hdr); dr.append(&pw); dr.append(&row); pw.grab_focus();
                                         }
                                     });
@@ -882,9 +875,9 @@ fn main() {
                         let (dr1, nb1, w1) = (drawer.clone(), nb_p.clone(), win_p.clone());
                         off_b.connect_clicked(move |_| { spawn_bg("pkill", &["-x", "gammastep"]); nb1.remove_css_class("active"); dr1.set_visible(false); w1.set_default_size(450, 700); });
                         let (dr2, nb2, w2) = (drawer.clone(), nb_p.clone(), win_p.clone());
-                        warm_b.connect_clicked(move |_| { spawn_bg("pkill", &["-x", "gammastep"]); glib::timeout_add_local_once(Duration::from_millis(120), || spawn_bg("gammastep", &["-P", "-O", "4500"])); nb2.add_css_class("active"); dr2.set_visible(false); w2.set_default_size(450, 700); });
+                        warm_b.connect_clicked(move |_| { spawn_bg("pkill", &["-x", "gammastep"]); glib::timeout_add_local_once(Duration::from_millis(120), || spawn_bg("gammastep", &["-P", "-O", "4500"])); nb2.add_css_class("active"); dr2.set_visible(false); w2.set_default_size(440, 640); });
                         let (dr3, nb3, w3) = (drawer.clone(), nb_p.clone(), win_p.clone());
-                        deep_b.connect_clicked(move |_| { spawn_bg("pkill", &["-x", "gammastep"]); glib::timeout_add_local_once(Duration::from_millis(120), || spawn_bg("gammastep", &["-P", "-O", "3500"])); nb3.add_css_class("active"); dr3.set_visible(false); w3.set_default_size(450, 700); });
+                        deep_b.connect_clicked(move |_| { spawn_bg("pkill", &["-x", "gammastep"]); glib::timeout_add_local_once(Duration::from_millis(120), || spawn_bg("gammastep", &["-P", "-O", "3500"])); nb3.add_css_class("active"); dr3.set_visible(false); w3.set_default_size(440, 640); });
                         drawer.append(&off_b); drawer.append(&warm_b); drawer.append(&deep_b);
                     }
                     "confirm_sleep" | "confirm_lock" | "confirm_reboot" | "confirm_poweroff" => {
@@ -1067,7 +1060,7 @@ fn main() {
         let (_b_btn_s, _b_img_s) = mk_h_row(&b_s, "display-brightness-symbolic", "Brightness", "brightnessctl", "", false);
         bottom_split.append(&sliders_card);
 
-        let n_card = GtkBox::new(Orientation::Vertical, 6); n_card.add_css_class("cc-notif-card"); n_card.set_hexpand(true); n_card.set_vexpand(true);
+        let n_card = GtkBox::new(Orientation::Vertical, 6); n_card.add_css_class("cc-notif-card"); n_card.set_size_request(-1, 148); n_card.set_hexpand(true); n_card.set_vexpand(true);
         let n_top = GtkBox::new(Orientation::Horizontal, 6);
         let n_hdr_wrap = GtkBox::new(Orientation::Horizontal, 0); n_hdr_wrap.set_hexpand(true);
         let n_hdr = make_top_btn("preferences-system-notifications-symbolic", "Notifications", false); n_hdr.set_size_request(24, 24); n_hdr.set_can_target(false);
@@ -1078,19 +1071,296 @@ fn main() {
         let bat_lbl = Label::new(None); bat_lbl.set_visible(false);
         let clr_btn = make_top_btn("user-trash-symbolic", "Clear All Notifications", false); clr_btn.set_size_request(24, 24); if let Some(img) = clr_btn.child().and_downcast::<GtkImage>() { img.set_pixel_size(12); }
         n_top.append(&n_hdr_wrap); n_top.append(&rec_lbl); n_top.append(&vpn_lbl); n_top.append(&clr_btn); n_card.append(&n_top);
-        let n_list = GtkBox::new(Orientation::Vertical, 5); n_list.set_vexpand(true);
-        let n_sc = ScrolledWindow::builder().vexpand(true).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic).child(&n_list).build();
+        let n_list = GtkBox::new(Orientation::Vertical, 5); n_list.set_vexpand(true); 
+        let n_sc = ScrolledWindow::builder().vexpand(true).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::External).child(&n_list).build();
         n_sc.set_kinetic_scrolling(false); attach_smooth_scroll(&n_sc); n_card.append(&n_sc); bottom_split.append(&n_card);
         let nl_c = n_list.clone();
         clr_btn.connect_clicked(move |_| { let _ = fs::remove_file(format!("{}/.cache/lizard-notify-history.txt", std::env::var("HOME").unwrap_or_default())); spawn_bg("lizard-notify", &["dismiss", "-a"]); while let Some(c) = nl_c.first_child() { nl_c.remove(&c); } let empty = Label::new(Some("¯\\_(-_-)_/¯")); empty.set_halign(Align::Center); empty.set_valign(Align::Center); empty.set_vexpand(true); empty.set_hexpand(true); empty.set_opacity(0.45); nl_c.append(&empty); });
         let (m_title, m_artist, play_b) = (Label::new(None), Label::new(None), Button::new());
         root.append(&bottom_split);
         let overlay = gtk4::Overlay::new();
-        let backdrop = GtkBox::new(Orientation::Vertical, 0);
-        backdrop.set_hexpand(true); backdrop.set_vexpand(true);
-        overlay.set_child(Some(&backdrop));
+        let backdrop = gtk4::DrawingArea::new();
+        backdrop.set_hexpand(true);
+        backdrop.set_vexpand(true);
+        backdrop.set_can_target(false);
 
-        root.set_size_request(450, 700);
+        type CardCacheEntry = (i32, i32, i32, i32, String, gtk4::cairo::ImageSurface);
+        let cc_cache: Rc<RefCell<Vec<CardCacheEntry>>> = Rc::new(RefCell::new(Vec::new()));
+        {
+            let cache_c = cc_cache.clone();
+            let root_ref = root.clone();
+            backdrop.set_draw_func(move |area, cr, w, h| {
+                if w <= 4 || h <= 4 { return; }
+                let _rad = 20.0_f64;
+                cr.set_antialias(gtk4::cairo::Antialias::Best);
+
+                let mut sw = w;
+                let mut sh = h;
+                if let Some(d) = gtk4::gdk::Display::default() {
+                    if let Some(mon) = d.monitors().item(0).and_downcast::<gtk4::gdk::Monitor>() {
+                        let g = mon.geometry();
+                        if g.width() > 0 && g.height() > 0 { sw = g.width(); sh = g.height(); }
+                    }
+                }
+                let off_x = ((sw - w) / 2).max(0);
+                let off_y = ((sh - h) / 2).max(0);
+                let wstamp = glass::cc_wall_stamp();
+
+                // Collect the 4 main cards, the two ScrolledWindow viewports, and inner items
+                let mut main_cards: Vec<(f64, f64, f64, f64)> = Vec::new();
+                let mut top_vp: Option<(f64, f64, f64, f64)> = None;
+                let mut drawer_vp: Option<(f64, f64, f64, f64)> = None;
+                let mut notif_vp: Option<(f64, f64, f64, f64)> = None;
+                let mut round_btns: Vec<(f64, f64, f64, f64)> = Vec::new();
+                let mut drawer_btns: Vec<(f64, f64, f64, f64)> = Vec::new();
+                let mut top_acts: Vec<(f64, f64, f64, f64)> = Vec::new();
+                let mut notif_items: Vec<(f64, f64, f64, f64)> = Vec::new();
+
+                let mut stack: Vec<gtk4::Widget> = vec![root_ref.clone().upcast()];
+                while let Some(node) = stack.pop() {
+                    let mut ch = node.first_child();
+                    while let Some(child) = ch {
+                        if child.is_visible() {
+                            if child.has_css_class("cc-studio-card")
+                                || child.has_css_class("cc-slider-card")
+                                || child.has_css_class("cc-notif-card")
+                            {
+                                if let Some(b) = child.compute_bounds(area) {
+                                    if b.width() >= 20.0 && b.height() >= 20.0 {
+                                        main_cards.push((b.x() as f64, b.y() as f64, b.width() as f64, b.height() as f64));
+                                    }
+                                }
+                                stack.push(child.clone());
+                            } else if child.is::<gtk4::ScrolledWindow>() {
+                                if let Some(b) = child.compute_bounds(area) {
+                                    let r = (b.x() as f64, b.y() as f64, b.width() as f64, b.height() as f64);
+                                    if r.3 > 6.0 {
+                                        let in_notif = child.parent().map(|p| p.has_css_class("cc-notif-card")).unwrap_or(false);
+                                        let in_drawer = child.parent().and_then(|p| p.parent()).map(|gp| gp.has_css_class("cc-studio-card")).unwrap_or(false);
+                                        if in_notif {
+                                            notif_vp = Some(r);
+                                        } else if in_drawer && top_vp.is_some() {
+                                            drawer_vp = Some(r);
+                                        } else if top_vp.is_none() {
+                                            top_vp = Some(r);
+                                        }
+                                    }
+                                }
+                                stack.push(child.clone());
+                            } else if child.has_css_class("cc-top-act") || child.has_css_class("cc-mute-btn") {
+                                if let Some(b) = child.compute_bounds(area) {
+                                    if b.width() >= 16.0 && b.height() >= 16.0 {
+                                        top_acts.push((b.x() as f64, b.y() as f64, b.width() as f64, b.height() as f64));
+                                    }
+                                }
+                            } else if child.has_css_class("cc-dev-btn") || child.has_css_class("cc-mgr-btn") {
+                                if let Some(b) = child.compute_bounds(area) {
+                                    if b.width() >= 20.0 && b.height() >= 20.0 {
+                                        drawer_btns.push((b.x() as f64, b.y() as f64, b.width() as f64, b.height() as f64));
+                                    }
+                                }
+                            } else if child.has_css_class("cc-round-btn") {
+                                if let Some(b) = child.compute_bounds(area) {
+                                    if b.width() >= 20.0 && b.height() >= 20.0 {
+                                        round_btns.push((b.x() as f64, b.y() as f64, b.width() as f64, b.height() as f64));
+                                    }
+                                }
+                            } else if child.has_css_class("cc-notif-item") {
+                                if let Some(b) = child.compute_bounds(area) {
+                                    if b.width() >= 20.0 && b.height() >= 20.0 {
+                                        notif_items.push((b.x() as f64, b.y() as f64, b.width() as f64, b.height() as f64));
+                                    }
+                                }
+                            } else {
+                                stack.push(child.clone());
+                            }
+                        }
+                        ch = child.next_sibling();
+                    }
+                }
+
+                let pi = std::f64::consts::PI;
+                let draw_rrect = |cr: &gtk4::cairo::Context, x: f64, y: f64, rw: f64, rh: f64, rr: f64| {
+                    let r = rr.min(rw * 0.5).min(rh * 0.5).max(0.0);
+                    cr.new_sub_path();
+                    cr.arc(x + rw - r, y + r, r, -0.5 * pi, 0.0);
+                    cr.arc(x + rw - r, y + rh - r, r, 0.0, 0.5 * pi);
+                    cr.arc(x + r, y + rh - r, r, 0.5 * pi, pi);
+                    cr.arc(x + r, y + r, r, pi, 1.5 * pi);
+                    cr.close_path();
+                };
+
+                let wall_opt = glass::cc_get_wallpaper(sw, sh);
+                let mut next_cache: Vec<CardCacheEntry> = Vec::with_capacity(main_cards.len());
+
+                // 1. Render & cache the 4 main Control Center Liquid Glass cards (fast cached surfaces)
+                for &(bx, by, bw, bh) in &main_cards {
+                    let cx = off_x + bx.round() as i32;
+                    let cy = off_y + by.round() as i32;
+                    let cw = bw.round() as i32;
+                    let ch = bh.round() as i32;
+
+                    let surf = if let Some((_, _, _, _, _, s)) = cache_c
+                        .borrow()
+                        .iter()
+                        .find(|(ox, oy, ow, oh, ws, _)| *ox == cx && *oy == cy && *ow == cw && *oh == ch && ws == &wstamp)
+                    {
+                        s.clone()
+                    } else if let Some(s) = glass::render_cc_liquid_glass(wall_opt.as_deref().map(|v| v.as_slice()), sw, sh, cx, cy, cw, ch, 20.0) {
+                        s
+                    } else {
+                        continue;
+                    };
+
+
+
+                    cr.save().ok();
+                    draw_rrect(cr, bx, by, bw, bh, 20.0);
+                    cr.clip();
+                    let _ = cr.set_source_surface(&surf, bx, by);
+                    let _ = cr.paint();
+                    cr.restore().ok();
+
+                    cr.save().ok();
+                    draw_rrect(cr, bx + 0.5, by + 0.5, bw - 1.0, bh - 1.0, 19.5);
+                    let rim = gtk4::cairo::LinearGradient::new(bx, by, bx + bw, by + bh);
+                    rim.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, 0.88);
+                    rim.add_color_stop_rgba(0.24, 1.0, 1.0, 1.0, 0.36);
+                    rim.add_color_stop_rgba(0.52, 1.0, 1.0, 1.0, 0.04);
+                    rim.add_color_stop_rgba(0.78, 0.85, 0.94, 1.0, 0.14);
+                    rim.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.42);
+                    let _ = cr.set_source(&rim);
+                    cr.set_line_width(1.0);
+                    let _ = cr.stroke();
+                    cr.restore().ok();
+
+                    next_cache.push((cx, cy, cw, ch, wstamp.clone(), surf));
+                }
+
+                // Helper: render true per-droplet (cx, cy) Optical Liquid Glass with 4px spatial quantization for 60 FPS scroll
+                let mut render_droplet = |cr: &gtk4::cairo::Context, ix: f64, iy: f64, iw: f64, ih: f64, ir: f64| {
+                    let cx = off_x + ix.round() as i32;
+                    let cy = off_y + iy.round() as i32;
+                    let cw = iw.round() as i32;
+                    let ch = ih.round() as i32;
+                    let qx = cx & !3;
+                    let qy = cy & !3;
+
+                    let dsurf = if let Some((_, _, _, _, _, s)) = cache_c
+                        .borrow()
+                        .iter()
+                        .find(|(ox, oy, ow, oh, ws, _)| *ox == qx && *oy == qy && *ow == cw && *oh == ch && ws == &wstamp)
+                    {
+                        s.clone()
+                    } else if let Some(s) = glass::render_cc_droplet_glass(wall_opt.as_deref().map(|v| v.as_slice()), sw, sh, qx, qy, cw, ch, ir) {
+                        s
+                    } else {
+                        return;
+                    };
+
+                    cr.save().ok();
+                    draw_rrect(cr, ix, iy, iw, ih, ir);
+                    cr.clip();
+                    let _ = cr.set_source_surface(&dsurf, ix, iy);
+                    let _ = cr.paint();
+                    cr.restore().ok();
+
+                    next_cache.push((qx, qy, cw, ch, wstamp.clone(), dsurf));
+                };
+
+                // 2. Clip top toggle buttons strictly inside top_sc viewport (never bleeds onto Visualizer!)
+                if let Some((vx, vy, vw, vh)) = top_vp {
+                    cr.save().ok();
+                    draw_rrect(cr, vx - 2.0, vy - 2.0, vw + 4.0, vh + 4.0, 16.0);
+                    cr.clip();
+                    for &(ix, iy, iw, ih) in &round_btns {
+                        if iy + ih > vy && iy < vy + vh {
+                            render_droplet(cr, ix, iy, iw, ih, 14.0);
+                        }
+                    }
+                    cr.restore().ok();
+                }
+
+                // 2b. Clip drawer buttons strictly inside drawer_sc viewport
+                if let Some((vx, vy, vw, vh)) = drawer_vp {
+                    cr.save().ok();
+                    draw_rrect(cr, vx, vy, vw, vh, 11.0);
+                    cr.clip();
+                    for &(ix, iy, iw, ih) in &drawer_btns {
+                        if iy + ih > vy && iy < vy + vh {
+                            render_droplet(cr, ix, iy, iw, ih, 11.0);
+                        }
+                    }
+                    cr.restore().ok();
+                }
+
+                // 3. Render top notification header circular glass droplets + clipped notification droplets
+                for &(ix, iy, iw, ih) in &top_acts {
+                    render_droplet(cr, ix, iy, iw, ih, ih * 0.5);
+                }
+                if let Some((vx, vy, vw, vh)) = notif_vp {
+                    cr.save().ok();
+                    draw_rrect(cr, vx, vy, vw, vh, 12.0);
+                    cr.clip();
+                    for &(ix, iy, iw, ih) in &notif_items {
+                        if iy + ih > vy && iy < vy + vh {
+                            render_droplet(cr, ix, iy, iw, ih, 12.0);
+                        }
+                    }
+                    cr.restore().ok();
+                }
+
+                *cache_c.borrow_mut() = next_cache;
+            });
+        }
+
+        overlay.set_child(Some(&backdrop));
+        {
+            let bd_tick = backdrop.clone();
+            let root_tick = root.clone();
+            let win_tick = win.clone();
+            let last_cc_sig = Rc::new(RefCell::new(String::new()));
+            let wall_ctr = Rc::new(Cell::new(0u32));
+            let cached_ws = Rc::new(RefCell::new(glass::cc_wall_stamp()));
+            backdrop.add_tick_callback(move |area, _| {
+                if !win_tick.is_visible() {
+                    return gtk4::glib::ControlFlow::Continue;
+                }
+                let wt = wall_ctr.get().wrapping_add(1);
+                wall_ctr.set(wt);
+                if wt % 45 == 0 {
+                    *cached_ws.borrow_mut() = glass::cc_wall_stamp();
+                }
+                let mut sig = cached_ws.borrow().clone();
+                let mut st: Vec<gtk4::Widget> = vec![root_tick.clone().upcast()];
+                while let Some(nd) = st.pop() {
+                    let mut ch = nd.first_child();
+                    while let Some(c) = ch {
+                        if c.is_visible() {
+                            if c.has_css_class("cc-studio-card")
+                                || c.has_css_class("cc-slider-card")
+                                || c.has_css_class("cc-notif-card")
+                                || c.has_css_class("cc-round-btn") || c.has_css_class("cc-mute-btn")
+                                || c.has_css_class("cc-notif-item") || c.has_css_class("cc-dev-btn") || c.has_css_class("cc-mgr-btn") || c.has_css_class("cc-top-act")
+                            {
+                                if let Some(b) = c.compute_bounds(area) {
+                                    sig.push_str(&format!("|{:.1},{:.1},{:.1}x{:.1}", b.x(), b.y(), b.width(), b.height()));
+                                }
+                            }
+                            st.push(c.clone());
+                        }
+                        ch = c.next_sibling();
+                    }
+                }
+                if *last_cc_sig.borrow() != sig {
+                    *last_cc_sig.borrow_mut() = sig;
+                    bd_tick.queue_draw();
+                }
+                gtk4::glib::ControlFlow::Continue
+            });
+        }
+
+        root.set_size_request(440, 640);
         let default_br = !anc_t && !anc_b && !anc_l && !anc_r;
         root.set_halign(if anc_l { Align::Start } else if anc_r || default_br { Align::End } else { Align::Center });
         root.set_valign(if anc_t { Align::Start } else if anc_b || default_br { Align::End } else { Align::Center });
@@ -1116,6 +1386,8 @@ fn main() {
             win.set_visible(false);
         } else {
             animate_drop(&win, &rev, true, is_closing.clone());
+            { let bd1 = backdrop.clone(); glib::timeout_add_local_once(Duration::from_millis(10), move || bd1.queue_draw()); }
+            { let bd2 = backdrop.clone(); glib::timeout_add_local_once(Duration::from_millis(90), move || bd2.queue_draw()); }
         }
 
         let refresh = {
@@ -1287,7 +1559,9 @@ let h_notifs = thread::spawn(read_notifs);
                 while rx_s.try_recv().is_ok() {
                     if win.is_visible() { hide_panel(); }
                     else if last_hide.borrow().elapsed() > Duration::from_millis(180) {
-                        apply_live_css(&display); *opened_at.borrow_mut() = Instant::now(); animate_drop(&win, &rev, true, ic_sock.clone()); refresh();
+                        apply_live_css(&display); *opened_at.borrow_mut() = Instant::now(); animate_drop(&win, &rev, true, ic_sock.clone());
+                                    { let bd1 = backdrop.clone(); glib::timeout_add_local_once(Duration::from_millis(10), move || bd1.queue_draw()); }
+            { let bd2 = backdrop.clone(); glib::timeout_add_local_once(Duration::from_millis(90), move || bd2.queue_draw()); } refresh();
                     }
                 }
                 glib::ControlFlow::Continue
