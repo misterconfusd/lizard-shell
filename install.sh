@@ -87,7 +87,6 @@ if [[ "${opt_choice:-N}" =~ ^[Yy]$ ]]; then
     if [ -n "$AUR_HELPER" ]; then
         "$AUR_HELPER" -S --needed --noconfirm gpu-screen-recorder
     fi
-elif [ -n "$AUR_HELPER" ]; then
 fi
 
 # 4. Safe Config & Script Deployment
@@ -278,10 +277,10 @@ fi
 
 # 7. Matugen Theme & Root Symlinks
 echo "==> 8. Initializing Dynamic Matugen Theme & Root Symlinks..."
-mkdir -p ~/.config/~/.themes/Graphite-Dynamic
-if command -v >/dev/null 2>&1; then
-    color hex -m dark "#cba6f7"
-    echo 'color hex -m dark "#cba6f7"' > ~/.config/matugen/last-theme.sh
+mkdir -p ~/.config/matugen ~/.themes/Graphite-Dynamic
+if command -v matugen >/dev/null 2>&1; then
+    matugen color hex -m dark "#cba6f7"
+    echo 'matugen color hex -m dark "#cba6f7"' > ~/.config/matugen/last-theme.sh
 fi
 
 sudo bash -c "
