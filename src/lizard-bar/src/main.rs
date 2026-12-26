@@ -1,5 +1,6 @@
 use gtk4::Popover;
 mod tray;
+mod glass;
 // mod cc;
 mod launcher;
 use gtk4::gdk::Display;
@@ -112,7 +113,7 @@ button.nb-task-btn:active {
 .nb-task-dot.active { min-width: 11px; max-width: 11px; }
 .nb-win-title { font-size: 11.5px; font-weight: 600; opacity: 0.9; }
 .nb-viz-dots { font-family: monospace; font-size: 11px; letter-spacing: 1px; }
-.nb-clock { padding: 0 8px 0 10px; font-weight: bold; font-size: 12px; }
+.nb-clock { padding: 0 10px; font-weight: bold; font-size: 12px; }
 .nb-stat { font-weight: bold; font-size: 11.5px; }
 
 /* Pure Icon Dock Mode (Mode 2) */
@@ -459,39 +460,35 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             padding: 0 {bar_pad_x}px;
         }}
         .nb-pill, .nb-group-pill, box.nb-pill, box.nb-group-pill {{
-            background-color: {surface};
+            background-color: transparent;
             background-image: none;
-            background-clip: padding-box;
             color: {text};
-            border: 1.5px solid {border};
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+            border: none;
+            box-shadow: none;
             border-radius: {pill_r}px;
             min-height: {pill_h}px; max-height: {pill_h}px;
             padding: 0 {pill_pad_x}px;
             margin: 0 2px;
             overflow: hidden;
-            transition: background-color 140ms ease, border-color 140ms ease;
+            transition: background-color 140ms ease;
         }}
         .nb-pill:hover, .nb-group-pill:hover {{
-            background-color: {surface_hi};
-            border-color: {blue};
+            background-color: rgba(255, 255, 255, 0.08);
         }}
         .nb-chip, box.nb-chip {{
-            background-color: {surface};
+            background-color: transparent;
             background-image: none;
-            background-clip: padding-box;
             color: {text};
-            border: 1.5px solid {border};
+            border: none;
             box-shadow: none;
             border-radius: {pill_r}px;
             min-height: {pill_h}px; max-height: {pill_h}px;
             padding: 0 9px;
             margin: 0 2px;
-            transition: background-color 140ms ease, border-color 140ms ease;
+            transition: background-color 140ms ease;
         }}
         .nb-chip:hover, box.nb-chip:hover {{
-            background-color: {surface_hi};
-            border-color: {blue};
+            background-color: rgba(255, 255, 255, 0.08);
         }}
         .nb-pill image, .nb-group-pill image, .nb-chip image {{
             color: {blue};
@@ -514,8 +511,10 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             min-width: {ws_dot_act_w}px; max-width: {ws_dot_act_w}px;
         }}
         .nb-clock-pill {{
-            background-color: {surface};
-            border: 1.5px solid {border};
+            background-color: transparent;
+            background-image: none;
+            border: none;
+            box-shadow: none;
         }}
         .nb-clock, label.nb-clock {{
             color: {text};
@@ -1192,10 +1191,11 @@ fn wrap_center(img: &GtkImage) -> gtk4::CenterBox {
 
 fn make_svg_icon(svg_body: &str, color: &str, size: i32) -> GtkImage {
     let ns = concat!("http://", "www.w3.org/2000/svg");
+    let hi_s = (size * 3).max(24);
     let svg = format!(
-        r#"<svg xmlns="{ns}" width="{s}" height="{s}" viewBox="0 0 16 16" fill="none" stroke="{c}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">{body}</svg>"#,
+        r#"<svg xmlns="{ns}" width="{s}" height="{s}" viewBox="0 0 16 16" fill="none" stroke="{c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">{body}</svg>"#,
         ns = ns,
-        s = size,
+        s = hi_s,
         c = color,
         body = svg_body
     );
@@ -1378,7 +1378,7 @@ fn main() {
         bar_box.add_css_class("nb-bar");
         bar_box.set_hexpand(true);
 
-        let left_box = GtkBox::new(Orientation::Horizontal, 4);
+        let left_box = GtkBox::new(Orientation::Horizontal, 3);
         left_box.set_valign(Align::Center);
         left_box.set_halign(Align::Start);
         left_box.set_hexpand(false);
@@ -1392,7 +1392,7 @@ fn main() {
         center_title.set_hexpand(false);
         center_pill.append(&center_title);
 
-        let right_box = GtkBox::new(Orientation::Horizontal, 2);
+        let right_box = GtkBox::new(Orientation::Horizontal, 3);
         right_box.set_valign(Align::Center);
         right_box.set_halign(Align::End);
         right_box.set_hexpand(false);
@@ -2469,43 +2469,189 @@ let bar_bg = gtk4::DrawingArea::new();
 bar_bg.set_hexpand(true);
 bar_bg.set_vexpand(true);
 bar_bg.set_can_target(false);
-bar_bg.set_draw_func(move |_area, cr, w, h| {
-    let wf = w as f64;
-    let hf = h as f64;
-    if wf <= 2.0 || hf <= 2.0 { return; }
-    let cfg = read_bar_cfg();
-    let bw = 2.0_f64;
-    let half = bw * 0.5;
-    let r = (cfg.bar_r_tl as f64).min((hf - bw) * 0.5).max(0.0);
-    cr.set_antialias(gtk4::cairo::Antialias::Best);
+let bar_glass_cache: Rc<RefCell<Option<(i32, i32, i32, i32, String, gtk4::cairo::ImageSurface)>>> = Rc::new(RefCell::new(None));
+{
+    let bg_cache = bar_glass_cache.clone();
+    bar_bg.set_draw_func(move |_area, cr, w, h| {
+        let wf = w as f64;
+        let hf = h as f64;
+        if wf <= 2.0 || hf <= 2.0 { return; }
+        let cfg = read_bar_cfg();
+        let r = (cfg.bar_r_tl as f64).min((hf - 2.0) * 0.5).max(2.0);
+        cr.set_antialias(gtk4::cairo::Antialias::Best);
 
-    let x0 = half;
-    let y0 = half;
-    let x1 = wf - half;
-    let y1 = hf - half;
-    let pi = std::f64::consts::PI;
+        let (mut sw, mut sh) = (1920, 1080);
+        if let Some(d) = gtk4::gdk::Display::default() {
+            if let Some(mon) = d.monitors().item(0).and_downcast::<gtk4::gdk::Monitor>() {
+                let g = mon.geometry();
+                if g.width() > 0 && g.height() > 0 { sw = g.width(); sh = g.height(); }
+            }
+        }
+        let bar_x = ((sw - w) / 2).max(0);
+        let bar_y = if let Some(root) = _area.root().and_downcast::<gtk4::Window>() {
+            if gtk4_layer_shell::LayerShell::is_anchor(&root, gtk4_layer_shell::Edge::Top) {
+                gtk4_layer_shell::LayerShell::margin(&root, gtk4_layer_shell::Edge::Top)
+            } else {
+                (sh - h - gtk4_layer_shell::LayerShell::margin(&root, gtk4_layer_shell::Edge::Bottom)).max(0)
+            }
+        } else {
+            (sh - h - 8).max(0)
+        };
+        let wall_id = glass::bar_wall_stamp();
 
-    cr.new_sub_path();
-    cr.arc(x1 - r, y0 + r, r, -0.5 * pi, 0.0);
-    cr.arc(x1 - r, y1 - r, r, 0.0, 0.5 * pi);
-    cr.arc(x0 + r, y1 - r, r, 0.5 * pi, pi);
-    cr.arc(x0 + r, y0 + r, r, pi, 1.5 * pi);
-    cr.close_path();
+        let need_rebuild = match *bg_cache.borrow() {
+            Some((ox, oy, ow, oh, ref wid, _)) => ox != bar_x || oy != bar_y || ow != w || oh != h || wid != &wall_id,
+            None => true,
+        };
+        if need_rebuild {
+            let wall = glass::bar_get_wallpaper(sw, sh);
+            if let Some(s) = glass::render_bar_liquid_glass(wall.as_deref(), sw, sh, bar_x, bar_y, w, h, r) {
+                *bg_cache.borrow_mut() = Some((bar_x, bar_y, w, h, wall_id, s));
+            }
+        }
 
-    let (br, bg_c, bb) = parse_hex_rgb(&cfg.base);
-    let mut bar_alpha = 1.0_f64;
-    if let Ok(raw) = fs::read_to_string(format!("{}/.config/lizard-shell/opacity.conf", std::env::var("HOME").unwrap_or_default())) {
-        for l in raw.lines() { if let Some((k, v)) = l.split_once('=') { if k.trim() == "lizard-bar" { if let Ok(n) = v.trim().parse::<i32>() { bar_alpha = (n.clamp(15, 100) as f64) / 100.0; } } } }
-    }
-    cr.set_source_rgba(br, bg_c, bb, bar_alpha);
-    let _ = cr.fill_preserve();
+        let pi = std::f64::consts::PI;
+        let draw_bar_path = |cr: &gtk4::cairo::Context, x: f64, y: f64, rw: f64, rh: f64, rr: f64| {
+            let rad = rr.min(rw * 0.5).min(rh * 0.5).max(0.0);
+            cr.new_sub_path();
+            cr.arc(x + rw - rad, y + rad, rad, -0.5 * pi, 0.0);
+            cr.arc(x + rw - rad, y + rh - rad, rad, 0.0, 0.5 * pi);
+            cr.arc(x + rad, y + rh - rad, rad, 0.5 * pi, pi);
+            cr.arc(x + rad, y + rad, rad, pi, 1.5 * pi);
+            cr.close_path();
+        };
 
-    let (sr, sg, sb) = parse_hex_rgb(&cfg.border);
-    cr.set_source_rgba(sr, sg, sb, 1.0);
-    cr.set_line_width(bw);
-    let _ = cr.stroke();
-});
+        cr.save().ok();
+        draw_bar_path(cr, 0.0, 0.0, wf, hf, r);
+        cr.clip();
+        if let Some((_, _, _, _, _, ref s)) = *bg_cache.borrow() {
+            let _ = cr.set_source_surface(s, 0.0, 0.0);
+            let _ = cr.paint();
+        }
+        cr.restore().ok();
+
+        // LuuTinh iOS Liquid Glass directional-lit specular border on outer bar
+        cr.save().ok();
+        draw_bar_path(cr, 0.5, 0.5, wf - 1.0, hf - 1.0, (r - 0.5).max(1.0));
+        let rim = gtk4::cairo::LinearGradient::new(0.0, 0.0, wf, hf);
+        rim.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, 0.85);
+        rim.add_color_stop_rgba(0.24, 1.0, 1.0, 1.0, 0.32);
+        rim.add_color_stop_rgba(0.52, 1.0, 1.0, 1.0, 0.04);
+        rim.add_color_stop_rgba(0.78, 0.85, 0.94, 1.0, 0.14);
+        rim.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.40);
+        let _ = cr.set_source(&rim);
+        cr.set_line_width(1.0);
+        let _ = cr.stroke();
+        cr.restore().ok();
+
+        // Render true Optical Liquid Glass droplets under every visible module using exact compute_bounds(_area)
+        let pill_r = (cfg.pill_r as f64).max(6.0);
+        let wall_opt = glass::bar_get_wallpaper(sw, sh);
+        if let Some(overlay_w) = _area.parent() {
+            let mut stack: Vec<gtk4::Widget> = vec![overlay_w];
+            while let Some(node) = stack.pop() {
+                let mut ch = node.first_child();
+                while let Some(child) = ch {
+                    if child.is_visible() && &child != _area.upcast_ref::<gtk4::Widget>() {
+                        let is_pill = child.has_css_class("nb-pill")
+                            || child.has_css_class("nb-group-pill")
+                            || child.has_css_class("nb-chip")
+                            || child.has_css_class("nb-clock-pill")
+                            || child.has_css_class("nb-circle-pill");
+                        if is_pill {
+                            if let Some(bounds) = child.compute_bounds(_area) {
+                                let px = bounds.x() as f64;
+                                let py = bounds.y() as f64;
+                                let pw = bounds.width() as f64;
+                                let ph = bounds.height() as f64;
+                                if pw >= 10.0 && ph >= 10.0 && px >= 0.0 && px + pw <= wf + 1.0 {
+                                    let pr = if child.has_css_class("nb-circle-pill") { ph * 0.5 } else { pill_r.min(ph * 0.5) };
+                                    if let Some(psurf) = glass::render_pill_magnifying_glass(
+                                        wall_opt.as_deref(),
+                                        sw,
+                                        sh,
+                                        bar_x + px.round() as i32,
+                                        bar_y + py.round() as i32,
+                                        pw.round() as i32,
+                                        ph.round() as i32,
+                                        pr,
+                                    ) {
+                                        cr.save().ok();
+                                        draw_bar_path(cr, px, py, pw, ph, pr);
+                                        cr.clip();
+                                        let _ = cr.set_source_surface(&psurf, px, py);
+                                        let _ = cr.paint();
+                                        cr.restore().ok();
+                                    }
+                                    cr.save().ok();
+                                    draw_bar_path(cr, px + 0.5, py + 0.5, pw - 1.0, ph - 1.0, (pr - 0.5).max(1.0));
+                                    let prim = gtk4::cairo::LinearGradient::new(px, py, px + pw, py + ph);
+                                    prim.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, 0.72);
+                                    prim.add_color_stop_rgba(0.28, 1.0, 1.0, 1.0, 0.24);
+                                    prim.add_color_stop_rgba(0.55, 1.0, 1.0, 1.0, 0.03);
+                                    prim.add_color_stop_rgba(0.82, 0.85, 0.94, 1.0, 0.12);
+                                    prim.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.34);
+                                    let _ = cr.set_source(&prim);
+                                    cr.set_line_width(1.0);
+                                    let _ = cr.stroke();
+                                    cr.restore().ok();
+                                }
+                            }
+                        } else {
+                            stack.push(child.clone());
+                        }
+                    }
+                    ch = child.next_sibling();
+                }
+            }
+        }
+    });
+}
 bar_overlay.set_child(Some(&bar_bg));
+{
+    let bg_poll = bar_bg.clone();
+    let last_w_stamp = Rc::new(RefCell::new(glass::bar_wall_stamp()));
+    {
+        let bg_init = bg_poll.clone();
+        gtk4::glib::timeout_add_local_once(Duration::from_millis(120), move || {
+            bg_init.queue_draw();
+        });
+    }
+    let last_sig = Rc::new(RefCell::new(String::new()));
+    let wall_tick = Rc::new(Cell::new(0u32));
+    let cached_wstamp = Rc::new(RefCell::new(glass::bar_wall_stamp()));
+    bg_poll.add_tick_callback(move |bg_w, _| {
+        let wt = wall_tick.get().wrapping_add(1);
+        wall_tick.set(wt);
+        if wt % 45 == 0 {
+            *cached_wstamp.borrow_mut() = glass::bar_wall_stamp();
+        }
+        let mut sig = cached_wstamp.borrow().clone();
+        if let Some(ov) = bg_w.parent() {
+            let mut st = vec![ov];
+            while let Some(nd) = st.pop() {
+                let mut ch = nd.first_child();
+                while let Some(c) = ch {
+                    if c.is_visible() && &c != bg_w.upcast_ref::<gtk4::Widget>() {
+                        if c.has_css_class("nb-pill") || c.has_css_class("nb-group-pill") || c.has_css_class("nb-chip") || c.has_css_class("nb-clock-pill") {
+                            if let Some(b) = c.compute_bounds(bg_w) {
+                                sig.push_str(&format!("|{:.1},{:.1},{:.1}x{:.1}", b.x(), b.y(), b.width(), b.height()));
+                            }
+                        } else {
+                            st.push(c.clone());
+                        }
+                    }
+                    ch = c.next_sibling();
+                }
+            }
+        }
+        if *last_sig.borrow() != sig {
+            *last_sig.borrow_mut() = sig;
+            bg_w.queue_draw();
+        }
+        gtk4::glib::ControlFlow::Continue
+    });
+}
 bar_overlay.add_overlay(&bar_box);
 win.set_child(Some(&bar_overlay));
 }
