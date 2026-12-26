@@ -270,3 +270,46 @@ cursor {
     xcursor-theme "Vimix-cursors"
     xcursor-size 24
 }
+
+// LIZARD-OPACITY-START
+window-rule {
+    match app-id="^lizard-bar$"
+    opacity 0.90
+}
+window-rule {
+    match app-id="^lizard-cc$"
+    opacity 0.90
+}
+window-rule {
+    match app-id="^lizard-menu$"
+    opacity 0.90
+}
+window-rule {
+    match app-id="^lizard-notify$"
+    opacity 0.90
+}
+window-rule {
+    match app-id="^lizard-widgets$"
+    opacity 0.90
+}
+window-rule {
+    match app-id="^lizard-settings$"
+    opacity 0.90
+}
+window-rule {
+    match app-id="^lizard-titlebar$"
+    opacity 0.90
+}
+window-rule {
+    match app-id="^lizard-ime$"
+    opacity 0.90
+}
+window-rule {
+    match app-id="^lizard-shot$"
+    opacity 0.90
+}
+window-rule {
+    match app-id="^lizard-super$"
+    opacity 0.90
+}
+// LIZARD-OPACITY-END

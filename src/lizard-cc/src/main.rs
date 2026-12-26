@@ -30,16 +30,16 @@ button {
 window.cc-window, window.cc-window.background, window.cc-window.csd, window.cc-window.solid-csd, window.cc-window > revealer, window.cc-window > revealer > box {
     background-color: transparent; background-image: none; border: none; box-shadow: none; outline: none;
 }
-.cc-card { margin: 0px; padding: 14px 16px; border-radius: 20px; box-shadow: none; }
+.cc-card { margin: 0px; padding: 14px 16px; border-radius: 10px; box-shadow: none; }
 .cc-header { font-weight: 600; font-size: 10.5pt; letter-spacing: 0.1px; opacity: 0.95; }
 .cc-subhdr { font-weight: 500; font-size: 8.6pt; opacity: 0.85; letter-spacing: 0.1px; }
 .cc-pill { background-color: transparent; border-radius: 999px; padding: 0; font-size: 7pt; line-height: 1; }
 .cc-pill.rec { background-color: transparent; color: #f38ba8; }
 .cc-pill.vpn { background-color: transparent; color: #a6e3a1; }
-.cc-drawer { background-color: rgba(0, 0, 0, 0.24); background-clip: padding-box; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 13px; padding: 8px; }
-.cc-dev-btn { background-color: rgba(255, 255, 255, 0.06); background-clip: padding-box; border-radius: 10px; padding: 7px 11px; margin: 2px 0; border: 1px solid rgba(255, 255, 255, 0.06); font-size: 8.8pt; }
+.cc-drawer { background-color: rgba(0, 0, 0, 0.24); background-clip: padding-box; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 6px; padding: 8px; }
+.cc-dev-btn { background-color: rgba(255, 255, 255, 0.06); background-clip: padding-box; border-radius: 6px; padding: 7px 11px; margin: 2px 0; border: 1px solid rgba(255, 255, 255, 0.06); font-size: 8.8pt; }
 .cc-dev-btn:hover { background-color: rgba(255, 255, 255, 0.13); border-color: rgba(255, 255, 255, 0.14); }
-.cc-mgr-btn { background-color: rgba(255, 255, 255, 0.11); background-clip: padding-box; border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 10px; padding: 7px 11px; margin-top: 2px; font-weight: 600; font-size: 8.8pt; }
+.cc-mgr-btn { background-color: rgba(255, 255, 255, 0.11); background-clip: padding-box; border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 6px; padding: 7px 11px; margin-top: 2px; font-weight: 600; font-size: 8.8pt; }
 .cc-entry { background-color: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.20); border-radius: 8px; padding: 5px 8px; }
 .cc-prop-box { background-color: rgba(0, 0, 0, 0.22); border-radius: 8px; padding: 7px 9px; font-size: 8.5pt; }
 .cc-qr { font-family: monospace; font-size: 5pt; line-height: 0.9; background-color: #ffffff; color: #000000; border-radius: 8px; padding: 6px; }
@@ -47,14 +47,14 @@ window.cc-window, window.cc-window.background, window.cc-window.csd, window.cc-w
 .cc-mute-btn:focus { outline: none; box-shadow: none; }
 .cc-mute-btn image { -gtk-icon-style: symbolic; color: currentColor; opacity: 1.0; }
 .cc-mute-btn.muted { background-color: rgba(243, 139, 168, 0.32); }
-scale trough { min-height: 14px; border-radius: 7px; background-color: rgba(255, 255, 255, 0.15); border: none; }
-scale highlight { min-height: 14px; border-radius: 7px; border: none; }
+scale trough { min-height: 14px; border-radius: 6px; background-color: rgba(255, 255, 255, 0.15); border: none; }
+scale highlight { min-height: 14px; border-radius: 6px; border: none; }
 scale slider { min-width: 0px; min-height: 0px; margin: 0; padding: 0; background: transparent; border: none; box-shadow: none; }
-.cc-notif-item { background-color: rgba(255, 255, 255, 0.07); border-radius: 10px; padding: 8px 12px; }
+.cc-notif-item { background-color: rgba(255, 255, 255, 0.07); border-radius: 6px; padding: 8px 12px; }
 .cc-notif-app { font-size: 7.6pt; opacity: 0.65; font-weight: 500; }
 .cc-notif-title { font-size: 8.8pt; font-weight: 400; opacity: 0.94; }
 .cc-notif-body { font-size: 8.0pt; font-weight: 300; opacity: 0.78; }
-.cc-clear-btn { background-color: rgba(255, 255, 255, 0.11); border-radius: 7px; padding: 3px 8px; font-size: 8pt; border: none; }
+.cc-clear-btn { background-color: rgba(255, 255, 255, 0.11); border-radius: 6px; padding: 3px 8px; font-size: 8pt; border: none; }
 .cc-top-act { min-width: 32px; min-height: 32px; padding: 0; font-size: 8.2pt; font-weight: 600; }
 .cc-top-act.danger:hover { background-color: rgba(243, 139, 168, 0.28); color: #f38ba8; }
 scrollbar, scrollbar trough, scrollbar slider { min-width: 0; min-height: 0; opacity: 0; background: transparent; border: none; }
@@ -86,6 +86,34 @@ fn hex_to_rgba(hx: &str, a: f32) -> String {
     format!("rgba(12, 14, 22, {})", a)
 }
 
+fn apply_hex_alpha(hex: &str, app_id: &str) -> String {
+    let home = std::env::var("HOME").unwrap_or_default();
+    let mut pct = 100i32;
+    if let Ok(raw) = std::fs::read_to_string(format!("{}/.config/lizard-shell/opacity.conf", home)) {
+        for line in raw.lines() {
+            if let Some((k, v)) = line.split_once('=') {
+                if k.trim() == app_id {
+                    if let Ok(n) = v.trim().parse::<i32>() {
+                        pct = n.clamp(15, 100);
+                    }
+                }
+            }
+        }
+    }
+    if pct >= 100 { return hex.to_string(); }
+    let h = hex.trim().trim_start_matches('#');
+    if h.len() >= 6 {
+        if let (Ok(r), Ok(g), Ok(b)) = (
+            u8::from_str_radix(&h[0..2], 16),
+            u8::from_str_radix(&h[2..4], 16),
+            u8::from_str_radix(&h[4..6], 16),
+        ) {
+            return format!("rgba({}, {}, {}, {:.2})", r, g, b, (pct as f64) / 100.0);
+        }
+    }
+    hex.to_string()
+}
+
 fn live_colors() -> (String, String, String, String, String) {
     let home = std::env::var("HOME").unwrap_or_default();
     let mut c = ("#050608".into(), "#0e0e10".into(), "#f0f0f2".into(), "#e4e4e7".into(), "#28282c".into());
@@ -109,6 +137,7 @@ fn live_colors() -> (String, String, String, String, String) {
             }
         }
     }
+    c.0 = apply_hex_alpha(&c.0, "lizard-cc");
     c
 }
 
@@ -316,16 +345,16 @@ fn left_btn(label: &str, cls: &str) -> Button {
 
 fn apply_live_css(display: &gtk4::gdk::Display) {
     let (bg, surf, fg, acc, brd) = live_colors();
-    let card_bg = surf.clone();
+    let card_bg = "rgba(255, 255, 255, 0.045)".to_string();
     let card_brd = brd.clone();
-    let tile_bg = surf.clone();
+    let tile_bg = "rgba(255, 255, 255, 0.065)".to_string();
     let tile_hov = hex_to_rgba(&fg, 0.14);
     let css = format!(
-        ".cc-card {{ background-color: {}; background-clip: padding-box; color: {}; border: 2px solid {}; border-radius: 20px; box-shadow: none; }}
-         .cc-top-bar {{ background-color: {}; border: 1px solid {}; border-radius: 13px; padding: 6px 10px; }}
-         .cc-studio-card, .cc-slider-card, .cc-notif-card {{ background-color: {}; border: 1px solid {}; border-radius: 14px; padding: 8px 10px; }}
+        ".cc-card {{ background-color: {}; background-clip: padding-box; color: {}; border: 2px solid {}; border-radius: 10px; box-shadow: none; }}
+         .cc-top-bar {{ background-color: {}; border: 1px solid {}; border-radius: 6px; padding: 6px 10px; }}
+         .cc-studio-card, .cc-slider-card, .cc-notif-card {{ background-color: {}; border: 1px solid {}; border-radius: 6px; padding: 8px 10px; }}
          .cc-top-act {{ background-color: {}; border: 1px solid {}; border-radius: 999px; }}
-         .cc-round-btn {{ min-width: 40px; min-height: 40px; padding: 0; border-radius: 12px; background-color: {}; background-clip: padding-box; border: 1px solid {}; outline: none; box-shadow: none; }}
+         .cc-round-btn {{ min-width: 40px; min-height: 40px; padding: 0; border-radius: 6px; background-color: {}; background-clip: padding-box; border: 1px solid {}; outline: none; box-shadow: none; }}
          .cc-top-act:hover, .cc-round-btn:hover {{ background-color: {}; border-color: {}; }}
          .cc-dev-btn, .cc-mgr-btn, .cc-clear-btn, .cc-notif-item {{ background-color: {}; border: 1px solid {}; }}
          .cc-dev-btn, .cc-top-act, .cc-round-btn, .cc-pill, .cc-clear-btn, .cc-entry, .cc-mute-btn, .cc-prop-box {{ color: {}; }}

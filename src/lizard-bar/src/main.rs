@@ -220,19 +220,19 @@ fn read_bar_cfg() -> BarCfg {
         show_vol: true,
         show_sys: true,
         show_tray: true,
-        bar_h: 44,
-        bar_r_tl: 20,
-        bar_r_tr: 20,
-        bar_r_br: 20,
-        bar_r_bl: 20,
+        bar_h: 46,
+        bar_r_tl: 24,
+        bar_r_tr: 24,
+        bar_r_br: 24,
+        bar_r_bl: 24,
         bar_bw_t: 2,
         bar_bw_r: 2,
         bar_bw_b: 2,
         bar_bw_l: 2,
         bar_pad: 6,
-        pill_r: 14,
+        pill_r: 16,
         margin_v: 5,
-        margin_h: 24,
+        margin_h: 30,
         font_family: "JetBrains Mono".into(),
         bar_font_pt: 9,
         clock_pt: 9,
@@ -399,9 +399,37 @@ fn is_proc_running(name: &str) -> bool {
     Command::new("pgrep").args(["-x", name]).output().map(|o| o.status.success()).unwrap_or(false)
 }
 
+fn apply_hex_alpha(hex: &str, app_id: &str) -> String {
+    let home = std::env::var("HOME").unwrap_or_default();
+    let mut pct = 100i32;
+    if let Ok(raw) = std::fs::read_to_string(format!("{}/.config/lizard-shell/opacity.conf", home)) {
+        for line in raw.lines() {
+            if let Some((k, v)) = line.split_once('=') {
+                if k.trim() == app_id {
+                    if let Ok(n) = v.trim().parse::<i32>() {
+                        pct = n.clamp(15, 100);
+                    }
+                }
+            }
+        }
+    }
+    if pct >= 100 { return hex.to_string(); }
+    let h = hex.trim().trim_start_matches('#');
+    if h.len() >= 6 {
+        if let (Ok(r), Ok(g), Ok(b)) = (
+            u8::from_str_radix(&h[0..2], 16),
+            u8::from_str_radix(&h[2..4], 16),
+            u8::from_str_radix(&h[4..6], 16),
+        ) {
+            return format!("rgba({}, {}, {}, {:.2})", r, g, b, (pct as f64) / 100.0);
+        }
+    }
+    hex.to_string()
+}
+
 fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
-    let pill_h = (c.bar_h - (c.bar_pad * 2 + 6).max(18)).clamp(24, 44);
-    let bar_pad_x = (((c.bar_h - pill_h) / 2) - 2).max(2);
+    let pill_h = (c.bar_h - (c.bar_pad * 2 + 6).max(18)).clamp(30, 48);
+    let bar_pad_x = (((c.bar_h - pill_h) / 2) - 2).max(4);
     let pill_pad_x = ((pill_h as f32 * 0.38).round() as i32).clamp(7, 16);
     let scale_ratio = (c.bar_h as f32 / 41.0).clamp(0.80, 1.35);
     let dyn_font_pt = ((c.bar_font_pt as f32 * scale_ratio).round() as i32).clamp(9, 16);
@@ -435,7 +463,7 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             background-image: none;
             background-clip: padding-box;
             color: {text};
-            border: 1px solid {border};
+            border: 1.5px solid {border};
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
             border-radius: {pill_r}px;
             min-height: {pill_h}px; max-height: {pill_h}px;
@@ -453,7 +481,7 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             background-image: none;
             background-clip: padding-box;
             color: {text};
-            border: 1px solid {border};
+            border: 1.5px solid {border};
             box-shadow: none;
             border-radius: {pill_r}px;
             min-height: {pill_h}px; max-height: {pill_h}px;
@@ -487,7 +515,7 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         }}
         .nb-clock-pill {{
             background-color: {surface};
-            border: 1px solid {border};
+            border: 1.5px solid {border};
         }}
         .nb-clock, label.nb-clock {{
             color: {text};
@@ -637,7 +665,7 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         }}
         .tray-group-card {{
             background-color: {surface};
-            border: 1px solid {border};
+            border: 1.5px solid {border};
             border-radius: 10px;
             padding: 3px;
         }}
@@ -654,7 +682,7 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         switch.tray-sw {{
             min-width: 30px; min-height: 16px;
             background-color: alpha({dim}, 0.35);
-            border: 1px solid {border};
+            border: 1.5px solid {border};
             border-radius: 999px;
             padding: 1px;
         }}
@@ -673,7 +701,7 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         tooltip, tooltip.background {{
             background-color: {base};
             color: {text};
-            border: 1px solid {border};
+            border: 1.5px solid {border};
             border-radius: 8px;
             padding: 4px 9px;
             font-size: 8.2pt;
@@ -718,7 +746,7 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         }}
         .tray-sub-box {{
             background-color: {base};
-            border: 1px solid {border};
+            border: 1.5px solid {border};
             border-radius: 10px;
             padding: 3px;
             margin: 3px 4px;
@@ -742,14 +770,14 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         .island-pill {{ background: transparent; background-color: transparent; border: none; box-shadow: none; padding: 0; margin: 0; }}
         .island-title {{ color: {text}; }}
         .island-sep {{ background: transparent; min-width: 0; min-height: 0; margin: 0; }}
-        .island-app-badge {{ background-color: {surface}; border: 1px solid {border}; border-radius: 999px; min-width: 34px; max-width: 34px; min-height: 34px; max-height: 34px; padding: 0; margin: 2px 0; }}
+        .island-app-badge {{ background-color: {surface}; border: 1.5px solid {border}; border-radius: 999px; min-width: 34px; max-width: 34px; min-height: 34px; max-height: 34px; padding: 0; margin: 2px 0; }}
         button.island-btn,
         button.island-btn:focus,
         button.island-btn:focus-visible,
         button.island-btn:active {{
             background-color: {surface};
             color: {text};
-            border: 1px solid {border};
+            border: 1.5px solid {border};
             border-radius: 999px;
             min-width: 34px; max-width: 34px;
             min-height: 34px; max-height: 34px;
@@ -760,9 +788,9 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         button.island-btn:hover {{ background-color: {surface_hi}; border-color: {blue}; color: {blue}; }}
         button.island-btn.island-close:hover {{ background-color: {red}; border-color: {red}; color: {base}; }}
         ",
-        base = c.base,
-        surface = c.surface,
-        surface_hi = c.surface_hi,
+        base = apply_hex_alpha(&c.base, "lizard-bar"),
+        surface = "rgba(255, 255, 255, 0.055)".to_string(),
+        surface_hi = "rgba(255, 255, 255, 0.11)".to_string(),
         border = c.border,
         text = c.text,
         dim = c.dim,
@@ -2465,7 +2493,11 @@ bar_bg.set_draw_func(move |_area, cr, w, h| {
     cr.close_path();
 
     let (br, bg_c, bb) = parse_hex_rgb(&cfg.base);
-    cr.set_source_rgba(br, bg_c, bb, 1.0);
+    let mut bar_alpha = 1.0_f64;
+    if let Ok(raw) = fs::read_to_string(format!("{}/.config/lizard-shell/opacity.conf", std::env::var("HOME").unwrap_or_default())) {
+        for l in raw.lines() { if let Some((k, v)) = l.split_once('=') { if k.trim() == "lizard-bar" { if let Ok(n) = v.trim().parse::<i32>() { bar_alpha = (n.clamp(15, 100) as f64) / 100.0; } } } }
+    }
+    cr.set_source_rgba(br, bg_c, bb, bar_alpha);
     let _ = cr.fill_preserve();
 
     let (sr, sg, sb) = parse_hex_rgb(&cfg.border);
@@ -2967,6 +2999,15 @@ glib::ControlFlow::Continue
         let prev_cpu = Rc::new(Cell::new(read_cpu_sample()));
 let prev_net = Rc::new(RefCell::new((read_net_bytes(), Instant::now())));
 let prev_cfg = Rc::new(RefCell::new(init_cfg));
+let op_prov = CssProvider::new();
+if let Some(d) = Display::default() {
+    gtk4::style_context_add_provider_for_display(&d, &op_prov, gtk4::STYLE_PROVIDER_PRIORITY_USER + 1);
+}
+let op_css_path = format!("{}/.config/lizard-shell/opacity.css", std::env::var("HOME").unwrap_or_default());
+if let Ok(oc) = fs::read_to_string(&op_css_path) { op_prov.load_from_data(&oc); }
+    apply_theme_css(&dyn_prov, &read_bar_cfg());
+    bar_box.queue_draw();
+let mut op_css_mtime = fs::metadata(&op_css_path).and_then(|m| m.modified()).ok();
 let theme_css_path = format!("{}/.config/lizard-shell/colors.css",
     std::env::var("HOME").unwrap_or_default());
 let mut theme_css_mtime = fs::metadata(&theme_css_path)
@@ -2976,6 +3017,13 @@ glib::timeout_add_local(Duration::from_millis(300), move || {
 let current_mtime = fs::metadata(&theme_css_path)
     .and_then(|m| m.modified()).ok();
 
+let cur_op_mtime = fs::metadata(&op_css_path).and_then(|m| m.modified()).ok();
+if cur_op_mtime != op_css_mtime {
+    op_css_mtime = cur_op_mtime;
+    if let Ok(oc) = fs::read_to_string(&op_css_path) { op_prov.load_from_data(&oc); }
+    apply_theme_css(&dyn_prov, &read_bar_cfg());
+    bar_box.queue_draw();
+}
 if current_mtime != theme_css_mtime {
     theme_css_mtime = current_mtime;
     let cfg = read_bar_cfg();

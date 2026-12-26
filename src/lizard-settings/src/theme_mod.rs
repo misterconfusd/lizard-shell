@@ -280,7 +280,7 @@ pub fn build_appearance_page(_p_dy: &CssProvider) -> GtkBox {
                 }
             }
         };
-        let (td_c, sd_c, sel_w_t, dy_t) = (tone_dd.clone(), scheme_dd.clone(), selected_wall.clone(), p_dy.clone());
+        let (_td_c, sd_c, sel_w_t, dy_t) = (tone_dd.clone(), scheme_dd.clone(), selected_wall.clone(), p_dy.clone());
         tone_dd.connect_selected_notify(move |dd| {
             let tmode = if dd.selected() == 1 { "light" } else { "dark" };
             let sch = ["scheme-vibrant", "scheme-expressive", "scheme-tonal-spot", "scheme-fidelity", "scheme-neutral", "scheme-monochrome"].get(sd_c.selected() as usize).unwrap_or(&"scheme-vibrant");

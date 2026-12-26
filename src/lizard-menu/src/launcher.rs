@@ -77,16 +77,16 @@ window, window.background, window.csd, window.sm-window, window.sm-window.backgr
     box-shadow: none;
     outline: none;
 }
-.sm-card { padding: 10px; border-radius: 20px; min-width: 340px; min-height: 0px; }
+.sm-card { padding: 10px; border-radius: 10px; min-width: 340px; min-height: 0px; }
 .sm-header-title { font-size: 9; font-weight: bold; }
 .sm-header-sub { font-size: 9; opacity: 0.6; }
 .sm-place-chip { border-radius: 999px; padding: 4px 10px; font-size: 9; font-weight: 600; border: none; outline: none; box-shadow: none; background-image: none; }
 .sm-ascii-pill { font-family: monospace; font-size: 9; font-weight: bold; padding: 3px 10px; border-radius: 999px; }
-.sm-section-card { border-radius: 12px; padding: 8px; }
-.sm-pin-btn { min-width: 50px; min-height: 50px; padding: 4px; border-radius: 14px; background-color: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09);  border-radius: 10px; padding: 6px 4px; border: none; outline: none; box-shadow: none; background: transparent; background-image: none; }
+.sm-section-card { border-radius: 6px; padding: 8px; }
+.sm-pin-btn { min-width: 50px; min-height: 50px; padding: 4px; border-radius: 6px; background-color: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09);  border-radius: 6px; padding: 6px 4px; border: none; outline: none; box-shadow: none; background: transparent; background-image: none; }
 .sm-pin-lbl { font-size: 9; font-weight: 600; margin-top: 4px; }
 .sm-list { background: transparent; }
-.sm-row { padding: 7px 10px; border-radius: 10px; transition: all 140ms cubic-bezier(0.22, 1, 0.36, 1); }
+.sm-row { padding: 7px 10px; border-radius: 6px; transition: all 140ms cubic-bezier(0.22, 1, 0.36, 1); }
 .sm-search-badge { font-size: 9; font-weight: bold; padding: 2px 8px; border-radius: 999px; }
 .sm-page-dot {{ min-width: 7px; min-height: 7px; padding: 0; border-radius: 999px; background-color: rgba(255,255,255,0.22); border: none; }}
 .sm-page-dot.active {{ background-color: rgba(255,255,255,0.85); }}
@@ -94,8 +94,8 @@ window, window.background, window.csd, window.sm-window, window.sm-window.backgr
 .sm-row-title { font-size: 9; font-weight: 600; }
 .sm-row-sub { font-size: 9; opacity: 0.62; }
 .sm-math-val { font-size: 9; font-weight: bold; }
-.sm-search-pill { border-radius: 14px; padding: 4px 6px 4px 12px; min-height: 40px; border: 1px solid rgba(255,255,255,0.10); outline: none; box-shadow: none; }
-.sm-search-pill:focus-within { border-radius: 14px; padding: 4px 6px 4px 12px; min-height: 40px; border: 1px solid rgba(255,255,255,0.14); outline: none; box-shadow: none; }
+.sm-search-pill { border-radius: 6px; padding: 4px 6px 4px 12px; min-height: 40px; border: 1px solid rgba(255,255,255,0.10); outline: none; box-shadow: none; }
+.sm-search-pill:focus-within { border-radius: 6px; padding: 4px 6px 4px 12px; min-height: 40px; border: 1px solid rgba(255,255,255,0.14); outline: none; box-shadow: none; }
 .sm-search-pill entry,
 .sm-search-pill entry:focus,
 .sm-search-pill entry:focus-visible,
@@ -128,7 +128,7 @@ popover, popover.background, popover > contents, popover.background > contents {
     box-shadow: none;
     padding: 0;
 }
-.sm-ctx-box { padding: 6px; border-radius: 12px; }
+.sm-ctx-box { padding: 6px; border-radius: 6px; }
 .sm-ctx-btn { border-radius: 8px; padding: 6px 10px; font-size: 9; border: none; background: transparent; background-image: none; outline: none; box-shadow: none; }
 .sm-ctx-btn image { -gtk-icon-style: symbolic; }
 .sm-ctx-btn.danger { color: #f38ba8; }
@@ -152,6 +152,34 @@ fn hex_to_rgba(hx: &str, a: f32) -> String {
         return format!("rgba({}, {}, {}, {})", r, g, b, a);
     }
     format!("rgba(30, 30, 46, {})", a)
+}
+
+fn apply_hex_alpha(hex: &str, app_id: &str) -> String {
+    let home = std::env::var("HOME").unwrap_or_default();
+    let mut pct = 100i32;
+    if let Ok(raw) = std::fs::read_to_string(format!("{}/.config/lizard-shell/opacity.conf", home)) {
+        for line in raw.lines() {
+            if let Some((k, v)) = line.split_once('=') {
+                if k.trim() == app_id {
+                    if let Ok(n) = v.trim().parse::<i32>() {
+                        pct = n.clamp(15, 100);
+                    }
+                }
+            }
+        }
+    }
+    if pct >= 100 { return hex.to_string(); }
+    let h = hex.trim().trim_start_matches('#');
+    if h.len() >= 6 {
+        if let (Ok(r), Ok(g), Ok(b)) = (
+            u8::from_str_radix(&h[0..2], 16),
+            u8::from_str_radix(&h[2..4], 16),
+            u8::from_str_radix(&h[4..6], 16),
+        ) {
+            return format!("rgba({}, {}, {}, {:.2})", r, g, b, (pct as f64) / 100.0);
+        }
+    }
+    hex.to_string()
 }
 
 fn live_colors() -> (String, String, String, String, String) {
@@ -178,7 +206,7 @@ fn live_colors() -> (String, String, String, String, String) {
             }
         }
     }
-    (bg, surf, fg, acc, brd)
+    (apply_hex_alpha(&bg, "lizard-menu"), surf, fg, acc, brd)
 }
 
 fn apply_live_css(provider: &CssProvider) {
@@ -186,7 +214,7 @@ fn apply_live_css(provider: &CssProvider) {
     let css = format!(
         "
         window.sm-window, window.sm-window.background, window.sm-window.csd {{ background: transparent; background-image: none; border: none; box-shadow: none; }}
-        .sm-card {{ background-color: {bg}; background-clip: padding-box; color: {fg}; border: 2px solid {brd}; border-radius: 20px; }}
+        .sm-card {{ background-color: {bg}; background-clip: padding-box; color: {fg}; border: 2px solid {brd}; border-radius: 10px; }}
         .sm-ascii-pill {{ background-color: {acc_soft}; color: {acc}; border: 1px solid {acc_mid}; }}
         .sm-search-badge {{ background: transparent; border: none; color: {fg}; opacity: 0.55; font-size: 8.5pt; padding: 0 4px; }}
         .sm-page-dot {{ min-width: 7px; min-height: 7px; padding: 0; border-radius: 999px; background-color: rgba(255,255,255,0.22); border: none; }}
@@ -196,15 +224,15 @@ fn apply_live_css(provider: &CssProvider) {
         .sm-section-card {{ background-color: {surf_card}; border: 1px solid {brd_soft}; }}
         .sm-place-chip {{ background-color: {surf}; color: {fg}; }}
         .sm-place-chip:hover {{ background-color: {acc}; color: {bg}; }}
-        .sm-grid-tile {{ min-width: 68px; min-height: 68px; padding: 4px; border-radius: 14px; background-color: {surf}; border: 1px solid {brd_soft}; color: {fg}; }}
+        .sm-grid-tile {{ min-width: 68px; min-height: 68px; padding: 4px; border-radius: 6px; background-color: {surf}; border: 1px solid {brd_soft}; color: {fg}; }}
         .sm-grid-tile:hover {{ background-color: {surf_hover}; border-color: {acc_mid}; }}
-        .sm-pin-btn {{ min-width: 48px; min-height: 48px; padding: 2px; border-radius: 12px; background-color: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09); color: {fg}; }}
+        .sm-pin-btn {{ min-width: 48px; min-height: 48px; padding: 2px; border-radius: 6px; background-color: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09); color: {fg}; }}
         .sm-pin-btn:hover {{ background-color: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.22); background-color: {surf}; color: {acc}; }}
         list.sm-list row {{
             background: transparent;
             background-image: none;
             color: {fg};
-            border-radius: 10px;
+            border-radius: 6px;
             padding: 0;
             margin: 1px 0;
             outline-style: none;
