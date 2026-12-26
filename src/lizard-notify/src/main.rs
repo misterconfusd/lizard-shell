@@ -183,6 +183,34 @@ fn append_history(item: &NotifItem) {
     let _ = fs::write(&path, lines.join("\n") + "\n");
 }
 
+fn apply_hex_alpha(hex: &str, app_id: &str) -> String {
+    let home = std::env::var("HOME").unwrap_or_default();
+    let mut pct = 100i32;
+    if let Ok(raw) = std::fs::read_to_string(format!("{}/.config/lizard-shell/opacity.conf", home)) {
+        for line in raw.lines() {
+            if let Some((k, v)) = line.split_once('=') {
+                if k.trim() == app_id {
+                    if let Ok(n) = v.trim().parse::<i32>() {
+                        pct = n.clamp(15, 100);
+                    }
+                }
+            }
+        }
+    }
+    if pct >= 100 { return hex.to_string(); }
+    let h = hex.trim().trim_start_matches('#');
+    if h.len() >= 6 {
+        if let (Ok(r), Ok(g), Ok(b)) = (
+            u8::from_str_radix(&h[0..2], 16),
+            u8::from_str_radix(&h[2..4], 16),
+            u8::from_str_radix(&h[4..6], 16),
+        ) {
+            return format!("rgba({}, {}, {}, {:.2})", r, g, b, (pct as f64) / 100.0);
+        }
+    }
+    hex.to_string()
+}
+
 fn read_theme() -> (String, String, String, String, u32, u64) {
     let home = std::env::var("HOME").unwrap_or_default();
     let (mut bg, mut surf, mut fg, mut acc) = ("#11111b".into(), "#1e1e2e".into(), "#f4f6fb".into(), "#cba6f7".into());
@@ -215,7 +243,7 @@ fn read_theme() -> (String, String, String, String, u32, u64) {
             }
         }
     }
-    (bg, surf, fg, acc, pos, timeout)
+    (apply_hex_alpha(&bg, "lizard-notify"), "rgba(255, 255, 255, 0.055)".to_string(), fg, acc, pos, timeout)
 }
 fn read_pop_geo() -> (i32, i32) {
     let home = std::env::var("HOME").unwrap_or_default();

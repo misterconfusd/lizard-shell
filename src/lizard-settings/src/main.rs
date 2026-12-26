@@ -1422,7 +1422,7 @@ fi"#,
 
         let sc_sty = ScrolledWindow::builder().vexpand(true).hexpand(false).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic).build();
         sc_sty.set_child(Some(&t_sty));
-        stack.add_titled(&sc_sty, Some("style"), "Fonts & Icons");
+        // sc_sty moved inside Personalization sub-tabs
 
         let app_host = GtkBox::new(Orientation::Vertical, 0);
         app_host.set_vexpand(true);
@@ -1430,24 +1430,20 @@ fi"#,
         stack.add_titled(&app_host, Some("appearance"), "Personalization");
 
 
-        let pg_disp = system_mod::build_display_power_page();
-        stack.add_titled(&pg_disp, Some("display"), "Display & Power");
-        let pg_def = system_mod::build_default_apps_page();
-        stack.add_titled(&pg_def, Some("defaults"), "Default Apps");
-        let pg_sto = system_mod::build_storage_page();
-        stack.add_titled(&pg_sto, Some("storage"), "Storage");
-        let pg_upd = system_mod::build_updates_page();
-        stack.add_titled(&pg_upd, Some("updates"), "Updates & Packages");
-        let sc_ime = ScrolledWindow::builder().vexpand(true).hexpand(false).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic).build();
-        let pg_ime = system_mod::build_ime_section();
-        sc_ime.set_child(Some(&pg_ime));
-        stack.add_titled(&sc_ime, Some("ime"), "Input & IME");
-        let sc_wdg = ScrolledWindow::builder().vexpand(true).hexpand(false).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::Automatic).build();
-        let pg_wdg = system_mod::build_widgets_section();
-        sc_wdg.set_child(Some(&pg_wdg));
-        stack.add_titled(&sc_wdg, Some("widgets"), "Desktop & Widgets");
-        let pg_abt = system_mod::build_about_page();
-        stack.add_titled(&pg_abt, Some("about"), "About");
+        let sys_host = GtkBox::new(Orientation::Vertical, 0);
+        sys_host.set_vexpand(true);
+        sys_host.set_hexpand(true);
+        stack.add_titled(&sys_host, Some("system"), "System & Defaults");
+
+        let ime_host = GtkBox::new(Orientation::Vertical, 0);
+        ime_host.set_vexpand(true);
+        ime_host.set_hexpand(true);
+        stack.add_titled(&ime_host, Some("ime"), "Input & IME");
+
+        let wdg_host = GtkBox::new(Orientation::Vertical, 0);
+        wdg_host.set_vexpand(true);
+        wdg_host.set_hexpand(true);
+        stack.add_titled(&wdg_host, Some("widgets"), "Desktop & Widgets");
 
         let nav_list = ListBox::new();
         nav_list.add_css_class("ms-nav");
@@ -1459,20 +1455,13 @@ fi"#,
             .build();
         nav_sc.set_child(Some(&nav_list));
 
-        let nav_items: [(&str, &str, &str); 13] = [
-            ("about", "About", "help-about-symbolic"),
-            ("app", "App Styling", "applications-other-symbolic"),
-            ("bar", "Bar & Modules", "view-continuous-symbolic"),
-            ("defaults", "Default Apps", "starred-symbolic"),
-            ("widgets", "Desktop & Widgets", "view-grid-symbolic"),
-            ("display", "Display & Power", "video-display-symbolic"),
-            ("style", "Fonts & Icons", "preferences-desktop-font-symbolic"),
-            ("ime", "Input & IME", "preferences-desktop-locale-symbolic"),
+        let nav_items: [(&str, &str, &str); 6] = [
             ("appearance", "Personalization", "preferences-desktop-theme-symbolic"),
-            ("pop", "Popups & Menus", "dialog-information-symbolic"),
-            ("storage", "Storage", "drive-harddisk-symbolic"),
-            ("updates", "Updates & Packages", "system-software-update-symbolic"),
+            ("bar", "Bar & Modules", "view-continuous-symbolic"),
             ("win", "Windows & Niri", "preferences-system-windows-symbolic"),
+            ("widgets", "Desktop & Widgets", "view-grid-symbolic"),
+            ("ime", "Input & IME", "preferences-desktop-locale-symbolic"),
+            ("system", "System & Defaults", "preferences-system-symbolic"),
         ];
 
         let mut page_keys: Vec<String> = Vec::new();
@@ -1493,44 +1482,365 @@ fi"#,
         let st_nav = stack.clone();
         let keys_c = page_keys.clone();
         let app_host_c = app_host.clone();
+        let sys_host_c = sys_host.clone();
+        let ime_host_c = ime_host.clone();
+        let wdg_host_c = wdg_host.clone();
         let p_dy_c = p_dy.clone();
+        let sc_sty_c = sc_sty.clone();
+        let preset_card_c = preset_card.clone();
         nav_list.connect_row_selected(move |_, row_opt| {
             if let Some(r) = row_opt {
                 let idx = r.index() as usize;
                 if let Some(k) = keys_c.get(idx) {
-                    if k == "appearance" && app_host_c.first_child().is_none() {
-                        let pg = theme_mod::build_appearance_page(&p_dy_c);
-                        app_host_c.append(&pg);
+                    match k.as_str() {
+                        "appearance" if app_host_c.first_child().is_none() => {
+                            let pers_wrap = GtkBox::new(Orientation::Vertical, 0);
+                            pers_wrap.set_vexpand(true);
+                            pers_wrap.set_hexpand(true);
+
+                            let sub_stack = gtk4::Stack::new();
+                            sub_stack.set_transition_type(gtk4::StackTransitionType::Crossfade);
+                            sub_stack.set_transition_duration(120);
+                            sub_stack.set_vexpand(true);
+                            sub_stack.set_hexpand(true);
+
+                            let seg_bar = GtkBox::new(Orientation::Horizontal, 6);
+                            seg_bar.set_margin_start(14);
+                            seg_bar.set_margin_end(14);
+                            seg_bar.set_margin_top(12);
+                            seg_bar.set_margin_bottom(6);
+
+                            let sub_tabs: [(&str, &str); 4] = [
+                                ("wc", "Wallpapers & Colors"),
+                                ("opacity", "App Opacity (10)"),
+                                ("radius", "Radius & Borders"),
+                                ("fonts", "Fonts & Icons"),
+                            ];
+                            let mut first_tb: Option<gtk4::ToggleButton> = None;
+                            for (sk, slbl) in sub_tabs {
+                                let tb = gtk4::ToggleButton::with_label(slbl);
+                                tb.add_css_class("ms-btn");
+                                if let Some(ref grp) = first_tb {
+                                    tb.set_group(Some(grp));
+                                } else {
+                                    tb.set_active(true);
+                                    first_tb = Some(tb.clone());
+                                }
+                                let ss_c = sub_stack.clone();
+                                let sk_s = sk.to_string();
+                                tb.connect_toggled(move |b| {
+                                    if b.is_active() {
+                                        ss_c.set_visible_child_name(&sk_s);
+                                    }
+                                });
+                                seg_bar.append(&tb);
+                            }
+
+                            let pg_wc = theme_mod::build_appearance_page(&p_dy_c);
+                            pg_wc.set_vexpand(true);
+                            sub_stack.add_named(&pg_wc, Some("wc"));
+
+                            let op_sc = ScrolledWindow::builder().vexpand(true).hscrollbar_policy(PolicyType::Never).build();
+                            let op_box = GtkBox::new(Orientation::Vertical, 10);
+                            op_box.set_margin_start(14); op_box.set_margin_end(14); op_box.set_margin_top(6); op_box.set_margin_bottom(14);
+
+                            let op_hdr_card = GtkBox::new(Orientation::Vertical, 8);
+                            op_hdr_card.add_css_class("ms-card");
+                            let op_t = Label::new(Some("Live Opacity — All 10 Rust Apps"));
+                            op_t.add_css_class("ms-row-title"); op_t.set_xalign(0.0);
+                            let op_s = Label::new(Some("Controls live surface opacity for both Layer-Shell overlays and Niri windows."));
+                            op_s.add_css_class("ms-sub"); op_s.set_xalign(0.0);
+                            op_hdr_card.append(&op_t);
+                            op_hdr_card.append(&op_s);
+
+                            let apps_meta: [(&str, &str); 10] = [
+                                ("lizard-bar", "Lizard Bar (Status Bar & Dock)"),
+                                ("lizard-cc", "Control Center"),
+                                ("lizard-menu", "App Launcher (Lizard Menu)"),
+                                ("lizard-notify", "Notifications & Dynamic Island"),
+                                ("lizard-widgets", "Desktop Widgets"),
+                                ("lizard-settings", "Settings App"),
+                                ("lizard-titlebar", "Window Titlebars"),
+                                ("lizard-ime", "Sinhala / IME Overlay"),
+                                ("lizard-shot", "Screenshot HUD"),
+                                ("lizard-super", "Overview / Super Launcher"),
+                            ];
+
+                            let home = std::env::var("HOME").unwrap_or_default();
+                            let op_conf_path = format!("{}/.config/lizard-shell/opacity.conf", home);
+                            let mut op_map: std::collections::HashMap<String, i32> = std::collections::HashMap::new();
+                            if let Ok(raw) = fs::read_to_string(&op_conf_path) {
+                                for line in raw.lines() {
+                                    if let Some((ak, av)) = line.split_once('=') {
+                                        if let Ok(v) = av.trim().parse::<i32>() {
+                                            op_map.insert(ak.trim().to_string(), v.clamp(25, 100));
+                                        }
+                                    }
+                                }
+                            }
+                            let op_state = Rc::new(RefCell::new(op_map));
+                            let op_gen = Rc::new(Cell::new(0u64));
+                            let apply_opacity_rules = {
+                                let st_o = op_state.clone();
+                                let gen_c = op_gen.clone();
+                                Rc::new(move || {
+                                    let next_g = gen_c.get().wrapping_add(1);
+                                    gen_c.set(next_g);
+                                    let gen_chk = gen_c.clone();
+                                    let st_run = st_o.clone();
+                                    glib::timeout_add_local_once(Duration::from_millis(120), move || {
+                                        if gen_chk.get() != next_g { return; }
+                                        let st_o = st_run;
+                                    let h = std::env::var("HOME").unwrap_or_default();
+                                    let cpath = format!("{}/.config/lizard-shell/opacity.conf", h);
+                                    let css_path = format!("{}/.config/lizard-shell/opacity.css", h);
+                                    let mut lines = Vec::new();
+                                    let mut css_out = String::new();
+                                    let mut niri_block = String::from("
+// LIZARD-OPACITY-START
+");
+                                    for (aid, _) in apps_meta {
+                                        let pct = *st_o.borrow().get(aid).unwrap_or(&90);
+                                        let fval = (pct as f64) / 100.0;
+                                        lines.push(format!("{}={}", aid, pct));
+                                        css_out.push_str(&format!("window.op-{aid} {{ opacity: {fval:.2}; }}
+"));
+                                        if aid == "lizard-bar" {
+                                            css_out.push_str(&format!("window.nb-win {{ opacity: {fval:.2}; }}
+"));
+                                        } else if aid == "lizard-cc" {
+                                            css_out.push_str(&format!("window.cc-win, .cc-card {{ opacity: {fval:.2}; }}
+"));
+                                        } else if aid == "lizard-menu" {
+                                            css_out.push_str(&format!(".sm-card {{ opacity: {fval:.2}; }}
+"));
+                                        } else if aid == "lizard-notify" {
+                                            css_out.push_str(&format!(".di-island {{ opacity: {fval:.2}; }}
+"));
+                                        } else if aid == "lizard-widgets" {
+                                            css_out.push_str(&format!(".nw-card {{ opacity: {fval:.2}; }}
+"));
+                                        } else if aid == "lizard-settings" {
+                                            css_out.push_str(&format!(".lt-win {{ opacity: {fval:.2}; }}
+"));
+                                        }
+                                        if pct < 100 {
+                                            niri_block.push_str(&format!(
+                                                "window-rule {{
+    match app-id=\"^{}$\"
+    opacity {:.2}
+}}
+",
+                                                aid, fval
+                                            ));
+                                        }
+                                    }
+                                    niri_block.push_str("// LIZARD-OPACITY-END
+");
+                                    let _ = fs::create_dir_all(format!("{}/.config/lizard-shell", h));
+                                    let _ = fs::write(&cpath, lines.join("
+") + "
+");
+                                    let _ = fs::write(&css_path, &css_out);
+                                    let col_p = format!("{}/.config/lizard-shell/colors.css", h);
+                                    if let Ok(cc_txt) = fs::read_to_string(&col_p) { let _ = fs::write(&col_p, cc_txt); }
+
+                                    if let Some(disp) = Display::default() {
+                                        let self_pct = *st_o.borrow().get("lizard-settings").unwrap_or(&90);
+                                        let prov = CssProvider::new();
+                                        prov.load_from_data(&format!(".lt-win {{ opacity: {:.2}; }}", (self_pct as f64) / 100.0));
+                                        gtk4::style_context_add_provider_for_display(&disp, &prov, gtk4::STYLE_PROVIDER_PRIORITY_USER);
+                                    }
+
+                                    for npath in [format!("{}/.config/niri/config.kdl", h), format!("{}/lizard-shell/.config/niri/config.kdl", h)] {
+                                        if let Ok(mut kdl) = fs::read_to_string(&npath) {
+                                            if let (Some(s_i), Some(e_i)) = (kdl.find("// LIZARD-OPACITY-START"), kdl.find("// LIZARD-OPACITY-END")) {
+                                                let end_full = e_i + "// LIZARD-OPACITY-END".len();
+                                                kdl.replace_range(s_i..end_full, niri_block.trim());
+                                            } else {
+                                                kdl.push_str(&niri_block);
+                                            }
+                                            let _ = fs::write(&npath, kdl);
+                                        }
+                                    }
+                                        spawn_sh("niri msg action load-config-file");
+                                    });
+                                })
+                            };
+
+                            let master_row = GtkBox::new(Orientation::Horizontal, 10);
+                            let m_lbl = Label::new(Some("Master Opacity (All 10 Apps)"));
+                            m_lbl.set_hexpand(true); m_lbl.set_xalign(0.0);
+                            let init_master = *op_state.borrow().get("lizard-bar").unwrap_or(&90);
+                            let m_val = Label::new(Some(&format!("{}%", init_master)));
+                            m_val.set_width_chars(5);
+                            let m_scale = Scale::with_range(Orientation::Horizontal, 30.0, 100.0, 1.0);
+                            m_scale.set_value(init_master as f64);
+                            m_scale.set_size_request(200, -1);
+                            let btn_op_90 = Button::with_label("Default (90%)");
+                            btn_op_90.add_css_class("ms-btn");
+                            master_row.append(&m_lbl);
+                            master_row.append(&m_scale);
+                            master_row.append(&m_val);
+                            master_row.append(&btn_op_90);
+                            op_hdr_card.append(&master_row);
+                            op_box.append(&op_hdr_card);
+
+                            let apps_card = GtkBox::new(Orientation::Vertical, 8);
+                            apps_card.add_css_class("ms-card");
+                            let mut app_sliders: Vec<(String, Scale, Label)> = Vec::new();
+                            for (aid, aname) in apps_meta {
+                                let row = GtkBox::new(Orientation::Horizontal, 10);
+                                let lbl = Label::new(Some(aname));
+                                lbl.set_hexpand(true); lbl.set_xalign(0.0);
+                                let init_v = *op_state.borrow().get(aid).unwrap_or(&90);
+                                let v_lbl = Label::new(Some(&format!("{}%", init_v)));
+                                v_lbl.set_width_chars(5);
+                                let sc = Scale::with_range(Orientation::Horizontal, 25.0, 100.0, 1.0);
+                                sc.set_value(init_v as f64);
+                                sc.set_size_request(190, -1);
+                                let st_c = op_state.clone();
+                                let ap_c = apply_opacity_rules.clone();
+                                let vl_c = v_lbl.clone();
+                                let aid_s = aid.to_string();
+                                sc.connect_value_changed(move |s| {
+                                    let v = s.value().round() as i32;
+                                    vl_c.set_text(&format!("{}%", v));
+                                    st_c.borrow_mut().insert(aid_s.clone(), v);
+                                    ap_c();
+                                });
+                                row.append(&lbl);
+                                row.append(&sc);
+                                row.append(&v_lbl);
+                                apps_card.append(&row);
+                                app_sliders.push((aid.to_string(), sc, v_lbl));
+                            }
+                            op_box.append(&apps_card);
+
+                            let st_m = op_state.clone();
+                            let ap_m = apply_opacity_rules.clone();
+                            let mv_c = m_val.clone();
+                            m_scale.connect_value_changed(move |s| {
+                                let v = s.value().round() as i32;
+                                mv_c.set_text(&format!("{}%", v));
+                                for (aid, sc, vl) in &app_sliders {
+                                    st_m.borrow_mut().insert(aid.clone(), v);
+                                    sc.set_value(v as f64);
+                                    vl.set_text(&format!("{}%", v));
+                                }
+                                ap_m();
+                            });
+                            let m_sc_rst = m_scale.clone();
+                            btn_op_90.connect_clicked(move |_| {
+                                m_sc_rst.set_value(90.0);
+                            });
+
+                            op_sc.set_child(Some(&op_box));
+                            sub_stack.add_named(&op_sc, Some("opacity"));
+
+                            let rad_sc = ScrolledWindow::builder().vexpand(true).hscrollbar_policy(PolicyType::Never).build();
+                            let rad_box = GtkBox::new(Orientation::Vertical, 10);
+                            rad_box.set_margin_start(14); rad_box.set_margin_end(14); rad_box.set_margin_top(6);
+                            let rad_card = GtkBox::new(Orientation::Vertical, 10);
+                            rad_card.add_css_class("ms-card");
+                            let rt = Label::new(Some("Unified Corner Radius & Layout Presets"));
+                            rt.add_css_class("ms-row-title"); rt.set_xalign(0.0);
+                            let rs = Label::new(Some("Sync outer & inner corner radii across Niri windows, Bar, Control Center, and Menu."));
+                            rs.add_css_class("ms-sub"); rs.set_xalign(0.0);
+                            rad_card.append(&rt); rad_card.append(&rs);
+
+                            let preset_row = GtkBox::new(Orientation::Horizontal, 8);
+                            for (plbl, out_r, in_r) in [("Sharp (6px / 4px)", 6, 4), ("Niri Match (10px / 6px)", 10, 6), ("Rounded (16px / 11px)", 16, 11)] {
+                                let pb = Button::with_label(plbl);
+                                pb.add_css_class("ms-btn");
+pb.connect_clicked(move |_| {
+let h = std::env::var("HOME").unwrap_or_default();
+let lt = format!("{}/.cache/layout-tuner.conf", h);
+let mut lines: Vec<String> = fs::read_to_string(&lt).unwrap_or_default().lines()
+.filter(|l| !l.starts_with("win_r=") && !l.starts_with("bar_r=") && !l.starts_with("bar_pill_r="))
+.map(|l| l.to_string()).collect();
+lines.push(format!("win_r={}", out_r));
+lines.push(format!("bar_r={}", out_r));
+lines.push(format!("bar_pill_r={}", in_r));
+let _ = fs::write(&lt, lines.join("
+") + "
+");
+for np in [format!("{}/.config/niri/config.kdl", h), format!("{}/lizard-shell/.config/niri/config.kdl", h)] {
+if let Ok(kdl) = fs::read_to_string(&np) {
+let upd: Vec<String> = kdl.lines().map(|l| {
+if l.trim_start().starts_with("geometry-corner-radius ") {
+format!("    geometry-corner-radius {}", out_r)
+} else { l.to_string() }
+}).collect();
+let _ = fs::write(&np, upd.join("
+") + "
+");
+}
+}
+spawn_sh("niri msg action load-config-file");
+});
+preset_row.append(&pb);
+}
+rad_card.append(&preset_row);
+preset_card_c.remove_css_class("lt-card");
+preset_card_c.add_css_class("ms-card");
+rad_box.append(&rad_card);
+rad_box.append(&preset_card_c);
+rad_sc.set_child(Some(&rad_box));
+sub_stack.add_named(&rad_sc, Some("radius"));
+sub_stack.add_named(&sc_sty_c, Some("fonts"));
+pers_wrap.append(&seg_bar);
+pers_wrap.append(&sub_stack);
+app_host_c.append(&pers_wrap);
+}
+                        "system" if sys_host_c.first_child().is_none() => {
+                            let sc = ScrolledWindow::builder().vexpand(true).hscrollbar_policy(PolicyType::Never).build();
+                            let box_s = GtkBox::new(Orientation::Vertical, 12);
+                            let pg_disp = system_mod::build_display_power_page();
+                            pg_disp.set_vexpand(false);
+                            pg_disp.set_policy(PolicyType::Never, PolicyType::Never);
+                            let pg_def = system_mod::build_default_apps_page();
+                            pg_def.set_vexpand(false);
+                            pg_def.set_policy(PolicyType::Never, PolicyType::Never);
+                            box_s.append(&pg_disp);
+                            box_s.append(&pg_def);
+                            sc.set_child(Some(&box_s));
+                            sys_host_c.append(&sc);
+                        }
+                        "ime" if ime_host_c.first_child().is_none() => {
+                            let sc = ScrolledWindow::builder().vexpand(true).hscrollbar_policy(PolicyType::Never).build();
+                            let pg = system_mod::build_ime_section();
+                            sc.set_child(Some(&pg));
+                            ime_host_c.append(&sc);
+                        }
+                        "widgets" if wdg_host_c.first_child().is_none() => {
+                            let sc = ScrolledWindow::builder().vexpand(true).hscrollbar_policy(PolicyType::Never).build();
+                            let pg = system_mod::build_widgets_section();
+                            sc.set_child(Some(&pg));
+                            wdg_host_c.append(&sc);
+                        }
+                        _ => {}
                     }
                     st_nav.set_visible_child_name(k);
                 }
             }
         });
 
-        let open_appearance = std::env::args().any(|a| a == "--appearance" || a.ends_with("theme-studio"));
         let tab_file = format!("{}/.cache/lizard-settings-tab", std::env::var("HOME").unwrap_or_default());
         let saved_tab = std::fs::read_to_string(&tab_file).map(|v| v.trim().to_string()).unwrap_or_default();
         let env_tab = std::env::var("MOCHA_TAB").unwrap_or_default();
-        let open_ime = std::env::args().any(|a| a == "--ime") || env_tab == "ime" || saved_tab == "ime";
-        let open_wdg = std::env::args().any(|a| a == "--widgets") || env_tab == "widgets" || saved_tab == "widgets";
+        let target_key = if std::env::args().any(|a| a == "--ime") || env_tab == "ime" || saved_tab == "ime" {
+            "ime"
+        } else if std::env::args().any(|a| a == "--widgets") || env_tab == "widgets" || saved_tab == "widgets" {
+            "widgets"
+        } else {
+            "appearance"
+        };
         let _ = std::fs::remove_file(&tab_file);
-        if open_ime {
-            if let Some(ime_row) = nav_list.row_at_index(0) {
-                nav_list.select_row(Some(&ime_row));
+        if let Some(pos) = page_keys.iter().position(|k| k == target_key) {
+            if let Some(row) = nav_list.row_at_index(pos as i32) {
+                nav_list.select_row(Some(&row));
             }
-            stack.set_visible_child_name("ime");
-        } else if open_wdg {
-            if let Some(wdg_row) = nav_list.row_at_index(1) {
-                nav_list.select_row(Some(&wdg_row));
-            }
-            stack.set_visible_child_name("widgets");
-        } else if let Some(first_row) = nav_list.row_at_index(0) {
-            nav_list.select_row(Some(&first_row));
-        }
-        if open_appearance {
-            let pg = theme_mod::build_appearance_page(&p_dy);
-            app_host.append(&pg);
-            stack.set_visible_child_name("appearance");
         }
 
         let nav_search = SearchEntry::new();
@@ -1554,128 +1864,44 @@ fi"#,
         left_top_box.append(&header);
         left_top_box.append(&nav_search);
 
-        let left_mid_box = GtkBox::new(Orientation::Vertical, 0);
+        let left_mid_box = GtkBox::new(Orientation::Vertical, 8);
         left_mid_box.add_css_class("ms-panel-box");
         left_mid_box.set_vexpand(true);
         left_mid_box.append(&nav_sc);
 
-        preset_card.remove_css_class("lt-card");
-        preset_card.add_css_class("ms-card");
+        let b_qa_bar = Button::with_label("Reload Shell");
+        b_qa_bar.add_css_class("ms-btn");
+        b_qa_bar.connect_clicked(|_| spawn_sh("pkill -x lizard-bar || true; pkill -x lizard-cc || true; sleep 0.15; nohup ~/.local/bin/lizard-bar >/dev/null 2>&1 & nohup ~/.local/bin/lizard-cc >/dev/null 2>&1 & niri msg action load-config-file"));
 
-        let left_nav = GtkBox::new(Orientation::Vertical, 8);
-        left_nav.set_size_request(245, -1);
-        left_nav.set_vexpand(true);
-        left_nav.set_hexpand(false);
-        left_nav.append(&left_top_box);
-        left_nav.append(&left_mid_box);
-
-        let hero = GtkBox::new(Orientation::Horizontal, 12);
-        hero.add_css_class("ms-hero-card");
-        hero.set_hexpand(true);
-        let hero_txt = GtkBox::new(Orientation::Vertical, 2);
-        hero_txt.set_hexpand(true);
-        hero_txt.set_valign(Align::Center);
-        let h_t = Label::new(Some("Lizard Shell"));
-        h_t.add_css_class("ms-row-title"); h_t.set_xalign(0.0);
-        let h_s = Label::new(Some(&detect_system_env()));
-        h_s.add_css_class("ms-row-sub"); h_s.set_xalign(0.0);
-        hero_txt.append(&h_t); hero_txt.append(&h_s);
-
-        let hero_badge = Label::new(Some("Wayland · Active"));
-        hero_badge.add_css_class("ms-hero-pill");
-        hero_badge.set_valign(Align::Center);
-
-        hero.append(&hero_txt);
-        hero.append(&hero_badge);
-
-        let main_stack_box = GtkBox::new(Orientation::Vertical, 0);
-        main_stack_box.add_css_class("ms-panel-box");
-        main_stack_box.set_hexpand(true);
-        main_stack_box.set_vexpand(true);
-        main_stack_box.append(&stack);
-
-        let side_info_box = GtkBox::new(Orientation::Vertical, 10);
-        side_info_box.add_css_class("ms-panel-box");
-        side_info_box.set_size_request(230, -1);
-        side_info_box.set_hexpand(false);
-        side_info_box.set_vexpand(true);
-
-        let si_hdr = Label::new(Some("Quick Actions"));
-        si_hdr.add_css_class("ms-sec"); si_hdr.set_xalign(0.0);
-        side_info_box.append(&si_hdr);
-
-        let si_sub = Label::new(Some("Instant desktop controls & dotfiles sync."));
-        si_sub.add_css_class("ms-sub"); si_sub.set_xalign(0.0);
-        si_sub.set_wrap(true);
-        side_info_box.append(&si_sub);
-        side_info_box.append(&preset_card);
-
-        let b_qa_bar = Button::with_label("Restart Bar"); b_qa_bar.add_css_class("ms-btn");
-        b_qa_bar.connect_clicked(|_| spawn_sh("pkill -x lizard-bar || true; sleep 0.15; nohup \"$HOME/.local/bin/lizard-bar\" >/dev/null 2>&1 &"));
-        let b_qa_niri = Button::with_label("Reload Niri Config"); b_qa_niri.add_css_class("ms-btn");
-        b_qa_niri.connect_clicked(|_| spawn_sh("niri msg action load-config-file"));
-        let b_qa_cc = Button::with_label("Open Control Center"); b_qa_cc.add_css_class("ms-btn");
-        b_qa_cc.connect_clicked(|_| spawn_sh("lizard-cc"));
         let b_qa_sync = Button::with_label("Sync to GitHub");
         b_qa_sync.add_css_class("ms-btn");
         b_qa_sync.add_css_class("ms-accent");
 
         let sync_button = b_qa_sync.clone();
-
         b_qa_sync.connect_clicked(move |_| {
-            if !sync_button.is_sensitive() {
-                return;
-            }
-
+            if !sync_button.is_sensitive() { return; }
             sync_button.set_sensitive(false);
-            sync_button.set_label("Syncing both repositories...");
-
+            sync_button.set_label("Syncing...");
             let button = sync_button.clone();
             let (tx, rx) = mpsc::channel();
-
-            let script = format!(
-                "{}/lizard-shell/sync.sh",
-                std::env::var("HOME").unwrap_or_default()
-            );
-
+            let script = format!("{}/lizard-shell/sync.sh", std::env::var("HOME").unwrap_or_default());
             thread::spawn(move || {
-                let success = Command::new(&script)
-                    .stdin(Stdio::null())
-                    .stdout(Stdio::null())
-                    .stderr(Stdio::null())
-                    .status()
-                    .map(|status| status.success())
-                    .unwrap_or(false);
-
+                let success = Command::new(&script).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
+                    .status().map(|status| status.success()).unwrap_or(false);
                 let _ = tx.send(success);
             });
-
             glib::timeout_add_local(Duration::from_millis(150), move || {
                 match rx.try_recv() {
                     Ok(success) => {
-                        button.set_label(
-                            if success {
-                                "Sync Complete!"
-                            } else {
-                                "Sync Failed - Check Logs"
-                            }
-                        );
-
+                        button.set_label(if success { "Synced ✓" } else { "Sync Failed" });
                         button.set_sensitive(true);
-
-                        let button_reset = button.clone();
-                        glib::timeout_add_local_once(
-                            Duration::from_millis(2500),
-                            move || button_reset.set_label("Sync to GitHub"),
-                        );
-
+                        let b_rst = button.clone();
+                        glib::timeout_add_local_once(Duration::from_millis(2500), move || b_rst.set_label("Sync to GitHub"));
                         glib::ControlFlow::Break
                     }
-                    Err(mpsc::TryRecvError::Empty) => {
-                        glib::ControlFlow::Continue
-                    }
+                    Err(mpsc::TryRecvError::Empty) => glib::ControlFlow::Continue,
                     Err(mpsc::TryRecvError::Disconnected) => {
-                        button.set_label("Sync Failed - Check Logs");
+                        button.set_label("Sync Failed");
                         button.set_sensitive(true);
                         glib::ControlFlow::Break
                     }
@@ -1683,36 +1909,27 @@ fi"#,
             });
         });
 
-        for b in [&b_qa_bar, &b_qa_niri, &b_qa_cc, &b_qa_sync] {
-            side_info_box.append(b);
-        }
+        left_mid_box.append(&b_qa_bar);
+        left_mid_box.append(&b_qa_sync);
 
-        let si_spacer = GtkBox::new(Orientation::Vertical, 0);
-        si_spacer.set_vexpand(true);
-        side_info_box.append(&si_spacer);
+        let left_nav = GtkBox::new(Orientation::Vertical, 8);
+        left_nav.set_size_request(235, -1);
+        left_nav.set_vexpand(true);
+        left_nav.set_hexpand(false);
+        left_nav.append(&left_top_box);
+        left_nav.append(&left_mid_box);
 
-        let si_tip = Label::new(Some("Tip: Drag pills directly on the bar to reorder or drop outside to hide."));
-        si_tip.add_css_class("ms-sub"); si_tip.set_xalign(0.0);
-        si_tip.set_wrap(true);
-        side_info_box.append(&si_tip);
-
-        let right_bottom_split = GtkBox::new(Orientation::Horizontal, 8);
-        right_bottom_split.set_vexpand(true);
-        right_bottom_split.set_hexpand(true);
-        right_bottom_split.append(&main_stack_box);
-        right_bottom_split.append(&side_info_box);
-
-        let right_stage = GtkBox::new(Orientation::Vertical, 8);
-        right_stage.set_vexpand(true);
-        right_stage.set_hexpand(true);
-        right_stage.append(&hero);
-        right_stage.append(&right_bottom_split);
+        let main_stack_box = GtkBox::new(Orientation::Vertical, 0);
+        main_stack_box.add_css_class("ms-panel-box");
+        main_stack_box.set_hexpand(true);
+        main_stack_box.set_vexpand(true);
+        main_stack_box.append(&stack);
 
         let body_split = GtkBox::new(Orientation::Horizontal, 8);
         body_split.set_vexpand(true);
         body_split.set_hexpand(true);
         body_split.append(&left_nav);
-        body_split.append(&right_stage);
+        body_split.append(&main_stack_box);
         drawer.append(&body_split);
 
 
