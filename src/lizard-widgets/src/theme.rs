@@ -1,9 +1,11 @@
 use std::{env, fs, path::Path};
 
 #[derive(Clone, Copy)]
+#[allow(dead_code)]
 pub struct WidgetStyle { pub scale: f64, pub opacity: f64, pub radius: f64, pub border_w: f64, pub border_a: f64 }
 
 #[derive(Clone)]
+#[allow(dead_code)]
 pub struct MatugenPalette {
     pub bg_hex: String, pub surf_hex: String, pub brd_hex: String, pub fg_hex: String, pub acc_hex: String, pub sec_hex: String,
     pub bg_rgb: (f64, f64, f64), pub surf_rgb: (f64, f64, f64), pub brd_rgb: (f64, f64, f64), pub fg_rgb: (f64, f64, f64), pub acc_rgb: (f64, f64, f64), pub sec_rgb: (f64, f64, f64),

@@ -830,7 +830,7 @@ pub fn build_widgets_section() -> GtkBox {
 
     let dd_w_al = DropDown::from_strings(&["Default (Global)", "Left", "Center", "Right"]);
     dd_w_al.set_valign(Align::Center);
-    dd_w_al.set_selected(match get_kv("align", "left").as_str() { "center" => 2, "right" => 3, _ => 1 });
+    dd_w_al.set_selected(match get_kv("align", "center").as_str() { "center" => 2, "right" => 3, _ => 1 });
     {
         let (cp, ddw) = (cfg_path.clone(), dd_w.clone());
         dd_w_al.connect_selected_notify(move |d| {

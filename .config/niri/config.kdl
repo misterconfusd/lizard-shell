@@ -86,7 +86,7 @@ overview {
 
 // Global styling: rounded corners + subtle transparency for general apps (active & inactive)
 window-rule {
-    geometry-corner-radius 10
+    geometry-corner-radius 16
     clip-to-geometry true
     opacity 1.0
 }
@@ -264,7 +264,7 @@ layer-rule {
 
 layer-rule {
     match namespace="lizard-shot-select"
-    geometry-corner-radius 10
+    geometry-corner-radius 16
 }
 cursor {
     xcursor-theme "Vimix-cursors"
