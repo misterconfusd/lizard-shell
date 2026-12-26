@@ -1,3 +1,4 @@
+pub mod glass;
 mod launcher;
 
 use gtk4::prelude::*;
