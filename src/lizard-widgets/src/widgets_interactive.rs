@@ -163,20 +163,88 @@ pub fn build_note_widget(box_in: &GtkBox) {
     let dir = format!("{}/.config/niri", env::var("HOME").unwrap_or_default());
     let _ = fs::create_dir_all(&dir);
     let note_p = format!("{}/scratchpad.txt", dir);
-    let tv = TextView::new();
-    tv.add_css_class("nw-note"); tv.set_wrap_mode(gtk4::WrapMode::WordChar);
-    tv.buffer().set_text(&fs::read_to_string(&note_p).unwrap_or_default());
-    let sc = ScrolledWindow::new(); sc.set_min_content_height(105); sc.set_min_content_width(240); sc.set_child(Some(&tv));
-    box_in.append(&sc);
 
-    let btn = Button::with_label("Save Snapshot"); btn.add_css_class("nw-pill-btn");
-    let (tvc, np) = (tv.clone(), note_p);
-    btn.connect_clicked(move |_| {
-        let b = tvc.buffer();
-        let txt = b.text(&b.start_iter(), &b.end_iter(), false).to_string();
-        let _ = fs::write(&np, &txt);
+    let note_frame = GtkBox::new(Orientation::Vertical, 4);
+    note_frame.add_css_class("nw-note-box");
+    note_frame.set_hexpand(true);
+    note_frame.set_halign(gtk4::Align::Fill);
+
+    let tv = TextView::new();
+    tv.add_css_class("nw-note");
+    tv.set_wrap_mode(gtk4::WrapMode::WordChar);
+    tv.set_left_margin(8);
+    tv.set_right_margin(8);
+    tv.set_top_margin(6);
+    tv.set_bottom_margin(6);
+    tv.set_hexpand(true);
+    tv.set_vexpand(true);
+
+    // Override GtkTextView's internal Adwaita background directly on the widget
+    let tv_prov = gtk4::CssProvider::new();
+    tv_prov.load_from_data(
+        "textview.nw-note, textview.nw-note:focus, textview.nw-note > text, textview.nw-note text, .nw-note-sc, .nw-note-sc > viewport { background: rgba(18, 22, 34, 0.35); background-color: rgba(18, 22, 34, 0.35); background-image: none; color: #f0f0f2; border: none; box-shadow: none; }"
+    );
+    #[allow(deprecated)]
+    tv.style_context().add_provider(&tv_prov, gtk4::STYLE_PROVIDER_PRIORITY_USER + 100);
+
+    let initial_txt = fs::read_to_string(&note_p).unwrap_or_default();
+    tv.buffer().set_text(&initial_txt);
+
+    let sc = ScrolledWindow::new();
+    sc.add_css_class("nw-note-sc");
+    sc.set_policy(gtk4::PolicyType::Never, gtk4::PolicyType::Automatic);
+    sc.set_min_content_height(92);
+    sc.set_hexpand(true);
+    sc.set_child(Some(&tv));
+    note_frame.append(&sc);
+    box_in.append(&note_frame);
+
+    let foot = GtkBox::new(Orientation::Horizontal, 6);
+    foot.set_hexpand(true);
+    foot.set_halign(gtk4::Align::Fill);
+
+    let count_lbl = Label::new(Some(&format!("{} chars", initial_txt.chars().count())));
+    count_lbl.add_css_class("nw-app-lbl");
+    count_lbl.set_xalign(0.0);
+    count_lbl.set_hexpand(true);
+
+    let clr_btn = Button::with_label("Clear");
+    clr_btn.add_css_class("nw-pill-btn");
+
+    let save_btn = Button::with_label("Save");
+    save_btn.add_css_class("nw-pomo-primary");
+
+    let cl_buf = count_lbl.clone();
+    tv.buffer().connect_changed(move |b| {
+        cl_buf.set_text(&format!("{} chars", b.char_count()));
     });
-    box_in.append(&btn);
+
+    {
+        let (tvc, np) = (tv.clone(), note_p.clone());
+        clr_btn.connect_clicked(move |_| {
+            tvc.buffer().set_text("");
+            let _ = fs::write(&np, "");
+        });
+    }
+
+    {
+        let (tvc, np, sb) = (tv.clone(), note_p, save_btn.clone());
+        save_btn.connect_clicked(move |_| {
+            let b = tvc.buffer();
+            let txt = b.text(&b.start_iter(), &b.end_iter(), false).to_string();
+            let _ = fs::write(&np, &txt);
+            sb.set_label("Saved ✓");
+            let sb_r = sb.clone();
+            glib::timeout_add_local_once(std::time::Duration::from_millis(1400), move || {
+                sb_r.set_label("Save");
+            });
+        });
+    }
+
+    foot.append(&count_lbl);
+    foot.append(&clr_btn);
+    foot.append(&save_btn);
+    box_in.append(&foot);
 }
 
 pub fn build_contacts_and_calc(ct_box: &GtkBox, calc_box: &GtkBox) {
@@ -240,35 +308,148 @@ rc();
 }
 row.append(&ent); row.append(&add_b);
 ct_box.append(&row);
-let disp = Label::new(Some("0")); disp.add_css_class("nw-calc-disp"); disp.set_xalign(1.0);
-calc_box.append(&disp);
-let acc = Rc::new(Cell::new(0.0f64));
-let cur = Rc::new(RefCell::new(String::new()));
-let op = Rc::new(Cell::new('\0'));
-for r in [["7", "8", "9", "/"], ["4", "5", "6", ""], ["1", "2", "3", "-"], ["C", "0", "=", "+"]] {
-let hb = GtkBox::new(Orientation::Horizontal, 4);
-for key in r {
-let btn = Button::with_label(key); btn.add_css_class("nw-calc-btn"); btn.set_hexpand(true);
-let (d, a, c, o) = (disp.clone(), acc.clone(), cur.clone(), op.clone());
-let k = key.to_string();
-btn.connect_clicked(move |_| {
-match k.as_str() {
-"C" => { a.set(0.0); c.borrow_mut().clear(); o.set('\0'); d.set_text("0"); }
-"+" | "-" | "" | "/" => {
-if let Ok(v) = c.borrow().parse::<f64>() { a.set(v); }
-c.borrow_mut().clear(); o.set(k.chars().next().unwrap());
-}
-"=" => {
-let rhs = c.borrow().parse::<f64>().unwrap_or(0.0);
-let res = match o.get() { '+' => a.get() + rhs, '-' => a.get() - rhs, '*' => a.get() * rhs, '/' if rhs != 0.0 => a.get() / rhs, _ => rhs };
-a.set(res); *c.borrow_mut() = format!("{}", (res * 10000.0).round() / 10000.0);
-o.set('\0'); d.set_text(&c.borrow());
-}
-_ => { c.borrow_mut().push_str(&k); d.set_text(&c.borrow()); }
-}
-});
-hb.append(&btn);
-}
-calc_box.append(&hb);
-}
+    calc_box.set_spacing(4);
+    let disp_card = GtkBox::new(Orientation::Vertical, 1);
+    disp_card.add_css_class("nw-calc-disp");
+    disp_card.set_hexpand(true);
+    disp_card.set_halign(gtk4::Align::Fill);
+
+    let expr_lbl = Label::new(Some(" "));
+    expr_lbl.add_css_class("nw-calc-expr");
+    expr_lbl.set_xalign(1.0);
+    expr_lbl.set_hexpand(true);
+
+        calc_box.set_spacing(4);
+    let disp_card = GtkBox::new(Orientation::Vertical, 1);
+    disp_card.add_css_class("nw-calc-disp");
+    disp_card.set_hexpand(true);
+    disp_card.set_halign(gtk4::Align::Fill);
+
+    let expr_lbl = Label::new(Some(" "));
+    expr_lbl.add_css_class("nw-calc-expr");
+    expr_lbl.set_xalign(1.0);
+    expr_lbl.set_hexpand(true);
+
+    let disp = Label::new(Some("0"));
+    disp.add_css_class("nw-calc-val");
+    disp.set_xalign(1.0);
+    disp.set_hexpand(true);
+    disp.set_ellipsize(gtk4::pango::EllipsizeMode::Start);
+
+    disp_card.append(&expr_lbl);
+    disp_card.append(&disp);
+    calc_box.append(&disp_card);
+
+    let grid = gtk4::Grid::new();
+    grid.set_row_spacing(4);
+    grid.set_column_spacing(4);
+    grid.set_column_homogeneous(true);
+    grid.set_row_homogeneous(true);
+    grid.set_hexpand(true);
+    grid.set_halign(gtk4::Align::Fill);
+
+    let acc = Rc::new(Cell::new(0.0f64));
+    let cur = Rc::new(RefCell::new(String::new()));
+    let op = Rc::new(Cell::new(' '));
+    let just_eq = Rc::new(Cell::new(false));
+
+    let fmt_num = |v: f64| -> String {
+        if !v.is_finite() { return "Error".into(); }
+        let r = (v * 1_000_000.0).round() / 1_000_000.0;
+        if r.fract().abs() < 1e-9 && r.abs() < 1e14 {
+            format!("{}", r as i64)
+        } else {
+            format!("{}", r)
+        }
+    };
+
+    let keys: [(&str, i32, i32, i32, &str); 19] = [
+        ("AC", 0, 0, 1, "nw-calc-fn"), ("⌫", 1, 0, 1, "nw-calc-fn"), ("%", 2, 0, 1, "nw-calc-fn"), ("÷", 3, 0, 1, "nw-calc-op"),
+        ("7",  0, 1, 1, "nw-calc-num"), ("8", 1, 1, 1, "nw-calc-num"), ("9", 2, 1, 1, "nw-calc-num"), ("×", 3, 1, 1, "nw-calc-op"),
+        ("4",  0, 2, 1, "nw-calc-num"), ("5", 1, 2, 1, "nw-calc-num"), ("6", 2, 2, 1, "nw-calc-num"), ("−", 3, 2, 1, "nw-calc-op"),
+        ("1",  0, 3, 1, "nw-calc-num"), ("2", 1, 3, 1, "nw-calc-num"), ("3", 2, 3, 1, "nw-calc-num"), ("+", 3, 3, 1, "nw-calc-op"),
+        ("0",  0, 4, 2, "nw-calc-num"), (".", 2, 4, 1, "nw-calc-num"), ("=", 3, 4, 1, "nw-calc-eq"),
+    ];
+
+    for (label, col, row_idx, span, cls) in keys {
+        let btn = Button::with_label(label);
+        btn.add_css_class("nw-calc-btn");
+        btn.add_css_class(cls);
+        btn.set_hexpand(true);
+        let (d, ex, a, c, o, je) = (disp.clone(), expr_lbl.clone(), acc.clone(), cur.clone(), op.clone(), just_eq.clone());
+        let k = label.to_string();
+        btn.connect_clicked(move |_| {
+            let eval_pair = |lhs: f64, rhs: f64, oper: char| -> f64 {
+                match oper {
+                    '+' => lhs + rhs,
+                    '−' => lhs - rhs,
+                    '×' => lhs * rhs,
+                    '÷' => if rhs.abs() > 1e-12 { lhs / rhs } else { f64::NAN },
+                    _ => rhs,
+                }
+            };
+            match k.as_str() {
+                "AC" => {
+                    a.set(0.0); c.borrow_mut().clear(); o.set(' '); je.set(false);
+                    d.set_text("0"); ex.set_text(" ");
+                }
+                "⌫" => {
+                    if je.get() { je.set(false); }
+                    let mut s = c.borrow_mut();
+                    s.pop();
+                    d.set_text(if s.is_empty() { "0" } else { s.as_str() });
+                }
+                "%" => {
+                    let v = c.borrow().parse::<f64>().unwrap_or(a.get()) / 100.0;
+                    let fs = fmt_num(v);
+                    *c.borrow_mut() = fs.clone();
+                    d.set_text(&fs);
+                }
+                "+" | "−" | "×" | "÷" => {
+                    let oper = k.chars().next().unwrap();
+                    if !c.borrow().is_empty() {
+                        let rhs = c.borrow().parse::<f64>().unwrap_or(0.0);
+                        let res = if o.get() != ' ' && !je.get() { eval_pair(a.get(), rhs, o.get()) } else { rhs };
+                        a.set(res);
+                        d.set_text(&fmt_num(res));
+                    }
+                    c.borrow_mut().clear();
+                    o.set(oper);
+                    je.set(false);
+                    ex.set_text(&format!("{} {}", fmt_num(a.get()), oper));
+                }
+                "=" => {
+                    if o.get() != ' ' {
+                        let rhs = c.borrow().parse::<f64>().unwrap_or(a.get());
+                        let res = eval_pair(a.get(), rhs, o.get());
+                        ex.set_text(&format!("{} {} {} =", fmt_num(a.get()), o.get(), fmt_num(rhs)));
+                        let fs = fmt_num(res);
+                        a.set(res);
+                        *c.borrow_mut() = fs.clone();
+                        o.set(' ');
+                        je.set(true);
+                        d.set_text(&fs);
+                    }
+                }
+                "." => {
+                    if je.get() { c.borrow_mut().clear(); je.set(false); }
+                    let mut s = c.borrow_mut();
+                    if !s.contains('.') {
+                        if s.is_empty() { s.push('0'); }
+                        s.push('.');
+                        d.set_text(&s);
+                    }
+                }
+                _ => {
+                    if je.get() { c.borrow_mut().clear(); je.set(false); ex.set_text(" "); }
+                    let mut s = c.borrow_mut();
+                    if s.as_str() == "0" { s.clear(); }
+                    if s.len() < 12 { s.push_str(&k); }
+                    d.set_text(&s);
+                }
+            }
+        });
+        grid.attach(&btn, col, row_idx, span, 1);
+    }
+    calc_box.append(&grid);
 }

@@ -283,7 +283,7 @@ pub fn build_net_widget(box_in: &GtkBox) -> Rc<dyn Fn()> {
     let hc = hist.clone();
     area.set_draw_func(move |_, cr, w, h| {
         let pal = read_matugen();
-        let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
+        let (_fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
         let (wf, hf) = (w as f64, h as f64);
         cr.set_line_cap(gtk4::cairo::LineCap::Round);
         cr.set_line_join(gtk4::cairo::LineJoin::Round);
@@ -773,7 +773,7 @@ pub fn build_thermal_pulse(box_in: &GtkBox) -> Rc<dyn Fn()> {
     let hc = hist.clone();
     area.set_draw_func(move |_, cr, w, h| {
         let pal = read_matugen();
-        let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
+        let (_fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
         let (wf, hf) = (w as f64, h as f64);
         cr.set_line_cap(gtk4::cairo::LineCap::Round);
 
@@ -883,7 +883,7 @@ pub fn build_digital_and_binary_clocks(dig_box: &GtkBox, bin_box: &GtkBox) -> Rc
 
     let bin_area = DrawingArea::new(); bin_area.set_content_width(196); bin_area.set_content_height(102);
     bin_area.set_draw_func(|_, cr, w, _| {
-        let pal = read_matugen(); let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
+        let pal = read_matugen(); let (_fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
         let (h, m, s) = glib::DateTime::now_local().map(|d| (d.hour() as u8, d.minute() as u8, d.second() as u8)).unwrap_or((12, 0, 0));
         let digits = [h / 10, h % 10, m / 10, m % 10, s / 10, s % 10];
         let col_w = w as f64 / 6.0;

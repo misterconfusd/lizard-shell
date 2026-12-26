@@ -89,6 +89,7 @@ pub fn read_bat_pct() -> Option<f64> {
     }
     None
 }
+#[allow(dead_code)]
 pub fn read_cpu_temp() -> String {
     for z in 0..8 {
         if let Ok(s) = fs::read_to_string(format!("/sys/class/thermal/thermal_zone{}/temp", z)) {
@@ -114,6 +115,7 @@ pub fn fmt_rate(b: u64) -> String {
     if b >= 1_048_576 { format!("{:.1} MB/s", b as f64 / 1_048_576.0) }
     else { format!("{} KB/s", b / 1024) }
 }
+#[allow(dead_code)]
 pub fn read_uptime() -> String {
     let sec: u64 = fs::read_to_string("/proc/uptime").unwrap_or_default().split_whitespace().next().and_then(|x| x.parse::<f64>().ok()).unwrap_or(0.0) as u64;
     format!("Up {}h {}m", sec / 3600, (sec % 3600) / 60)

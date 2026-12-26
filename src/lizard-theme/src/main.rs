@@ -254,6 +254,9 @@ fn main() {
     let seed = if positional.first().map(|s| s.as_str()) == Some("color") && positional.get(1).map(|s| s.as_str()) == Some("hex") {
         positional.get(2).map(|h| Rgb::from_hex(h)).unwrap_or(Rgb(203, 166, 247))
     } else if positional.first().map(|s| s.as_str()) == Some("image") {
+        if let Some(p) = positional.get(1) {
+            let _ = fs::write(format!("{}/.cache/lizard-current-wall", env::var("HOME").unwrap_or_default()), p);
+        }
         positional.get(1).map(|p| extract_seed_from_image(p)).unwrap_or(Rgb(203, 166, 247))
     } else if let Some(p) = positional.first() {
         if p.starts_with('#') { Rgb::from_hex(p) } else { extract_seed_from_image(p) }
