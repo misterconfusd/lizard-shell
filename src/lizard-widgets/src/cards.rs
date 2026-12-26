@@ -146,11 +146,27 @@ fn render_liquid_glass_surface(blur_rgb: Option<&[u8]>, sw: i32, sh: i32, card_x
 
     let sample_blur = |sx: f64, sy: f64| -> (f64, f64, f64) {
         let Some(buf) = blur_rgb else { return (18.0, 21.0, 30.0); };
-        let ix = (sx.round() as isize).clamp(0, bw as isize - 1) as usize;
-        let iy = (sy.round() as isize).clamp(0, bh as isize - 1) as usize;
-        let idx = (iy * bw + ix) * 3;
-        if idx + 2 < buf.len() {
-            (buf[idx] as f64, buf[idx + 1] as f64, buf[idx + 2] as f64)
+        let fx = sx.clamp(0.0, (bw as f64) - 1.001);
+        let fy = sy.clamp(0.0, (bh as f64) - 1.001);
+        let x0 = fx.floor() as usize;
+        let y0 = fy.floor() as usize;
+        let x1 = (x0 + 1).min(bw - 1);
+        let y1 = (y0 + 1).min(bh - 1);
+        let tx = fx - (x0 as f64);
+        let ty = fy - (y0 as f64);
+        let w00 = (1.0 - tx) * (1.0 - ty);
+        let w10 = tx * (1.0 - ty);
+        let w01 = (1.0 - tx) * ty;
+        let w11 = tx * ty;
+        let i00 = (y0 * bw + x0) * 3;
+        let i10 = (y0 * bw + x1) * 3;
+        let i01 = (y1 * bw + x0) * 3;
+        let i11 = (y1 * bw + x1) * 3;
+        if i11 + 2 < buf.len() {
+            let r = buf[i00] as f64 * w00 + buf[i10] as f64 * w10 + buf[i01] as f64 * w01 + buf[i11] as f64 * w11;
+            let gr = buf[i00 + 1] as f64 * w00 + buf[i10 + 1] as f64 * w10 + buf[i01 + 1] as f64 * w01 + buf[i11 + 1] as f64 * w11;
+            let b = buf[i00 + 2] as f64 * w00 + buf[i10 + 2] as f64 * w10 + buf[i01 + 2] as f64 * w01 + buf[i11 + 2] as f64 * w11;
+            (r, gr, b)
         } else {
             (18.0, 21.0, 30.0)
         }
@@ -188,13 +204,13 @@ fn render_liquid_glass_surface(blur_rgb: Option<&[u8]>, sw: i32, sh: i32, card_x
                 let nx_norm = (px - wf * 0.5) / (wf * 0.5).max(1.0);
                 let r2 = (nx_norm * nx_norm + ny_norm * ny_norm).min(1.6);
                 // Convex lens barrel curve across the entire widget body (stronger curvature away from center)
-                let dome_warp = 0.08 + 0.14 * r2;
+                let dome_warp = 0.06 + 0.08 * r2;
                 let dome_x = (px - wf * 0.5) * dome_warp;
                 let dome_y = (py - hf * 0.5) * dome_warp;
                 let edge_t = ((bezel - depth) / bezel).clamp(0.0, 1.0);
                 let smooth_edge = edge_t * edge_t * (3.0 - 2.0 * edge_t);
-                let lens = smooth_edge * 26.0;
-                let disp = (0.18 + smooth_edge * 0.82) * 3.6;
+                let lens = smooth_edge * 11.0;
+                let disp = (smooth_edge * smooth_edge) * 1.8;
 
                 let base_sx = card_x as f64 + px - dome_x - nx * lens;
                 let base_sy = card_y as f64 + py - dome_y - ny * lens;
@@ -206,20 +222,20 @@ fn render_liquid_glass_surface(blur_rgb: Option<&[u8]>, sw: i32, sh: i32, card_x
                 // 2. Balanced dark smoked-glass contrast so inner text is 100% sharp without text-shadow
                 let px_luma = (0.28 * rr + 0.44 * gg + 0.28 * bb) / 255.0;
                 let smoke = if px_luma > 0.28 {
-                    (0.84 - (px_luma - 0.28) * 0.85).clamp(0.36, 0.84)
+                    (0.74 - (px_luma - 0.32) * 0.54).clamp(0.42, 0.74)
                 } else {
-                    0.88
+                    0.80
                 };
                 let rim_t = ((1.8 - depth) / 1.8).clamp(0.0, 1.0);
                 let light_dir = (-nx * 0.72 - ny * 0.72).max(0.0);
                 let caustic_dir = (nx * 0.6 + ny * 0.8).max(0.0);
-                let rim_boost = rim_t * (145.0 * light_dir + 80.0 * caustic_dir + 42.0);
+                let rim_boost = rim_t * (125.0 * light_dir + 65.0 * caustic_dir + 28.0);
 
                 let fr = (rr * smoke + 5.0 + rim_boost * 1.05).clamp(0.0, 255.0);
                 let fg = (gg * smoke + 7.0 + rim_boost * 0.98).clamp(0.0, 255.0);
                 let fb = (bb * smoke + 12.0 + rim_boost * 1.08).clamp(0.0, 255.0);
 
-                let alpha = (aa * 218.0).round() as u8;
+                let alpha = (aa * 228.0).round() as u8;
                 let af = (alpha as f64) / 255.0;
                 data[off] = (fb * af).round() as u8;
                 data[off + 1] = (fg * af).round() as u8;
