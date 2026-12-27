@@ -4,9 +4,9 @@ use std::{cell::{Cell, RefCell}, f64::consts::PI, rc::Rc, sync::{atomic::Orderin
 
 pub fn build_mond_clock(box_in: &GtkBox) -> Rc<dyn Fn()> {
     let area = DrawingArea::new();
-    area.set_content_width(406);
-    area.set_content_height(118);
-    let wx = Arc::new(Mutex::new(format!("{}  •  --°C", get_kv("wx_city", "Colombo").to_uppercase())));
+    area.set_content_width(276);
+    area.set_content_height(132);
+    let wx = Arc::new(Mutex::new(format!("{} · --°C", get_kv("wx_city", "Colombo").to_uppercase())));
     {
         let wxc = wx.clone();
         std::thread::spawn(move || loop {
@@ -20,120 +20,64 @@ pub fn build_mond_clock(box_in: &GtkBox) -> Rc<dyn Fn()> {
     let wxc = wx.clone();
     area.set_draw_func(move |_, cr, w, h| {
         let pal = read_matugen();
-        let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
-        let wf = (w as f64).max(380.0);
-        let hf = (h as f64).max(110.0);
+        let (fg, acc) = (pal.fg_rgb, pal.acc_rgb);
+        let wf = (w as f64).max(260.0);
+        let hf = (h as f64).max(120.0);
 
         let df = get_kv("clock_day_font", "Anurati");
         let bf = get_kv("clock_body_font", "JetBrainsMono Nerd Font");
-        let fw = if get_kv("clock_weight", "bold") == "normal" { FontWeight::Normal } else { FontWeight::Bold };
-        let sp: f64 = get_kv("clock_spacing", "4.0").parse().unwrap_or(4.0);
         let dt = glib::DateTime::now_local().ok();
         let day_s = dt.as_ref().and_then(|d| d.format("%A").ok()).map(|s| s.to_uppercase()).unwrap_or_else(|| "SUNDAY".into());
-        let date_s = dt.as_ref().and_then(|d| d.format("%d %B, %Y").ok()).map(|s| s.to_uppercase()).unwrap_or_default();
+        let date_s = dt.as_ref().and_then(|d| d.format("%d %b %Y").ok()).map(|s| s.to_uppercase()).unwrap_or_default();
         let fmt = if get_kv("clock_24h", "0") == "1" { "%H:%M" } else { "%I:%M" };
         let hm_s = dt.as_ref().and_then(|d| d.format(fmt).ok()).map(|s| s.to_string()).unwrap_or_default();
-        let sec_s = dt.as_ref().and_then(|d| d.format("%S").ok()).map(|s| s.to_string()).unwrap_or_default();
-        let ampm_s = if get_kv("clock_24h", "0") == "1" { String::new() } else { dt.as_ref().and_then(|d| d.format("%p").ok()).map(|s| s.to_string()).unwrap_or_default() };
+        let sec_s = dt.as_ref().and_then(|d| d.format(":%S").ok()).map(|s| s.to_string()).unwrap_or_default();
 
-        // Left Zone: SUNDAY + Accent Line + Date + Location/Weather
-        let lx = 6.0;
-        let mut y = 34.0;
-        if get_kv("clock_show_day", "1") != "0" {
-            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.98);
-            cr.select_font_face(&df, FontSlant::Normal, fw);
-            cr.set_font_size(29.0);
-            let mut x = lx;
-            for ch in day_s.chars() {
-                let s = ch.to_string();
-                cr.move_to(x, y);
-                let _ = cr.show_text(&s);
-                x += cr.text_extents(&s).map(|e| e.x_advance()).unwrap_or(13.0) + sp;
-            }
-            y += 10.0;
-        } else {
-            y = 18.0;
+        // 1. Clean Anurati Day Header centered at top
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.96);
+        cr.select_font_face(&df, FontSlant::Normal, FontWeight::Bold);
+        cr.set_font_size(22.0);
+        let sp = 4.5;
+        let mut total_w = 0.0;
+        for ch in day_s.chars() {
+            let s = ch.to_string();
+            total_w += cr.text_extents(&s).map(|e| e.x_advance()).unwrap_or(12.0) + sp;
+        }
+        total_w = (total_w - sp).max(0.0);
+        let mut x = ((wf - total_w) * 0.5).max(8.0);
+        for ch in day_s.chars() {
+            let s = ch.to_string();
+            cr.move_to(x, 30.0);
+            let _ = cr.show_text(&s);
+            x += cr.text_extents(&s).map(|e| e.x_advance()).unwrap_or(12.0) + sp;
         }
 
-        if get_kv("clock_show_bar", "1") != "0" {
-            let bar_g = gtk4::cairo::LinearGradient::new(lx, y, lx + 148.0, y);
-            bar_g.add_color_stop_rgba(0.0, acc.0, acc.1, acc.2, 0.95);
-            bar_g.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.14);
-            let _ = cr.set_source(&bar_g);
-            cr.rectangle(lx, y, 148.0, 2.5);
-            let _ = cr.fill();
-            y += 16.0;
-        }
+        // 2. Large Crisp Digital Clock + Seconds Pill centered in middle
+        cr.select_font_face(&bf, FontSlant::Normal, FontWeight::Bold);
+        cr.set_font_size(34.0);
+        let hm_w = cr.text_extents(&hm_s).map(|e| e.x_advance()).unwrap_or(104.0);
+        cr.set_font_size(14.0);
+        let sec_w = cr.text_extents(&sec_s).map(|e| e.x_advance()).unwrap_or(28.0);
+        let clock_x = ((wf - (hm_w + sec_w + 6.0)) * 0.5).max(10.0);
 
-        cr.select_font_face(&bf, FontSlant::Normal, fw);
-        if get_kv("clock_show_date", "1") != "0" {
-            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.98);
-            cr.set_font_size(10.5);
-            cr.move_to(lx, y);
-            let _ = cr.show_text(&date_s);
-            y += 15.0;
-        }
-        if get_kv("clock_show_wx", "1") != "0" {
-            let ws = wxc.lock().map(|g| g.clone()).unwrap_or_default();
-            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.92);
-            cr.set_font_size(9.6);
-            cr.move_to(lx, y);
-            let _ = cr.show_text(&ws);
-            y += 14.0;
-        }
-        let tag = get_kv("clock_tag", "COLOMBO • SRI LANKA");
-        if get_kv("clock_show_tag", "1") != "0" && !tag.trim().is_empty() {
-            cr.set_source_rgba(sec.0, sec.1, sec.2, 0.88);
-            cr.set_font_size(8.6);
-            cr.move_to(lx, y);
-            let _ = cr.show_text(&tag);
-        }
+        cr.set_source_rgba(fg.0, fg.1, fg.2, 0.98);
+        cr.set_font_size(34.0);
+        cr.move_to(clock_x, 76.0);
+        let _ = cr.show_text(&hm_s);
 
-        // Right Zone: Sculpted Optical Liquid Glass Time Capsule
-        if get_kv("clock_show_time", "1") != "0" {
-            let pw = 148.0;
-            let ph = 78.0;
-            let px = (wf - pw - 6.0).max(236.0);
-            let py = (hf - ph) * 0.5;
-            let pr = 20.0;
+        cr.set_source_rgba(acc.0, acc.1, acc.2, 0.90);
+        cr.set_font_size(14.0);
+        cr.move_to(clock_x + hm_w + 5.0, 62.0);
+        let _ = cr.show_text(&sec_s);
 
-            cr.save().ok();
-            cr.new_sub_path();
-            cr.arc(px + pw - pr, py + pr, pr, -0.5 * PI, 0.0);
-            cr.arc(px + pw - pr, py + ph - pr, pr, 0.0, 0.5 * PI);
-            cr.arc(px + pr, py + ph - pr, pr, 0.5 * PI, PI);
-            cr.arc(px + pr, py + pr, pr, PI, 1.5 * PI);
-            cr.close_path();
-
-            let cap_fill = gtk4::cairo::LinearGradient::new(px, py, px + pw, py + ph);
-            cap_fill.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, 0.14);
-            cap_fill.add_color_stop_rgba(0.5, 1.0, 1.0, 1.0, 0.05);
-            cap_fill.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.11);
-            let _ = cr.set_source(&cap_fill);
-            let _ = cr.fill_preserve();
-
-            let prim = gtk4::cairo::LinearGradient::new(px, py, px + pw, py + ph);
-            prim.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, 0.92);
-            prim.add_color_stop_rgba(0.32, 1.0, 1.0, 1.0, 0.34);
-            prim.add_color_stop_rgba(0.65, 1.0, 1.0, 1.0, 0.08);
-            prim.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.58);
-            let _ = cr.set_source(&prim);
-            cr.set_line_width(1.05);
-            let _ = cr.stroke();
-            cr.restore().ok();
-
-            cr.select_font_face(&bf, FontSlant::Normal, FontWeight::Bold);
-            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.98);
-            cr.set_font_size(24.0);
-            cr.move_to(px + 16.0, py + 43.0);
-            let _ = cr.show_text(&hm_s);
-
-            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.96);
-            cr.set_font_size(11.0);
-            let sub_tm = if ampm_s.is_empty() { format!(":{}  LOCAL", sec_s) } else { format!(":{}  {}", sec_s, ampm_s) };
-            cr.move_to(px + 18.0, py + 63.0);
-            let _ = cr.show_text(&sub_tm);
-        }
+        // 3. Single Clean Date + Weather Footer centered at bottom
+        let ws = wxc.lock().map(|g| g.clone()).unwrap_or_default();
+        let foot = format!("{}  ·  {}", date_s, ws);
+        cr.set_source_rgba(fg.0, fg.1, fg.2, 0.78);
+        cr.set_font_size(9.5);
+        let fw_txt = cr.text_extents(&foot).map(|e| e.x_advance()).unwrap_or(160.0);
+        cr.move_to(((wf - fw_txt) * 0.5).max(8.0), hf - 14.0);
+        let _ = cr.show_text(&foot);
     });
     box_in.append(&area);
     let ac = area.clone();
