@@ -2565,8 +2565,8 @@ let bar_glass_cache: Rc<RefCell<Option<(i32, i32, i32, i32, String, gtk4::cairo:
                                 let pw = bounds.width() as f64;
                                 let ph = bounds.height() as f64;
                                 if pw >= 10.0 && ph >= 10.0 && px >= 0.0 && px + pw <= wf + 1.0 {
-                                    let pr = if child.has_css_class("nb-circle-pill") { ph * 0.5 } else { pill_r.min(ph * 0.5) };
-                                    if let Some(psurf) = glass::render_pill_magnifying_glass(
+                                    let pr = ph * 0.5;
+                                    if let Some(psurf) = glass::render_cc_droplet_glass(
                                         wall_opt.as_deref(),
                                         sw,
                                         sh,
@@ -2586,11 +2586,11 @@ let bar_glass_cache: Rc<RefCell<Option<(i32, i32, i32, i32, String, gtk4::cairo:
                                     cr.save().ok();
                                     draw_bar_path(cr, px + 0.5, py + 0.5, pw - 1.0, ph - 1.0, (pr - 0.5).max(1.0));
                                     let prim = gtk4::cairo::LinearGradient::new(px, py, px + pw, py + ph);
-                                    prim.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, 0.72);
+                                    prim.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, 0.92);
                                     prim.add_color_stop_rgba(0.28, 1.0, 1.0, 1.0, 0.24);
                                     prim.add_color_stop_rgba(0.55, 1.0, 1.0, 1.0, 0.03);
                                     prim.add_color_stop_rgba(0.82, 0.85, 0.94, 1.0, 0.12);
-                                    prim.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.34);
+                                    prim.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.58);
                                     let _ = cr.set_source(&prim);
                                     cr.set_line_width(1.0);
                                     let _ = cr.stroke();

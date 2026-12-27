@@ -174,14 +174,15 @@ pub fn render_bar_liquid_glass(
                 let depth = (-dist).max(0.0);
 
                 let nx_norm = (px - wf * 0.5) / (wf * 0.5).max(1.0);
-                let r2 = (nx_norm * nx_norm * 0.15 + ny_norm * ny_norm).min(1.2);
-                let dome_warp = 0.06 + 0.08 * r2;
-                let dome_x = (px - wf * 0.5) * (dome_warp * 0.25);
+                let r2_raw = nx_norm * nx_norm * 0.12 + ny_norm * ny_norm;
+                let r2 = r2_raw / (1.0 + 0.35 * r2_raw);
+                let dome_warp = 0.12 + 0.16 * r2;
+                let dome_x = (px - wf * 0.5) * (dome_warp * 0.28);
                 let dome_y = (py - hf * 0.5) * dome_warp;
                 let edge_t = ((bezel - depth) / bezel).clamp(0.0, 1.0);
                 let smooth_edge = edge_t * edge_t * (3.0 - 2.0 * edge_t);
-                let lens = smooth_edge * 11.0;
-                let disp = (smooth_edge * smooth_edge) * 1.8;
+                let lens = smooth_edge * 28.0;
+                let disp = (smooth_edge * smooth_edge) * 4.2;
 
                 let base_sx = bar_x as f64 + px - dome_x - nx * lens;
                 let base_sy = bar_y as f64 + py - dome_y - ny * lens;
@@ -192,9 +193,9 @@ pub fn render_bar_liquid_glass(
 
                 let px_luma = (0.28 * rr + 0.44 * gg + 0.28 * bb) / 255.0;
                 let smoke = if px_luma > 0.32 {
-                    (0.74 - (px_luma - 0.32) * 0.54).clamp(0.42, 0.74)
+                    (0.86 - (px_luma - 0.32) * 0.48).clamp(0.52, 0.86)
                 } else {
-                    0.80
+                    0.90
                 };
                 let rim_t = ((1.8 - depth) / 1.8).clamp(0.0, 1.0);
                 let light_dir = (-nx * 0.72 - ny * 0.72).max(0.0);
