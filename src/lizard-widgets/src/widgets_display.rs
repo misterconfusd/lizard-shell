@@ -4,8 +4,8 @@ use std::{cell::{Cell, RefCell}, f64::consts::PI, rc::Rc, sync::{atomic::Orderin
 
 pub fn build_mond_clock(box_in: &GtkBox) -> Rc<dyn Fn()> {
     let area = DrawingArea::new();
-    area.set_content_width(390);
-    area.set_content_height(132);
+    area.set_content_width(420);
+    area.set_content_height(156);
     let wx = Arc::new(Mutex::new(format!("{}  •  --°C", get_kv("wx_city", "Colombo").to_uppercase())));
     {
         let wxc = wx.clone();
@@ -18,43 +18,151 @@ pub fn build_mond_clock(box_in: &GtkBox) -> Rc<dyn Fn()> {
         });
     }
     let wxc = wx.clone();
-    area.set_draw_func(move |_, cr, _, _| {
+    area.set_draw_func(move |_, cr, w, h| {
         let pal = read_matugen();
         let (fg, acc, sec) = (pal.fg_rgb, pal.acc_rgb, pal.sec_rgb);
+        let wf = (w as f64).max(360.0);
+        let hf = (h as f64).max(140.0);
+
+        let draw_fluid_blob = |cr: &gtk4::cairo::Context, m: f64| {
+            let x0 = m;
+            let y0 = m;
+            let x1 = wf - m;
+            let y1 = hf - m;
+            let w_b = x1 - x0;
+            let h_b = y1 - y0;
+            cr.new_sub_path();
+            cr.move_to(x0 + w_b * 0.14, y0 + h_b * 0.02);
+            cr.curve_to(x0 + w_b * 0.44, y0 - h_b * 0.03, x0 + w_b * 0.68, y0 + h_b * 0.10, x0 + w_b * 0.88, y0 + h_b * 0.14);
+            cr.curve_to(x1 + w_b * 0.02, y0 + h_b * 0.17, x1 + w_b * 0.02, y0 + h_b * 0.56, x0 + w_b * 0.94, y0 + h_b * 0.78);
+            cr.curve_to(x0 + w_b * 0.87, y1 + h_b * 0.02, x0 + w_b * 0.56, y1 + h_b * 0.03, x0 + w_b * 0.30, y0 + h_b * 0.96);
+            cr.curve_to(x0 + w_b * 0.08, y0 + h_b * 0.92, x0 - w_b * 0.02, y0 + h_b * 0.66, x0 + w_b * 0.01, y0 + h_b * 0.38);
+            cr.curve_to(x0 + w_b * 0.03, y0 + h_b * 0.14, x0 + w_b * 0.06, y0 + h_b * 0.04, x0 + w_b * 0.14, y0 + h_b * 0.02);
+            cr.close_path();
+        };
+
+        cr.save().ok();
+        draw_fluid_blob(cr, 1.5);
+        let body_grad = gtk4::cairo::LinearGradient::new(0.0, 0.0, wf, hf);
+        body_grad.add_color_stop_rgba(0.0, 0.06, 0.08, 0.14, 0.62);
+        body_grad.add_color_stop_rgba(0.55, 0.07, 0.09, 0.16, 0.52);
+        body_grad.add_color_stop_rgba(1.0, 0.05, 0.07, 0.12, 0.64);
+        let _ = cr.set_source(&body_grad);
+        let _ = cr.fill_preserve();
+
+        let sheen = gtk4::cairo::RadialGradient::new(wf * 0.22, hf * 0.18, 8.0, wf * 0.45, hf * 0.45, wf * 0.65);
+        sheen.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, 0.16);
+        sheen.add_color_stop_rgba(0.55, 1.0, 1.0, 1.0, 0.03);
+        sheen.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.00);
+        let _ = cr.set_source(&sheen);
+        let _ = cr.fill();
+        cr.restore().ok();
+
+        cr.save().ok();
+        draw_fluid_blob(cr, 2.0);
+        let rim = gtk4::cairo::LinearGradient::new(0.0, 0.0, wf, hf);
+        rim.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, 0.94);
+        rim.add_color_stop_rgba(0.28, 1.0, 1.0, 1.0, 0.38);
+        rim.add_color_stop_rgba(0.56, 1.0, 1.0, 1.0, 0.08);
+        rim.add_color_stop_rgba(0.82, 0.85, 0.94, 1.0, 0.24);
+        rim.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.62);
+        let _ = cr.set_source(&rim);
+        cr.set_line_width(1.25);
+        let _ = cr.stroke();
+        cr.restore().ok();
+
         let df = get_kv("clock_day_font", "Anurati");
         let bf = get_kv("clock_body_font", "JetBrainsMono Nerd Font");
         let fw = if get_kv("clock_weight", "bold") == "normal" { FontWeight::Normal } else { FontWeight::Bold };
         let sp: f64 = get_kv("clock_spacing", "4.0").parse().unwrap_or(4.0);
         let dt = glib::DateTime::now_local().ok();
-        let day_s = dt.as_ref().and_then(|d| d.format("%A").ok()).map(|s| s.to_uppercase()).unwrap_or_else(|| "FRIDAY".into());
+        let day_s = dt.as_ref().and_then(|d| d.format("%A").ok()).map(|s| s.to_uppercase()).unwrap_or_else(|| "SUNDAY".into());
         let date_s = dt.as_ref().and_then(|d| d.format("%d %B, %Y").ok()).map(|s| s.to_uppercase()).unwrap_or_default();
         let fmt = if get_kv("clock_24h", "0") == "1" { "%H:%M:%S" } else { "%I:%M:%S %p" };
         let tm_s = dt.as_ref().and_then(|d| d.format(fmt).ok()).map(|s| s.to_string()).unwrap_or_default();
 
-        let mut y = 34.0;
+        let pad_x = 22.0;
+        let mut y = 46.0;
         if get_kv("clock_show_day", "1") != "0" {
-            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.97);
-            cr.select_font_face(&df, FontSlant::Normal, fw); cr.set_font_size(34.0);
-            let mut x = 4.0;
+            cr.set_source_rgba(1.0, 1.0, 1.0, 0.98);
+            cr.select_font_face(&df, FontSlant::Normal, fw);
+            cr.set_font_size(32.0);
+            let mut x = pad_x;
             for ch in day_s.chars() {
-                let s = ch.to_string(); cr.move_to(x, y); let _ = cr.show_text(&s);
+                let s = ch.to_string();
+                cr.move_to(x, y);
+                let _ = cr.show_text(&s);
                 x += cr.text_extents(&s).map(|e| e.x_advance()).unwrap_or(14.0) + sp;
             }
-            y += 11.0;
-        } else { y = 14.0; }
-        if get_kv("clock_show_bar", "1") != "0" {
-            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.92); cr.rectangle(4.0, y, 136.0, 3.0); let _ = cr.fill(); y += 19.0;
+            y += 12.0;
+        } else {
+            y = 24.0;
         }
+
+        if get_kv("clock_show_bar", "1") != "0" {
+            let bar_g = gtk4::cairo::LinearGradient::new(pad_x, y, pad_x + 150.0, y);
+            bar_g.add_color_stop_rgba(0.0, acc.0, acc.1, acc.2, 0.95);
+            bar_g.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.15);
+            let _ = cr.set_source(&bar_g);
+            cr.rectangle(pad_x, y, 150.0, 2.5);
+            let _ = cr.fill();
+            y += 18.0;
+        }
+
         cr.select_font_face(&bf, FontSlant::Normal, fw);
-        if get_kv("clock_show_date", "1") != "0" { cr.set_source_rgba(acc.0, acc.1, acc.2, 0.96); cr.set_font_size(12.0); cr.move_to(4.0, y); let _ = cr.show_text(&date_s); y += 26.0; }
-        if get_kv("clock_show_time", "1") != "0" { cr.set_source_rgba(fg.0, fg.1, fg.2, 0.96); cr.set_font_size(22.0); cr.move_to(4.0, y); let _ = cr.show_text(&tm_s); y += 20.0; }
+        if get_kv("clock_show_time", "1") != "0" {
+            let px = pad_x;
+            let py = y - 6.0;
+            let pw = 166.0;
+            let ph = 34.0;
+            let pr = ph * 0.5;
+            cr.save().ok();
+            cr.new_sub_path();
+            cr.arc(px + pw - pr, py + pr, pr, -0.5 * PI, 0.0);
+            cr.arc(px + pw - pr, py + ph - pr, pr, 0.0, 0.5 * PI);
+            cr.arc(px + pr, py + ph - pr, pr, 0.5 * PI, PI);
+            cr.arc(px + pr, py + pr, pr, PI, 1.5 * PI);
+            cr.close_path();
+            cr.set_source_rgba(1.0, 1.0, 1.0, 0.10);
+            let _ = cr.fill_preserve();
+            let prim = gtk4::cairo::LinearGradient::new(px, py, px + pw, py + ph);
+            prim.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, 0.88);
+            prim.add_color_stop_rgba(0.5, 1.0, 1.0, 1.0, 0.18);
+            prim.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.56);
+            let _ = cr.set_source(&prim);
+            cr.set_line_width(1.0);
+            let _ = cr.stroke();
+            cr.restore().ok();
+
+            cr.set_source_rgba(1.0, 1.0, 1.0, 0.98);
+            cr.set_font_size(18.5);
+            cr.move_to(px + 14.0, py + 23.0);
+            let _ = cr.show_text(&tm_s);
+        }
+
+        let rx = pad_x + 178.0;
+        let mut ry = y + 6.0;
+        if get_kv("clock_show_date", "1") != "0" {
+            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.98);
+            cr.set_font_size(10.8);
+            cr.move_to(rx, ry);
+            let _ = cr.show_text(&date_s);
+            ry += 15.0;
+        }
         if get_kv("clock_show_wx", "1") != "0" {
             let ws = wxc.lock().map(|g| g.clone()).unwrap_or_default();
-            cr.set_source_rgba(sec.0, sec.1, sec.2, 0.92); cr.set_font_size(10.5); cr.move_to(4.0, y); let _ = cr.show_text(&ws); y += 16.0;
+            cr.set_source_rgba(fg.0, fg.1, fg.2, 0.92);
+            cr.set_font_size(10.0);
+            cr.move_to(rx, ry);
+            let _ = cr.show_text(&ws);
+            ry += 14.0;
         }
         let tag = get_kv("clock_tag", "COLOMBO • SRI LANKA");
         if get_kv("clock_show_tag", "1") != "0" && !tag.trim().is_empty() {
-            cr.set_source_rgba(acc.0, acc.1, acc.2, 0.85); cr.set_font_size(9.2); cr.move_to(4.0, y); let _ = cr.show_text(&tag);
+            cr.set_source_rgba(sec.0, sec.1, sec.2, 0.88);
+            cr.set_font_size(8.8);
+            cr.move_to(rx, ry);
+            let _ = cr.show_text(&tag);
         }
     });
     box_in.append(&area);
