@@ -321,7 +321,6 @@ pub fn render_pill_magnifying_glass(
     Some(surf)
 }
 use std::rc::Rc;
-use std::{cell::RefCell, fs, path::Path, time::SystemTime};
 
 struct CcWallCache {
     path: String,
