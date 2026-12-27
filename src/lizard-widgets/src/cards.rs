@@ -200,17 +200,17 @@ fn render_liquid_glass_surface(blur_rgb: Option<&[u8]>, sw: i32, sh: i32, card_x
                 let aa = (0.75 - dist).clamp(0.0, 1.0);
                 let depth = (-dist).max(0.0);
 
-                // 1. Full-surface spherical convex dome refraction + smooth 28px curved bezel bend
+                // 1. Full-surface smooth spherical convex dome refraction + 28px curved bezel bend + chromatic dispersion
                 let nx_norm = (px - wf * 0.5) / (wf * 0.5).max(1.0);
-                let r2 = (nx_norm * nx_norm + ny_norm * ny_norm).min(1.6);
-                // Convex lens barrel curve across the entire widget body (stronger curvature away from center)
-                let dome_warp = 0.06 + 0.08 * r2;
+                let r2_raw = nx_norm * nx_norm + ny_norm * ny_norm;
+                let r2 = r2_raw / (1.0 + 0.38 * r2_raw);
+                let dome_warp = 0.13 + 0.17 * r2;
                 let dome_x = (px - wf * 0.5) * dome_warp;
                 let dome_y = (py - hf * 0.5) * dome_warp;
                 let edge_t = ((bezel - depth) / bezel).clamp(0.0, 1.0);
                 let smooth_edge = edge_t * edge_t * (3.0 - 2.0 * edge_t);
-                let lens = smooth_edge * 11.0;
-                let disp = (smooth_edge * smooth_edge) * 1.8;
+                let lens = smooth_edge * 32.0;
+                let disp = (smooth_edge * smooth_edge) * 4.2;
 
                 let base_sx = card_x as f64 + px - dome_x - nx * lens;
                 let base_sy = card_y as f64 + py - dome_y - ny * lens;
@@ -219,12 +219,12 @@ fn render_liquid_glass_surface(blur_rgb: Option<&[u8]>, sw: i32, sh: i32, card_x
                 let (_, gg, _) = sample_blur(base_sx, base_sy);
                 let (_, _, bb) = sample_blur(base_sx + nx * disp, base_sy + ny * disp);
 
-                // 2. Balanced dark smoked-glass contrast so inner text is 100% sharp without text-shadow
+                // 2. Crystal-clear Optical Liquid Glass contrast
                 let px_luma = (0.28 * rr + 0.44 * gg + 0.28 * bb) / 255.0;
                 let smoke = if px_luma > 0.28 {
-                    (0.74 - (px_luma - 0.32) * 0.54).clamp(0.42, 0.74)
+                    (0.85 - (px_luma - 0.32) * 0.48).clamp(0.50, 0.85)
                 } else {
-                    0.80
+                    0.88
                 };
                 let rim_t = ((1.8 - depth) / 1.8).clamp(0.0, 1.0);
                 let light_dir = (-nx * 0.72 - ny * 0.72).max(0.0);
