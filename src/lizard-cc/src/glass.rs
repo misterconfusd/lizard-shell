@@ -177,7 +177,8 @@ pub fn render_cc_liquid_glass(
                 let depth = (-dist).max(0.0);
 
                 let nx_norm = (px - wf * 0.5) / (wf * 0.5).max(1.0);
-                let r2 = (nx_norm * nx_norm + ny_norm * ny_norm).min(1.5);
+                let r2_raw = nx_norm * nx_norm + ny_norm * ny_norm;
+                let r2 = r2_raw / (1.0 + 0.38 * r2_raw);
                 let dome_warp = 0.14 + 0.18 * r2;
                 let dome_x = (px - wf * 0.5) * dome_warp;
                 let dome_y = (py - hf * 0.5) * dome_warp;
@@ -279,9 +280,11 @@ pub fn render_cc_droplet_glass(
                 let depth = (-dist).max(0.0);
 
                 // Strong convex magnifying droplet zoom + curved meniscus edge refraction
-                let nx_norm = (px - wf * 0.5) / (wf * 0.5).max(1.0);
-                let r2 = (nx_norm * nx_norm + ny_norm * ny_norm).min(1.4);
-                let mag = 0.24 + 0.18 * r2;
+                let min_half = (wf.min(hf) * 0.5).max(1.0);
+                let nx_norm = (px - wf * 0.5) / min_half;
+                let ny_norm_sq = (py - hf * 0.5) / min_half;
+                let r2 = (nx_norm * nx_norm + ny_norm_sq * ny_norm_sq).min(1.4);
+                let mag = if wf > hf * 2.0 { 0.10 } else { 0.24 + 0.18 * r2 };
                 let zoom_x = (px - wf * 0.5) * mag;
                 let zoom_y = (py - hf * 0.5) * mag;
 

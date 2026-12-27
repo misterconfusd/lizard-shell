@@ -37,10 +37,10 @@ window.cc-window, window.cc-window.background, window.cc-window.csd, window.cc-w
 .cc-pill { background-color: transparent; border-radius: 999px; padding: 0; font-size: 7pt; line-height: 1; }
 .cc-pill.rec { background-color: transparent; color: #f38ba8; }
 .cc-pill.vpn { background-color: transparent; color: #a6e3a1; }
-.cc-drawer { background-color: rgba(255, 255, 255, 0.04); background-clip: padding-box; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 999px; padding: 8px; margin-top: 6px; }
-.cc-dev-btn { background-color: rgba(255, 255, 255, 0.06); background-clip: padding-box; border-radius: 6px; padding: 7px 11px; margin: 2px 0; border: 1px solid rgba(255, 255, 255, 0.06); font-size: 8.8pt; }
+.cc-drawer { background: transparent; background-color: transparent; border: none; padding: 2px 0 0 0; margin-top: 6px; }
+.cc-dev-btn { background: transparent; border-radius: 999px; padding: 7px 12px; margin: 2px 0; border: none; font-size: 8.8pt; }
 .cc-dev-btn:hover { background-color: rgba(255, 255, 255, 0.13); border-color: rgba(255, 255, 255, 0.14); }
-.cc-mgr-btn { background-color: rgba(255, 255, 255, 0.11); background-clip: padding-box; border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 6px; padding: 7px 11px; margin-top: 2px; font-weight: 600; font-size: 8.8pt; }
+.cc-mgr-btn { background: transparent; border: none; border-radius: 999px; padding: 7px 12px; margin-top: 2px; font-weight: 600; font-size: 8.8pt; }
 .cc-entry { background-color: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.20); border-radius: 8px; padding: 5px 8px; }
 .cc-prop-box { background-color: rgba(0, 0, 0, 0.22); border-radius: 8px; padding: 7px 9px; font-size: 8.5pt; }
 .cc-qr { font-family: monospace; font-size: 5pt; line-height: 0.9; background-color: #ffffff; color: #000000; border-radius: 8px; padding: 6px; }
@@ -383,7 +383,8 @@ fn apply_live_css(display: &gtk4::gdk::Display) {
          scale highlight {{ min-height: 22px; border-radius: 999px; background-color: rgba(255, 255, 255, 0.24); background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.14) 55%, rgba(255, 255, 255, 0.26) 100%); border: 1px solid rgba(255, 255, 255, 0.48); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75); }}
          scale.cc-vslider trough {{ min-width: 10px; border-radius: 999px; }}
          scale.cc-vslider slider {{ min-width: 16px; min-height: 16px; border-radius: 999px; }}
-         .cc-mgr-btn {{ color: {}; }}
+         .cc-mgr-btn, .cc-dev-btn, button.cc-mgr-btn, button.cc-dev-btn {{ background: transparent; background-color: transparent; background-image: none; border: none; border-radius: 999px; color: {}; }}
+         .cc-mgr-btn:hover, .cc-dev-btn:hover {{ background-color: rgba(255, 255, 255, 0.10); border-radius: 999px; }}
          tooltip, tooltip.background, tooltip.csd {{ background: transparent; border: none; box-shadow: none; padding: 0; }}
          tooltip > box {{ background-color: {}; background-clip: padding-box; color: {}; border: 1px solid {}; border-radius: 999px; padding: 3px 10px; box-shadow: none; }}
          tooltip label {{ color: {}; font-size: 7.8pt; font-weight: 500; padding: 0; }}",
@@ -441,12 +442,10 @@ fn animate_drop(win: &Window, rev: &Revealer, opening: bool, is_closing: Rc<RefC
     } else {
         r.set_reveal_child(false);
         let ic = is_closing.clone();
-        glib::timeout_add_local_once(Duration::from_millis(160), move || {
+        glib::timeout_add_local_once(Duration::from_millis(85), move || {
             w.set_visible(false);
             *ic.borrow_mut() = false;
-            if std::env::var("CC_DAEMON").is_err() {
-                std::process::exit(0);
-            }
+            // Keep warm daemon resident for instantaneous subsequent opens
         });
     }
 }
@@ -528,7 +527,7 @@ fn main() {
         let is_closing = Rc::new(RefCell::new(false));
         let rev = Revealer::builder()
             .transition_type(RevealerTransitionType::Crossfade)
-            .transition_duration(210)
+            .transition_duration(90)
             .reveal_child(false)
             .build();
 
@@ -615,7 +614,7 @@ fn main() {
         pwr_btn.add_css_class("danger");
         let drawer = GtkBox::new(Orientation::Vertical, 5);
         drawer.add_css_class("cc-drawer"); drawer.set_visible(false);
-        let drawer_sc = ScrolledWindow::builder().max_content_height(260).propagate_natural_height(true).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::External).child(&drawer).build();
+        let drawer_sc = ScrolledWindow::builder().max_content_height(210).propagate_natural_height(true).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::External).child(&drawer).build();
         drawer_sc.set_kinetic_scrolling(false);
         attach_smooth_scroll(&drawer_sc);
         let drawer_rev = Revealer::builder().transition_type(RevealerTransitionType::SlideDown).transition_duration(180).reveal_child(false).child(&drawer_sc).build();
@@ -757,7 +756,7 @@ fn main() {
                                             let ok = left_btn("Connect", "cc-mgr-btn"); ok.set_hexpand(true);
                                             let cancel = left_btn("Cancel", "cc-dev-btn");
                                             let (s1, p1, d1, w1) = (ssid.clone(), pw.clone(), dr.clone(), w_c.clone());
-                                            ok.connect_clicked(move |_| { spawn_bg("nmcli", &["dev", "wifi", "connect", &s1, "password", &p1.text()]); d1.set_visible(false); w1.set_default_size(450, 700); });
+                                            ok.connect_clicked(move |_| { spawn_bg("nmcli", &["dev", "wifi", "connect", &s1, "password", &p1.text()]); d1.set_visible(false); w1.set_default_size(616, 508); });
                                             let (d2, w2) = (dr.clone(), w_c.clone());
                                             cancel.connect_clicked(move |_| { d2.set_visible(false); w2.set_default_size(440, 640); });
                                             row.append(&ok); row.append(&cancel); dr.append(&hdr); dr.append(&pw); dr.append(&row); pw.grab_focus();
@@ -842,7 +841,7 @@ fn main() {
                             }
                             let scan = left_btn("  Scan Devices (5s)", "cc-dev-btn");
                             let (dr_s, w_s) = (dr_async.clone(), win_a.clone());
-                            scan.connect_clicked(move |_| { spawn_bg("bluetoothctl", &["--timeout", "5", "scan", "on"]); dr_s.set_visible(false); w_s.set_default_size(450, 700); });
+                            scan.connect_clicked(move |_| { spawn_bg("bluetoothctl", &["--timeout", "5", "scan", "on"]); dr_s.set_visible(false); w_s.set_default_size(616, 508); });
                             dr_async.append(&scan);
 
                             let mgr = left_btn("Bluetooth Manager ↗", "cc-dev-btn");
@@ -896,7 +895,7 @@ fn main() {
                         let warm_b = left_btn("  Warm (4500K)", "cc-dev-btn");
                         let deep_b = left_btn("  Extra Warm (3500K)", "cc-dev-btn");
                         let (dr1, nb1, w1) = (drawer.clone(), nb_p.clone(), win_p.clone());
-                        off_b.connect_clicked(move |_| { spawn_bg("pkill", &["-x", "gammastep"]); nb1.remove_css_class("active"); dr1.set_visible(false); w1.set_default_size(450, 700); });
+                        off_b.connect_clicked(move |_| { spawn_bg("pkill", &["-x", "gammastep"]); nb1.remove_css_class("active"); dr1.set_visible(false); w1.set_default_size(616, 508); });
                         let (dr2, nb2, w2) = (drawer.clone(), nb_p.clone(), win_p.clone());
                         warm_b.connect_clicked(move |_| { spawn_bg("pkill", &["-x", "gammastep"]); glib::timeout_add_local_once(Duration::from_millis(120), || spawn_bg("gammastep", &["-P", "-O", "4500"])); nb2.add_css_class("active"); dr2.set_visible(false); w2.set_default_size(440, 640); });
                         let (dr3, nb3, w3) = (drawer.clone(), nb_p.clone(), win_p.clone());
@@ -1115,41 +1114,58 @@ fn main() {
             let w_st = win.clone();
             let (wv, bv, pv) = (wifi_val.clone(), bt_val.clone(), perf_val.clone());
             let sync_pills = move || {
-                let ssid = run_out("sh", &["-c", r#"nmcli -t -f active,ssid dev wifi 2>/dev/null | awk -F: '$1=="yes"{print $2; exit}'"#]);
-                if !ssid.is_empty() {
-                    wv.set_text(&ssid);
-                } else {
-                    let eth = run_out("sh", &["-c", "nmcli -t -f type,state dev 2>/dev/null | grep ':connected' | head -n1 | cut -d: -f1"]);
-                    wv.set_text(if eth.is_empty() { "Offline" } else { "Wired" });
-                }
-                let btd = run_out("sh", &["-c", "bluetoothctl devices Connected 2>/dev/null | head -n1 | cut -d' ' -f3-"]);
-                if !btd.is_empty() {
-                    bv.set_text(&btd);
-                } else {
-                    let bpwr = run_out("sh", &["-c", "bluetoothctl show 2>/dev/null | awk '/Powered:/{print $2; exit}'"]);
-                    bv.set_text(if bpwr == "yes" { "Ready" } else { "Off" });
-                }
-                let prof = run_out("powerprofilesctl", &["get"]);
-                match prof.trim() {
-                    "performance" => pv.set_text("Turbo"),
-                    "power-saver" => pv.set_text("Saver"),
-                    "balanced" => pv.set_text("Balanced"),
-                    _ => {
-                        if let Ok(mem) = fs::read_to_string("/proc/meminfo") {
-                            let (mut tot, mut avail) = (0u64, 0u64);
-                            for l in mem.lines() {
-                                if l.starts_with("MemTotal:") { tot = l.split_whitespace().nth(1).and_then(|v| v.parse().ok()).unwrap_or(0); }
-                                else if l.starts_with("MemAvailable:") { avail = l.split_whitespace().nth(1).and_then(|v| v.parse().ok()).unwrap_or(0); }
+                let (tx, rx) = mpsc::channel();
+                thread::spawn(move || {
+                    let ssid = run_out("sh", &["-c", r#"nmcli -t -f active,ssid dev wifi 2>/dev/null | awk -F: '$1=="yes"{print $2; exit}'"#]);
+                    let w_txt = if !ssid.is_empty() {
+                        ssid
+                    } else {
+                        let eth = run_out("sh", &["-c", "nmcli -t -f type,state dev 2>/dev/null | grep ':connected' | head -n1 | cut -d: -f1"]);
+                        if eth.is_empty() { "Offline".into() } else { "Wired".into() }
+                    };
+                    let btd = run_out("sh", &["-c", "bluetoothctl devices Connected 2>/dev/null | head -n1 | cut -d' ' -f3-"]);
+                    let b_txt = if !btd.is_empty() {
+                        btd
+                    } else {
+                        let bpwr = run_out("sh", &["-c", "bluetoothctl show 2>/dev/null | awk '/Powered:/{print $2; exit}'"]);
+                        if bpwr == "yes" { "Ready".into() } else { "Off".into() }
+                    };
+                    let prof = run_out("powerprofilesctl", &["get"]);
+                    let p_txt = match prof.trim() {
+                        "performance" => "Turbo".into(),
+                        "power-saver" => "Saver".into(),
+                        "balanced" => "Balanced".into(),
+                        _ => {
+                            let mut out_s = "Balanced".into();
+                            if let Ok(mem) = fs::read_to_string("/proc/meminfo") {
+                                let (mut tot, mut avail) = (0u64, 0u64);
+                                for l in mem.lines() {
+                                    if l.starts_with("MemTotal:") { tot = l.split_whitespace().nth(1).and_then(|v| v.parse().ok()).unwrap_or(0); }
+                                    else if l.starts_with("MemAvailable:") { avail = l.split_whitespace().nth(1).and_then(|v| v.parse().ok()).unwrap_or(0); }
+                                }
+                                if tot > 0 {
+                                    out_s = format!("{:.1}G RAM", tot.saturating_sub(avail) as f64 / 1048576.0);
+                                }
                             }
-                            if tot > 0 {
-                                pv.set_text(&format!("{:.1}G RAM", tot.saturating_sub(avail) as f64 / 1048576.0));
-                            }
+                            out_s
                         }
+                    };
+                    let _ = tx.send((w_txt, b_txt, p_txt));
+                });
+                let (wv2, bv2, pv2) = (wv.clone(), bv.clone(), pv.clone());
+                glib::timeout_add_local(Duration::from_millis(25), move || {
+                    if let Ok((wt, bt, pt)) = rx.try_recv() {
+                        wv2.set_text(&wt);
+                        bv2.set_text(&bt);
+                        pv2.set_text(&pt);
+                        glib::ControlFlow::Break
+                    } else {
+                        glib::ControlFlow::Continue
                     }
-                }
+                });
             };
             sync_pills();
-            glib::timeout_add_local(Duration::from_millis(1600), move || {
+            glib::timeout_add_local(Duration::from_millis(2200), move || {
                 if w_st.is_visible() {
                     sync_pills();
                 }
@@ -1375,6 +1391,18 @@ fn main() {
         }
 
         bottom_split.append(&cal_card);
+        {
+            let (cc_d, drev_c, arev_c) = (cal_card.clone(), drawer_rev.clone(), add_rev.clone());
+            drawer_rev.connect_reveal_child_notify(move |r| {
+                let open = r.reveals_child() || arev_c.reveals_child();
+                cc_d.set_visible(!open);
+            });
+            let (cc_a, drev_a) = (cal_card.clone(), drev_c);
+            add_rev.connect_reveal_child_notify(move |r| {
+                let open = r.reveals_child() || drev_a.reveals_child();
+                cc_a.set_visible(!open);
+            });
+        }
 
         n_card.set_size_request(236, -1);
         n_card.set_hexpand(false);
@@ -1623,14 +1651,28 @@ fn main() {
                     cr.restore().ok();
                 }
 
-                // 2b. Clip drawer buttons strictly inside drawer_sc viewport
+                // 2b. Clip drawer buttons inside padded drawer_sc viewport so pill specular rims never clip
                 if let Some((vx, vy, vw, vh)) = drawer_vp {
                     cr.save().ok();
-                    draw_rrect(cr, vx, vy, vw, vh, 11.0);
+                    cr.rectangle(vx - 2.0, vy - 2.0, vw + 4.0, vh + 4.0);
                     cr.clip();
-                    for &(ix, iy, iw, ih) in &drawer_btns {
+                    for &(raw_x, iy, raw_w, ih) in &drawer_btns {
                         if iy + ih > vy && iy < vy + vh {
-                            render_droplet(cr, ix, iy, iw, ih, 11.0);
+                            let ix = raw_x + 1.5;
+                            let iw = (raw_w - 3.0).max(12.0);
+                            let prad = ih * 0.5;
+                            render_droplet(cr, ix, iy, iw, ih, prad);
+                            cr.save().ok();
+                            draw_rrect(cr, ix + 0.5, iy + 0.5, iw - 1.0, ih - 1.0, (prad - 0.5).max(0.0));
+                            let rim = gtk4::cairo::LinearGradient::new(ix, iy, ix + iw, iy + ih);
+                            rim.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, 0.86);
+                            rim.add_color_stop_rgba(0.30, 1.0, 1.0, 1.0, 0.32);
+                            rim.add_color_stop_rgba(0.62, 1.0, 1.0, 1.0, 0.08);
+                            rim.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.56);
+                            let _ = cr.set_source(&rim);
+                            cr.set_line_width(0.95);
+                            let _ = cr.stroke();
+                            cr.restore().ok();
                         }
                     }
                     cr.restore().ok();
@@ -1906,8 +1948,8 @@ let h_notifs = thread::spawn(read_notifs);
             glib::timeout_add_local(Duration::from_millis(20), move || {
                 while rx_s.try_recv().is_ok() {
                     if win.is_visible() { hide_panel(); }
-                    else if last_hide.borrow().elapsed() > Duration::from_millis(180) {
-                        apply_live_css(&display); *opened_at.borrow_mut() = Instant::now(); animate_drop(&win, &rev, true, ic_sock.clone());
+                    else if last_hide.borrow().elapsed() > Duration::from_millis(85) {
+                        *opened_at.borrow_mut() = Instant::now(); animate_drop(&win, &rev, true, ic_sock.clone());
                                     { let bd1 = backdrop.clone(); glib::timeout_add_local_once(Duration::from_millis(10), move || bd1.queue_draw()); }
             { let bd2 = backdrop.clone(); glib::timeout_add_local_once(Duration::from_millis(90), move || bd2.queue_draw()); } refresh();
                     }
