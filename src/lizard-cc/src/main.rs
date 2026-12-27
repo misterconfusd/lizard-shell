@@ -37,7 +37,7 @@ window.cc-window, window.cc-window.background, window.cc-window.csd, window.cc-w
 .cc-pill { background-color: transparent; border-radius: 999px; padding: 0; font-size: 7pt; line-height: 1; }
 .cc-pill.rec { background-color: transparent; color: #f38ba8; }
 .cc-pill.vpn { background-color: transparent; color: #a6e3a1; }
-.cc-drawer { background-color: rgba(255, 255, 255, 0.04); background-clip: padding-box; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; padding: 8px; margin-top: 6px; }
+.cc-drawer { background-color: rgba(255, 255, 255, 0.04); background-clip: padding-box; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 999px; padding: 8px; margin-top: 6px; }
 .cc-dev-btn { background-color: rgba(255, 255, 255, 0.06); background-clip: padding-box; border-radius: 6px; padding: 7px 11px; margin: 2px 0; border: 1px solid rgba(255, 255, 255, 0.06); font-size: 8.8pt; }
 .cc-dev-btn:hover { background-color: rgba(255, 255, 255, 0.13); border-color: rgba(255, 255, 255, 0.14); }
 .cc-mgr-btn { background-color: rgba(255, 255, 255, 0.11); background-clip: padding-box; border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 6px; padding: 7px 11px; margin-top: 2px; font-weight: 600; font-size: 8.8pt; }
@@ -48,16 +48,34 @@ window.cc-window, window.cc-window.background, window.cc-window.csd, window.cc-w
 .cc-mute-btn:focus { outline: none; box-shadow: none; }
 .cc-mute-btn image { -gtk-icon-style: symbolic; color: currentColor; opacity: 1.0; }
 .cc-mute-btn.muted { background-color: rgba(243, 139, 168, 0.32); }
-scale trough { min-height: 18px; border-radius: 999px; background-color: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.22); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25); }
-scale highlight { min-height: 18px; border-radius: 999px; border: none; }
+scale trough { min-height: 22px; border-radius: 999px; background-color: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.24); box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.24), inset 0 -1px 2px rgba(0, 0, 0, 0.35); }
+scale highlight { min-height: 22px; border-radius: 999px; background-color: rgba(255, 255, 255, 0.24); background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.14) 55%, rgba(255, 255, 255, 0.26) 100%); border: 1px solid rgba(255, 255, 255, 0.48); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75); }
 scale slider { min-width: 0px; min-height: 0px; margin: 0; padding: 0; background: transparent; border: none; box-shadow: none; }
 .cc-notif-item { background-color: rgba(255, 255, 255, 0.07); border-radius: 6px; padding: 8px 12px; }
-.cc-notif-app { font-size: 7.6pt; opacity: 0.65; font-weight: 500; }
+.cc-notif-app { font-size: 7.5pt; opacity: 0.65; font-weight: 600; }
+.cc-notif-item label { margin: 0; }
 .cc-notif-title { font-size: 8.8pt; font-weight: 400; opacity: 0.94; }
 .cc-notif-body { font-size: 8.0pt; font-weight: 300; opacity: 0.78; }
 .cc-clear-btn { background-color: rgba(255, 255, 255, 0.11); border-radius: 6px; padding: 3px 8px; font-size: 8pt; border: none; }
 .cc-top-act { min-width: 32px; min-height: 32px; padding: 0; font-size: 8.2pt; font-weight: 600; }
-.cc-top-act.danger:hover { background-color: rgba(243, 139, 168, 0.28); color: #f38ba8; }
+.cc-top-act.danger:hover, .cc-round-btn.danger:hover { background-color: rgba(243, 139, 168, 0.28); color: #f38ba8; }
+.cc-power-bar { padding: 7px 18px; border-radius: 999px; }
+.cc-stat-pill { padding: 7px 11px 7px 8px; border-radius: 18px; }
+.cc-stat-pill:hover { background-color: rgba(255, 255, 255, 0.06); }
+.cc-stat-k { font-size: 7.0pt; font-weight: 700; letter-spacing: 0.05em; opacity: 0.58; }
+.cc-stat-v { font-size: 9.0pt; font-weight: 700; opacity: 0.96; }
+
+.cc-top-toggles { padding: 10px 14px; }
+flowboxchild { padding: 0; margin: 0; border-radius: 999px; background: transparent; }
+.cc-cal-hdr { font-size: 8.8pt; font-weight: 700; letter-spacing: 0.04em; opacity: 0.96; }
+.cc-cal-title-pill { background: transparent; border: none; border-radius: 999px; padding: 2px 14px; min-height: 24px; }
+.cc-cal-wk-bar { background-color: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px; padding: 2px 0; }
+.cc-cal-wk { font-size: 7.4pt; font-weight: 700; opacity: 0.72; }
+.cc-cal-day { font-size: 8.2pt; font-weight: 600; min-width: 26px; min-height: 26px; border-radius: 999px; border: 1px solid transparent; }
+.cc-cal-day:hover { background: transparent; border: none; color: #ffffff; }
+.cc-cal-day.dim { opacity: 0.25; }
+.cc-cal-day.today { background: transparent; border: none; font-weight: 800; color: #ffffff; }
+
 scrollbar, scrollbar trough, scrollbar slider { min-width: 0; min-height: 0; opacity: 0; background: transparent; border: none; }
 scrolledwindow undershoot.top, scrolledwindow undershoot.bottom,
 scrolledwindow undershoot.left, scrolledwindow undershoot.right,
@@ -352,17 +370,17 @@ fn apply_live_css(display: &gtk4::gdk::Display) {
     let _tile_hov = hex_to_rgba(&fg, 0.14);
     let css = format!(
         ".cc-card {{ background-color: transparent; background-image: none; color: {}; border: none; border-radius: 22px; box-shadow: none; }}
-         .cc-top-bar {{ background-color: rgba(10, 12, 20, 0.34); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 14px; padding: 6px 10px; }}
+         .cc-top-bar {{ background-color: rgba(10, 12, 20, 0.34); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px; padding: 6px 10px; }}
          .cc-studio-card, .cc-slider-card, .cc-notif-card {{ background-color: transparent; background-image: none; border: none; border-radius: 20px; padding: 10px 12px; }}
          .cc-top-act {{ background-color: transparent; background-image: none; border: none; border-radius: 999px; }}
-         .cc-round-btn {{ min-width: 40px; min-height: 40px; padding: 0; border-radius: 14px; background-color: transparent; background-image: none; border: none; outline: none; box-shadow: none; }}
+         .cc-round-btn {{ min-width: 40px; min-height: 40px; padding: 0; border-radius: 999px; background-color: transparent; background-image: none; border: none; outline: none; box-shadow: none; }}
          .cc-top-act:hover, .cc-round-btn:hover {{ background-color: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.32); }}
          .cc-dev-btn, .cc-mgr-btn, .cc-clear-btn, .cc-notif-item {{ background-color: transparent; background-image: none; border: none; border-radius: 11px; }}
          .cc-dev-btn, .cc-top-act, .cc-round-btn, .cc-pill, .cc-clear-btn, .cc-entry, .cc-mute-btn, .cc-prop-box {{ color: {}; }}
          .cc-top-act image, .cc-round-btn image {{ -gtk-icon-style: symbolic; color: {}; }}
-         .cc-round-btn.active {{ background-color: rgba(255, 255, 255, 0.34); background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0.22) 100%); background-clip: padding-box; color: #0c0e16; border: 1px solid rgba(255, 255, 255, 0.68); outline: none; box-shadow: none; }}
-         .cc-round-btn.active image {{ -gtk-icon-style: symbolic; color: #0c0e16; font-weight: bold; }}
-         scale highlight {{ background-color: rgba(255, 255, 255, 0.78); background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.65) 100%); border-radius: 999px; box-shadow: 0 0 8px rgba(255, 255, 255, 0.28); }}
+         button.cc-round-btn, button.cc-round-btn.active, .cc-round-btn.active {{ background: transparent; background-color: transparent; background-image: none; color: #ffffff; border: none; border-radius: 999px; outline: none; box-shadow: none; }}
+         .cc-round-btn.active image {{ -gtk-icon-style: symbolic; color: #ffffff; }}
+         scale highlight {{ min-height: 22px; border-radius: 999px; background-color: rgba(255, 255, 255, 0.24); background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.14) 55%, rgba(255, 255, 255, 0.26) 100%); border: 1px solid rgba(255, 255, 255, 0.48); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75); }}
          scale.cc-vslider trough {{ min-width: 10px; border-radius: 999px; }}
          scale.cc-vslider slider {{ min-width: 16px; min-height: 16px; border-radius: 999px; }}
          .cc-mgr-btn {{ color: {}; }}
@@ -533,11 +551,13 @@ fn main() {
         win.add_controller(kc);
         let opened_at = Rc::new(RefCell::new(Instant::now()));
 
-        let root = GtkBox::new(Orientation::Vertical, 10);
+        let root = GtkBox::new(Orientation::Horizontal, 10);
+        root.set_size_request(616, 508);
         root.add_css_class("cc-card");
 
         let top_card = GtkBox::new(Orientation::Vertical, 0); top_card.set_vexpand(false);
         top_card.add_css_class("cc-studio-card");
+        top_card.add_css_class("cc-top-toggles");
 
         let flow = gtk4::FlowBox::new();
         flow.set_max_children_per_line(5);
@@ -546,12 +566,15 @@ fn main() {
         flow.set_column_spacing(8);
         flow.set_row_spacing(8); 
         flow.set_selection_mode(gtk4::SelectionMode::None);
+        flow.set_valign(Align::Center);
+        flow.set_vexpand(true);
 
         let top_sc = ScrolledWindow::builder()
             .min_content_height(100).max_content_height(100)
             .hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::External)
             .child(&flow).build();
         top_sc.set_kinetic_scrolling(true);
+        top_sc.set_valign(Align::Center);
         let top_sc_ctrl = EventControllerScroll::new(EventControllerScrollFlags::VERTICAL);
         let t_vadj = top_sc.vadjustment();
         top_sc_ctrl.connect_scroll(move |_, _dx, dy| {
@@ -589,7 +612,7 @@ fn main() {
         let lck_btn = mk_sq_tile("system-lock-screen-symbolic", "Lock Screen");
         let reb_btn = mk_sq_tile("system-reboot-symbolic", "Reboot");
         let pwr_btn = mk_sq_tile("system-shutdown-symbolic", "Power Off");
-        for btn in [&slp_btn, &lck_btn, &reb_btn, &pwr_btn] { flow.insert(btn, -1); }
+        pwr_btn.add_css_class("danger");
         let drawer = GtkBox::new(Orientation::Vertical, 5);
         drawer.add_css_class("cc-drawer"); drawer.set_visible(false);
         let drawer_sc = ScrolledWindow::builder().max_content_height(260).propagate_natural_height(true).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::External).child(&drawer).build();
@@ -877,7 +900,7 @@ fn main() {
                         let (dr2, nb2, w2) = (drawer.clone(), nb_p.clone(), win_p.clone());
                         warm_b.connect_clicked(move |_| { spawn_bg("pkill", &["-x", "gammastep"]); glib::timeout_add_local_once(Duration::from_millis(120), || spawn_bg("gammastep", &["-P", "-O", "4500"])); nb2.add_css_class("active"); dr2.set_visible(false); w2.set_default_size(440, 640); });
                         let (dr3, nb3, w3) = (drawer.clone(), nb_p.clone(), win_p.clone());
-                        deep_b.connect_clicked(move |_| { spawn_bg("pkill", &["-x", "gammastep"]); glib::timeout_add_local_once(Duration::from_millis(120), || spawn_bg("gammastep", &["-P", "-O", "3500"])); nb3.add_css_class("active"); dr3.set_visible(false); w3.set_default_size(440, 640); });
+                        deep_b.connect_clicked(move |_| { spawn_bg("pkill", &["-x", "gammastep"]); glib::timeout_add_local_once(Duration::from_millis(120), || spawn_bg("gammastep", &["-P", "-O", "3500"])); nb3.add_css_class("active"); dr3.set_visible(false); w3.set_default_size(616, 508); });
                         drawer.append(&off_b); drawer.append(&warm_b); drawer.append(&deep_b);
                     }
                     "confirm_sleep" | "confirm_lock" | "confirm_reboot" | "confirm_poweroff" => {
@@ -946,7 +969,7 @@ fn main() {
         glib::timeout_add_local(Duration::from_millis(45), move || { if va_t.is_visible() { *vp_t.borrow_mut() += 0.22; va_t.queue_draw(); } glib::ControlFlow::Continue });
         viz_card.append(&viz_area);
 
-        let fixed_count = 12i32;
+        let fixed_count = 8i32;
         let render_dock: Rc<RefCell<Option<Box<dyn Fn()>>>> = Rc::new(RefCell::new(None));
         let rd_clone = render_dock.clone();
         let (fl_c, af_c, dr_sc_c, hp_d) = (flow.clone(), add_form.clone(), drawer_rev.clone(), hide_panel.clone());
@@ -1005,11 +1028,139 @@ fn main() {
         });
         let af_cancel = add_form.clone();
         canc_b.connect_clicked(move |_| { af_cancel.set_visible(false);  });
-        root.append(&top_card); root.append(&viz_card);
+        let left_bento = GtkBox::new(Orientation::Vertical, 10);
+        left_bento.set_hexpand(true);
+        left_bento.set_vexpand(true);
+        left_bento.append(&top_card);
+        left_bento.append(&viz_card);
         let bottom_split = GtkBox::new(Orientation::Vertical, 10); bottom_split.set_vexpand(true);
-        let sliders_card = GtkBox::new(Orientation::Vertical, 8);
+        let status_row = GtkBox::new(Orientation::Horizontal, 8);
+        status_row.set_hexpand(true);
+        status_row.set_vexpand(false);
+        status_row.set_homogeneous(true);
+
+        let mk_stat_pill = |ico_name: &str, k_txt: &str, v_init: &str| -> (Button, Label) {
+            let b = Button::new();
+            b.add_css_class("cc-studio-card");
+            b.add_css_class("cc-stat-pill");
+            b.set_hexpand(true);
+            b.set_size_request(-1, 50);
+            let hb = GtkBox::new(Orientation::Horizontal, 8);
+            hb.set_halign(Align::Fill);
+            hb.set_valign(Align::Center);
+            let ico_wrap = GtkBox::new(Orientation::Horizontal, 0);
+            ico_wrap.add_css_class("cc-top-act");
+            ico_wrap.set_size_request(34, 34);
+            ico_wrap.set_hexpand(false);
+            ico_wrap.set_halign(Align::Start);
+            ico_wrap.set_valign(Align::Center);
+            let ico = GtkImage::from_icon_name(ico_name);
+            ico.set_pixel_size(15);
+            ico.set_halign(Align::Center);
+            ico.set_valign(Align::Center);
+            ico.set_hexpand(true);
+            ico_wrap.append(&ico);
+            let vb = GtkBox::new(Orientation::Vertical, 1);
+            vb.set_valign(Align::Center);
+            vb.set_hexpand(true);
+            let kl = Label::new(Some(k_txt));
+            kl.add_css_class("cc-stat-k");
+            kl.set_xalign(0.0);
+            kl.set_halign(Align::Start);
+            let vl = Label::new(Some(v_init));
+            vl.add_css_class("cc-stat-v");
+            vl.set_xalign(0.0);
+            vl.set_halign(Align::Start);
+            vl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+            vl.set_max_width_chars(9);
+            vb.append(&kl);
+            vb.append(&vl);
+            hb.append(&ico_wrap);
+            hb.append(&vb);
+            b.set_child(Some(&hb));
+            (b, vl)
+        };
+
+        let (wifi_pill, wifi_val) = mk_stat_pill("network-wireless-signal-excellent-symbolic", "NETWORK", "Online");
+        let (bt_pill, bt_val) = mk_stat_pill("bluetooth-active-symbolic", "BLUETOOTH", "Ready");
+        let (perf_pill, perf_val) = mk_stat_pill("power-profile-balanced-symbolic", "PROFILE", "Balanced");
+
+        { let p = pop.clone(); wifi_pill.connect_clicked(move |_| p("wifi")); }
+        { let p = pop.clone(); bt_pill.connect_clicked(move |_| p("bt")); }
+        {
+            let pv = perf_val.clone();
+            perf_pill.connect_clicked(move |_| {
+                let cur = run_out("powerprofilesctl", &["get"]);
+                let next = match cur.trim() {
+                    "power-saver" => "balanced",
+                    "balanced" => "performance",
+                    _ => "power-saver",
+                };
+                spawn_bg("powerprofilesctl", &["set", next]);
+                let nice = match next {
+                    "performance" => "Turbo",
+                    "power-saver" => "Saver",
+                    _ => "Balanced",
+                };
+                pv.set_text(nice);
+            });
+        }
+
+        status_row.append(&wifi_pill);
+        status_row.append(&bt_pill);
+        status_row.append(&perf_pill);
+        bottom_split.append(&status_row);
+
+        {
+            let w_st = win.clone();
+            let (wv, bv, pv) = (wifi_val.clone(), bt_val.clone(), perf_val.clone());
+            let sync_pills = move || {
+                let ssid = run_out("sh", &["-c", r#"nmcli -t -f active,ssid dev wifi 2>/dev/null | awk -F: '$1=="yes"{print $2; exit}'"#]);
+                if !ssid.is_empty() {
+                    wv.set_text(&ssid);
+                } else {
+                    let eth = run_out("sh", &["-c", "nmcli -t -f type,state dev 2>/dev/null | grep ':connected' | head -n1 | cut -d: -f1"]);
+                    wv.set_text(if eth.is_empty() { "Offline" } else { "Wired" });
+                }
+                let btd = run_out("sh", &["-c", "bluetoothctl devices Connected 2>/dev/null | head -n1 | cut -d' ' -f3-"]);
+                if !btd.is_empty() {
+                    bv.set_text(&btd);
+                } else {
+                    let bpwr = run_out("sh", &["-c", "bluetoothctl show 2>/dev/null | awk '/Powered:/{print $2; exit}'"]);
+                    bv.set_text(if bpwr == "yes" { "Ready" } else { "Off" });
+                }
+                let prof = run_out("powerprofilesctl", &["get"]);
+                match prof.trim() {
+                    "performance" => pv.set_text("Turbo"),
+                    "power-saver" => pv.set_text("Saver"),
+                    "balanced" => pv.set_text("Balanced"),
+                    _ => {
+                        if let Ok(mem) = fs::read_to_string("/proc/meminfo") {
+                            let (mut tot, mut avail) = (0u64, 0u64);
+                            for l in mem.lines() {
+                                if l.starts_with("MemTotal:") { tot = l.split_whitespace().nth(1).and_then(|v| v.parse().ok()).unwrap_or(0); }
+                                else if l.starts_with("MemAvailable:") { avail = l.split_whitespace().nth(1).and_then(|v| v.parse().ok()).unwrap_or(0); }
+                            }
+                            if tot > 0 {
+                                pv.set_text(&format!("{:.1}G RAM", tot.saturating_sub(avail) as f64 / 1048576.0));
+                            }
+                        }
+                    }
+                }
+            };
+            sync_pills();
+            glib::timeout_add_local(Duration::from_millis(1600), move || {
+                if w_st.is_visible() {
+                    sync_pills();
+                }
+                glib::ControlFlow::Continue
+            });
+        }
+
+        let sliders_card = GtkBox::new(Orientation::Vertical, 10);
         sliders_card.add_css_class("cc-studio-card");
         sliders_card.set_hexpand(true);
+        sliders_card.set_vexpand(false);
 
         let (v_s, m_s, b_s) = (
             Scale::with_range(Orientation::Horizontal, 0.0, 100.0, 2.0),
@@ -1019,10 +1170,13 @@ fn main() {
         let mk_h_row = |sc: &Scale, ico_name: &str, tip: &str, prog: &'static str, arg_prefix: &'static str, allow_mute: bool| -> (Button, GtkImage) {
             let row = GtkBox::new(Orientation::Horizontal, 10);
             row.set_hexpand(true);
+            row.set_vexpand(false);
+            row.set_valign(Align::Center);
             sc.set_hexpand(true);
             sc.set_valign(Align::Center);
             let btn = make_round_btn(ico_name, tip);
-            btn.set_size_request(32, 32);
+            btn.add_css_class("cc-top-act");
+            btn.set_size_request(34, 34);
             btn.set_valign(Align::Center);
             let img = btn.child().and_downcast::<GtkImage>().unwrap();
 
@@ -1073,11 +1227,161 @@ fn main() {
         n_top.append(&n_hdr_wrap); n_top.append(&rec_lbl); n_top.append(&vpn_lbl); n_top.append(&clr_btn); n_card.append(&n_top);
         let n_list = GtkBox::new(Orientation::Vertical, 5); n_list.set_vexpand(true); 
         let n_sc = ScrolledWindow::builder().vexpand(true).hscrollbar_policy(PolicyType::Never).vscrollbar_policy(PolicyType::External).child(&n_list).build();
-        n_sc.set_kinetic_scrolling(false); attach_smooth_scroll(&n_sc); n_card.append(&n_sc); bottom_split.append(&n_card);
+        n_sc.set_kinetic_scrolling(false); attach_smooth_scroll(&n_sc); n_card.append(&n_sc);
         let nl_c = n_list.clone();
         clr_btn.connect_clicked(move |_| { let _ = fs::remove_file(format!("{}/.cache/lizard-notify-history.txt", std::env::var("HOME").unwrap_or_default())); spawn_bg("lizard-notify", &["dismiss", "-a"]); while let Some(c) = nl_c.first_child() { nl_c.remove(&c); } let empty = Label::new(Some("¯\\_(-_-)_/¯")); empty.set_halign(Align::Center); empty.set_valign(Align::Center); empty.set_vexpand(true); empty.set_hexpand(true); empty.set_opacity(0.45); nl_c.append(&empty); });
         let (m_title, m_artist, play_b) = (Label::new(None), Label::new(None), Button::new());
-        root.append(&bottom_split);
+        left_bento.append(&bottom_split);
+
+        let power_bar = GtkBox::new(Orientation::Horizontal, 0);
+        power_bar.add_css_class("cc-studio-card");
+        power_bar.add_css_class("cc-power-bar");
+        power_bar.set_hexpand(true);
+        power_bar.set_vexpand(false);
+        let pwr_list = [&slp_btn, &lck_btn, &reb_btn, &pwr_btn];
+        for (i, b) in pwr_list.iter().enumerate() {
+            b.add_css_class("cc-top-act");
+            b.set_size_request(36, 36);
+            power_bar.append(*b);
+            if i + 1 < pwr_list.len() {
+                let sp = GtkBox::new(Orientation::Horizontal, 0);
+                sp.set_hexpand(true);
+                power_bar.append(&sp);
+            }
+        }
+        bottom_split.append(&power_bar);
+
+        let cal_card = GtkBox::new(Orientation::Vertical, 8);
+        cal_card.add_css_class("cc-studio-card");
+        cal_card.set_hexpand(true);
+        cal_card.set_vexpand(true);
+
+        let cal_top = GtkBox::new(Orientation::Horizontal, 6);
+        let cal_prev = make_top_btn("go-previous-symbolic", "Previous Month", false);
+        cal_prev.set_size_request(24, 24);
+        let cal_title_btn = Button::new();
+        cal_title_btn.set_has_frame(false);
+        cal_title_btn.add_css_class("cc-cal-title-pill");
+        cal_title_btn.set_hexpand(true);
+        cal_title_btn.set_tooltip_text(Some("Jump to Current Month"));
+        let cal_title = Label::new(Some("December 2026"));
+        cal_title.add_css_class("cc-cal-hdr");
+        cal_title.set_halign(Align::Center);
+        cal_title_btn.set_child(Some(&cal_title));
+        let cal_next = make_top_btn("go-next-symbolic", "Next Month", false);
+        cal_next.set_size_request(24, 24);
+
+        cal_top.append(&cal_prev);
+        cal_top.append(&cal_title_btn);
+        cal_top.append(&cal_next);
+        cal_card.append(&cal_top);
+
+        let wk_row = GtkBox::new(Orientation::Horizontal, 2);
+        wk_row.add_css_class("cc-cal-wk-bar");
+        wk_row.set_homogeneous(true);
+        for d in ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"] {
+            let l = Label::new(Some(d));
+            l.add_css_class("cc-cal-wk");
+            l.set_halign(Align::Center);
+            wk_row.append(&l);
+        }
+        cal_card.append(&wk_row);
+
+        let cal_grid = gtk4::Grid::new();
+        cal_grid.set_column_homogeneous(true);
+        cal_grid.set_row_homogeneous(true);
+        cal_grid.set_column_spacing(6);
+        cal_grid.set_row_spacing(6);
+        cal_grid.set_vexpand(true);
+        cal_grid.set_hexpand(true);
+        cal_card.append(&cal_grid);
+
+        let cal_offset = Rc::new(Cell::new(0i32));
+        let render_cal: Rc<dyn Fn()> = {
+            let (cg, ct, co) = (cal_grid.clone(), cal_title.clone(), cal_offset.clone());
+            Rc::new(move || {
+                while let Some(ch) = cg.first_child() {
+                    cg.remove(&ch);
+                }
+                let now = glib::DateTime::now_local().unwrap_or_else(|_| glib::DateTime::from_unix_utc(0).unwrap());
+                let cur_y = now.year();
+                let cur_m = now.month();
+                let cur_d = now.day_of_month();
+
+                let total_m = (cur_y * 12 + (cur_m - 1)) + co.get();
+                let y = total_m.div_euclid(12);
+                let m = total_m.rem_euclid(12) + 1;
+
+                let month_names = [
+                    "January", "February", "March", "April", "May", "June",
+                    "July", "August", "September", "October", "November", "December",
+                ];
+                ct.set_text(&format!("{} {}", month_names[(m - 1) as usize], y));
+
+                let is_leap = (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0);
+                let days_in_month = match m {
+                    1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+                    4 | 6 | 9 | 11 => 30,
+                    2 => if is_leap { 29 } else { 28 },
+                    _ => 30,
+                };
+                // Sakamoto's algorithm: 0 = Sunday .. 6 = Saturday
+                let t = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
+                let yy = if m < 3 { y - 1 } else { y };
+                let first_wd = (yy + yy / 4 - yy / 100 + yy / 400 + t[(m - 1) as usize] + 1).rem_euclid(7);
+
+                let total_cells = ((first_wd + days_in_month + 6) / 7) * 7;
+                for cell in 0..total_cells {
+                    let row = cell / 7;
+                    let col = cell % 7;
+                    let day_num = cell - first_wd + 1;
+                    let txt = if day_num >= 1 && day_num <= days_in_month {
+                        format!("{}", day_num)
+                    } else {
+                        String::new()
+                    };
+                    let lbl = Label::new(Some(&txt));
+                    lbl.add_css_class("cc-cal-day"); lbl.set_can_target(true);
+                    lbl.set_halign(Align::Center);
+                    lbl.set_valign(Align::Center);
+                    if day_num < 1 || day_num > days_in_month {
+                        lbl.add_css_class("dim");
+                    } else if y == cur_y && m == cur_m && day_num == cur_d {
+                        lbl.add_css_class("today");
+                    }
+                    cg.attach(&lbl, col, row, 1, 1);
+                }
+            })
+        };
+        render_cal();
+        {
+            let (co, rc) = (cal_offset.clone(), render_cal.clone());
+            cal_prev.connect_clicked(move |_| { co.set(co.get() - 1); rc(); });
+        }
+        {
+            let (co, rc) = (cal_offset.clone(), render_cal.clone());
+            cal_next.connect_clicked(move |_| { co.set(co.get() + 1); rc(); });
+        }
+        {
+            let (co, rc) = (cal_offset.clone(), render_cal.clone());
+            cal_title_btn.connect_clicked(move |_| { co.set(0); rc(); });
+        }
+        {
+            let (w_c, rc) = (win.clone(), render_cal.clone());
+            glib::timeout_add_local(Duration::from_secs(30), move || {
+                if w_c.is_visible() { rc(); }
+                glib::ControlFlow::Continue
+            });
+        }
+
+        bottom_split.append(&cal_card);
+
+        n_card.set_size_request(236, -1);
+        n_card.set_hexpand(false);
+        n_card.set_vexpand(true);
+
+        root.append(&left_bento);
+        root.append(&n_card);
         let overlay = gtk4::Overlay::new();
         let backdrop = gtk4::DrawingArea::new();
         backdrop.set_hexpand(true);
@@ -1111,9 +1415,10 @@ fn main() {
                 let mut top_vp: Option<(f64, f64, f64, f64)> = None;
                 let mut drawer_vp: Option<(f64, f64, f64, f64)> = None;
                 let mut notif_vp: Option<(f64, f64, f64, f64)> = None;
-                let mut round_btns: Vec<(f64, f64, f64, f64)> = Vec::new();
+                let mut round_btns: Vec<(f64, f64, f64, f64, bool)> = Vec::new();
                 let mut drawer_btns: Vec<(f64, f64, f64, f64)> = Vec::new();
                 let mut top_acts: Vec<(f64, f64, f64, f64)> = Vec::new();
+                let mut glass_scales: Vec<(f64, f64, f64, f64)> = Vec::new();
                 let mut notif_items: Vec<(f64, f64, f64, f64)> = Vec::new();
 
                 let mut stack: Vec<gtk4::Widget> = vec![root_ref.clone().upcast()];
@@ -1147,6 +1452,18 @@ fn main() {
                                     }
                                 }
                                 stack.push(child.clone());
+                            } else if child.is::<gtk4::Scale>() {
+                                if let Some(b) = child.compute_bounds(area) {
+                                    if b.width() >= 20.0 && b.height() >= 10.0 {
+                                        glass_scales.push((b.x() as f64, b.y() as f64, b.width() as f64, b.height() as f64));
+                                    }
+                                }
+                            } else if child.has_css_class("cc-cal-title-pill") || (child.has_css_class("cc-cal-day") && (child.has_css_class("today") || child.state_flags().contains(gtk4::StateFlags::PRELIGHT))) {
+                                if let Some(b) = child.compute_bounds(area) {
+                                    if b.width() >= 16.0 && b.height() >= 16.0 {
+                                        top_acts.push((b.x() as f64, b.y() as f64, b.width() as f64, b.height() as f64));
+                                    }
+                                }
                             } else if child.has_css_class("cc-top-act") || child.has_css_class("cc-mute-btn") {
                                 if let Some(b) = child.compute_bounds(area) {
                                     if b.width() >= 16.0 && b.height() >= 16.0 {
@@ -1162,7 +1479,7 @@ fn main() {
                             } else if child.has_css_class("cc-round-btn") {
                                 if let Some(b) = child.compute_bounds(area) {
                                     if b.width() >= 20.0 && b.height() >= 20.0 {
-                                        round_btns.push((b.x() as f64, b.y() as f64, b.width() as f64, b.height() as f64));
+                                        round_btns.push((b.x() as f64, b.y() as f64, b.width() as f64, b.height() as f64, child.has_css_class("active")));
                                     }
                                 }
                             } else if child.has_css_class("cc-notif-item") {
@@ -1273,9 +1590,34 @@ fn main() {
                     cr.save().ok();
                     draw_rrect(cr, vx - 2.0, vy - 2.0, vw + 4.0, vh + 4.0, 16.0);
                     cr.clip();
-                    for &(ix, iy, iw, ih) in &round_btns {
+                    for &(ix, iy, iw, ih, is_act) in &round_btns {
                         if iy + ih > vy && iy < vy + vh {
-                            render_droplet(cr, ix, iy, iw, ih, 14.0);
+                            let rad = ih * 0.5;
+                            render_droplet(cr, ix, iy, iw, ih, rad);
+                            if is_act {
+                                cr.save().ok();
+                                let cx_g = ix + iw * 0.5;
+                                let cy_g = iy + ih * 0.5;
+                                draw_rrect(cr, ix + 0.5, iy + 0.5, iw - 1.0, ih - 1.0, (rad - 0.5).max(0.0));
+                                // Crystal-clear radial meniscus sheen (0% fog in center, subtle optical rim refraction at edge)
+                                let dome = gtk4::cairo::RadialGradient::new(cx_g - iw * 0.14, cy_g - ih * 0.14, rad * 0.15, cx_g, cy_g, rad);
+                                dome.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, 0.00);
+                                dome.add_color_stop_rgba(0.68, 1.0, 1.0, 1.0, 0.03);
+                                dome.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.22);
+                                let _ = cr.set_source(&dome);
+                                let _ = cr.fill_preserve();
+                                // Razor-thin 0.95px optical specular catchlight rim
+                                let glow = gtk4::cairo::LinearGradient::new(ix, iy, ix + iw, iy + ih);
+                                glow.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, 1.00);
+                                glow.add_color_stop_rgba(0.28, 1.0, 1.0, 1.0, 0.62);
+                                glow.add_color_stop_rgba(0.55, 1.0, 1.0, 1.0, 0.16);
+                                glow.add_color_stop_rgba(0.82, 0.85, 0.95, 1.0, 0.45);
+                                glow.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.88);
+                                let _ = cr.set_source(&glow);
+                                cr.set_line_width(0.95);
+                                let _ = cr.stroke();
+                                cr.restore().ok();
+                            }
                         }
                     }
                     cr.restore().ok();
@@ -1295,8 +1637,14 @@ fn main() {
                 }
 
                 // 3. Render top notification header circular glass droplets + clipped notification droplets
+                for &(sx, sy, sw_s, sh_s) in &glass_scales {
+                    let th = 22.0_f64.min(sh_s);
+                    let ty = sy + (sh_s - th) * 0.5;
+                    render_droplet(cr, sx, ty, sw_s, th, th * 0.5);
+                }
                 for &(ix, iy, iw, ih) in &top_acts {
-                    render_droplet(cr, ix, iy, iw, ih, ih * 0.5);
+                    let dr = ih * 0.5;
+                    render_droplet(cr, ix, iy, iw, ih, dr);
                 }
                 if let Some((vx, vy, vw, vh)) = notif_vp {
                     cr.save().ok();
@@ -1341,10 +1689,10 @@ fn main() {
                                 || c.has_css_class("cc-slider-card")
                                 || c.has_css_class("cc-notif-card")
                                 || c.has_css_class("cc-round-btn") || c.has_css_class("cc-mute-btn")
-                                || c.has_css_class("cc-notif-item") || c.has_css_class("cc-dev-btn") || c.has_css_class("cc-mgr-btn") || c.has_css_class("cc-top-act")
+                                || c.has_css_class("cc-notif-item") || c.has_css_class("cc-dev-btn") || c.has_css_class("cc-mgr-btn") || c.has_css_class("cc-top-act") || c.has_css_class("cc-cal-title-pill") || c.has_css_class("today") || (c.has_css_class("cc-cal-day") && c.state_flags().contains(gtk4::StateFlags::PRELIGHT)) || c.is::<gtk4::Scale>()
                             {
                                 if let Some(b) = c.compute_bounds(area) {
-                                    sig.push_str(&format!("|{:.1},{:.1},{:.1}x{:.1}", b.x(), b.y(), b.width(), b.height()));
+                                    sig.push_str(&format!("|{}:{:.1},{:.1},{:.1}x{:.1}", if c.has_css_class("active") { 1 } else { 0 }, b.x(), b.y(), b.width(), b.height()));
                                 }
                             }
                             st.push(c.clone());

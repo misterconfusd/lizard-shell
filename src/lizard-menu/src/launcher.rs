@@ -27,6 +27,7 @@ struct AppEntry {
     path: PathBuf,
     name: String,
     name_lc: String,
+    #[allow(dead_code)]
     generic: String,
     generic_lc: String,
     exec: String,
@@ -246,11 +247,16 @@ fn apply_live_css(provider: &CssProvider) {
         .sm-bento-card {{ background-color: transparent; background-image: none; border: none; border-radius: 20px; padding: 14px; }}
         .sm-dock-rail {{ background-color: transparent; background-image: none; border: none; border-radius: 999px; padding: 10px 7px; }}
         .sm-list-rail {{ background-color: transparent; background-image: none; border: none; border-radius: 20px; padding: 10px 8px; }}
-        .sm-app-ico-box {{ background: transparent; border: none; min-width: 28px; min-height: 28px; }}
+        .sm-app-ico-box {{ background: transparent; border: none; min-width: 30px; max-width: 30px; min-height: 30px; max-height: 30px; }}
+        .sm-pin-ico-box {{ background: transparent; border: none; min-width: 44px; min-height: 44px; }}
         .sm-row {{ background-color: transparent; background-image: none; border: none; border-radius: 12px; padding: 4px 8px; }}
         .sm-app-name-pill {{ background: transparent; border: none; padding: 0 4px; min-height: 30px; }}
         .sm-search-ico-box {{ background-color: transparent; border: none; min-width: 24px; min-height: 24px; padding-left: 4px; }}
         .sm-bento-clock {{ font-size: 26pt; font-weight: 800; color: {fg}; }}
+        .sm-clock-digit {{ font-size: 22pt; font-weight: 800; color: {fg}; }}
+        .sm-clock-colon {{ font-size: 20pt; font-weight: 800; color: {acc}; opacity: 0.90; }}
+        .sm-clock-date-pill {{ background-color: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 999px; padding: 2px 10px; }}
+
         .sm-bento-date {{ font-size: 9.2pt; font-weight: 600; color: {fg}; opacity: 0.75; }}
         .sm-bento-hdr {{ font-size: 8.5pt; font-weight: 700; letter-spacing: 0.04em; color: {fg}; opacity: 0.65; }}
         .sm-bento-val {{ font-size: 9.5pt; font-weight: 700; color: {fg}; }}
@@ -938,12 +944,12 @@ fn render_grid_page(
 }
 
 fn rebuild_ui(
-    grid_flow: &gtk4::FlowBox,
-    grid_scroll: &ScrolledWindow,
+    _grid_flow: &gtk4::FlowBox,
+    _grid_scroll: &ScrolledWindow,
     scroll: &ScrolledWindow,
-    dots_row: &GtkBox,
-    page_rc: &Rc<Cell<usize>>,
-    paged_apps_rc: &Rc<RefCell<Vec<AppEntry>>>,
+    _dots_row: &GtkBox,
+    _page_rc: &Rc<Cell<usize>>,
+    _paged_apps_rc: &Rc<RefCell<Vec<AppEntry>>>,
 pinned_row: &gtk4::FlowBox,
 list: &ListBox,
 all_apps: &Rc<RefCell<Vec<AppEntry>>>,
@@ -980,12 +986,21 @@ btn.set_valign(Align::Center);
 let vb = GtkBox::new(Orientation::Vertical, 4);
 vb.set_halign(Align::Center);
 vb.set_valign(Align::Center);
-let ico = make_app_icon(&app.icon, 26);
+let pin_ico_box = GtkBox::new(Orientation::Horizontal, 0);
+pin_ico_box.add_css_class("sm-pin-ico-box");
+pin_ico_box.set_size_request(44, 44);
+pin_ico_box.set_halign(Align::Center);
+pin_ico_box.set_valign(Align::Center);
+let ico = make_app_icon(&app.icon, 24);
+ico.set_halign(Align::Center);
+ico.set_valign(Align::Center);
+ico.set_hexpand(true);
+pin_ico_box.append(&ico);
 let lbl = Label::new(Some(&app.name));
 lbl.add_css_class("sm-pin-lbl");
 lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-lbl.set_max_width_chars(7);
-vb.append(&ico);
+lbl.set_max_width_chars(8);
+vb.append(&pin_ico_box);
 vb.append(&lbl);
 btn.set_child(Some(&vb));
 let app_c = app.clone();
@@ -1050,27 +1065,38 @@ is_dir,
             hb.add_css_class("sm-row");
             match item {
                 ResultItem::Math { expr, value } => {
+                    hb.set_spacing(10);
+                    hb.set_halign(Align::Fill);
                     let ico_box = GtkBox::new(Orientation::Horizontal, 0);
                     ico_box.add_css_class("sm-app-ico-box");
                     ico_box.set_size_request(30, 30);
-                    let ico = GtkImage::from_icon_name("accessories-calculator-symbolic"); ico.set_pixel_size(18); ico.set_hexpand(true); ico_box.append(&ico);
+                    ico_box.set_hexpand(false);
+                    ico_box.set_halign(Align::Start);
+                    ico_box.set_valign(Align::Center);
+                    let ico = GtkImage::from_icon_name("accessories-calculator-symbolic"); ico.set_pixel_size(18); ico.set_halign(Align::Center); ico.set_valign(Align::Center); ico.set_hexpand(true); ico_box.append(&ico);
                     hb.append(&ico_box);
-                    let title = Label::new(Some(&format!("= {} ({})", value, expr))); title.add_css_class("sm-math-val"); title.set_xalign(0.0); title.set_hexpand(true); title.set_ellipsize(gtk4::pango::EllipsizeMode::End); hb.append(&title);
+                    let title = Label::new(Some(&format!("= {} ({})", value, expr))); title.add_css_class("sm-math-val"); title.set_xalign(1.0); title.set_halign(Align::End); title.set_valign(Align::Center); title.set_hexpand(true); title.set_ellipsize(gtk4::pango::EllipsizeMode::End); hb.append(&title);
                 }
                 ResultItem::File { name, is_dir, .. } => {
+                    hb.set_spacing(10);
+                    hb.set_halign(Align::Fill);
                     let ico_box = GtkBox::new(Orientation::Horizontal, 0);
                     ico_box.add_css_class("sm-app-ico-box");
                     ico_box.set_size_request(30, 30);
-                    let ico = GtkImage::from_icon_name(if *is_dir { "folder-symbolic" } else { "text-x-generic-symbolic" }); ico.set_pixel_size(18); ico.set_hexpand(true); ico_box.append(&ico);
+                    ico_box.set_hexpand(false);
+                    ico_box.set_halign(Align::Start);
+                    ico_box.set_valign(Align::Center);
+                    let ico = GtkImage::from_icon_name(if *is_dir { "folder-symbolic" } else { "text-x-generic-symbolic" }); ico.set_pixel_size(18); ico.set_halign(Align::Center); ico.set_valign(Align::Center); ico.set_hexpand(true); ico_box.append(&ico);
                     hb.append(&ico_box);
-                    let title = Label::new(Some(name)); title.add_css_class("sm-row-title"); title.set_xalign(0.0); title.set_hexpand(true); title.set_ellipsize(gtk4::pango::EllipsizeMode::End); hb.append(&title);
+                    let title = Label::new(Some(name)); title.add_css_class("sm-row-title"); title.set_xalign(1.0); title.set_halign(Align::End); title.set_valign(Align::Center); title.set_hexpand(true); title.set_ellipsize(gtk4::pango::EllipsizeMode::End); hb.append(&title);
                 }
                 ResultItem::App(app) => {
                     hb.set_spacing(10);
                     hb.set_halign(Align::Fill);
                     let ico_box = GtkBox::new(Orientation::Horizontal, 0);
                     ico_box.add_css_class("sm-app-ico-box");
-                    ico_box.set_size_request(28, 28);
+                    ico_box.set_size_request(30, 30);
+                    ico_box.set_hexpand(false);
                     ico_box.set_halign(Align::Start);
                     ico_box.set_valign(Align::Center);
                     let ico = make_app_icon(&app.icon, 20);
@@ -1131,17 +1157,15 @@ win.set_anchor(Edge::Top, true);
 win.set_anchor(Edge::Bottom, true);
 win.set_anchor(Edge::Left, true);
 win.set_anchor(Edge::Right, true);
-let mut bottom_gap = 14i32;
 if let Ok(txt) = fs::read_to_string(format!("{}/.cache/layout-tuner.conf", std::env::var("HOME").unwrap_or_default())) {
-    let (mut bp, mut bh, mut bm) = (0, 41, 5);
+    let (mut _bp, mut _bh, mut _bm) = (0, 41, 5);
     for l in txt.lines() {
         if let Some((k, v)) = l.split_once('=') {
             if let Ok(n) = v.trim().parse::<i32>() {
-                match k.trim() { "bar_pos" => bp = n, "bar_h" => bh = n, "bar_margin_v" => bm = n, _ => {} }
+                match k.trim() { "bar_pos" => _bp = n, "bar_h" => _bh = n, "bar_margin_v" => _bm = n, _ => {} }
             }
         }
     }
-    if bp == 2 { bottom_gap = bh + bm + 14; }
 }
 win.set_margin(Edge::Bottom, 0);
 win.set_margin(Edge::Left, 0);
@@ -1209,7 +1233,7 @@ let bento_col_l = GtkBox::new(Orientation::Vertical, 10);
 bento_col_l.set_hexpand(true);
 bento_col_l.set_vexpand(true);
 
-let w_clock = GtkBox::new(Orientation::Vertical, 4);
+let w_clock = GtkBox::new(Orientation::Vertical, 6);
 w_clock.add_css_class("sm-bento-card");
 w_clock.set_size_request(182, 134);
 w_clock.set_hexpand(true);
@@ -1217,19 +1241,75 @@ let lbl_clock_hdr = Label::new(Some("CLOCK"));
 lbl_clock_hdr.add_css_class("sm-bento-hdr");
 lbl_clock_hdr.set_xalign(0.5);
 lbl_clock_hdr.set_halign(Align::Center);
-let lbl_clock_time = Label::new(Some("01:14"));
-lbl_clock_time.add_css_class("sm-bento-clock");
-lbl_clock_time.set_xalign(0.5);
-lbl_clock_time.set_halign(Align::Center);
-lbl_clock_time.set_valign(Align::Center);
-lbl_clock_time.set_vexpand(true);
+
+let clock_digits_row = GtkBox::new(Orientation::Horizontal, 6);
+clock_digits_row.set_halign(Align::Center);
+clock_digits_row.set_valign(Align::Center);
+clock_digits_row.set_vexpand(true);
+
+let hr_box = GtkBox::new(Orientation::Horizontal, 0);
+hr_box.add_css_class("sm-pin-ico-box");
+hr_box.set_size_request(62, 56);
+hr_box.set_halign(Align::Center);
+hr_box.set_valign(Align::Center);
+let lbl_clock_hr = Label::new(Some("00"));
+lbl_clock_hr.add_css_class("sm-clock-digit");
+lbl_clock_hr.set_xalign(0.5);
+lbl_clock_hr.set_halign(Align::Center);
+lbl_clock_hr.set_valign(Align::Center);
+lbl_clock_hr.set_hexpand(true);
+hr_box.append(&lbl_clock_hr);
+
+let lbl_clock_colon = Label::new(Some(":"));
+lbl_clock_colon.add_css_class("sm-clock-colon");
+lbl_clock_colon.set_valign(Align::Center);
+
+let min_box = GtkBox::new(Orientation::Horizontal, 0);
+min_box.add_css_class("sm-pin-ico-box");
+min_box.set_size_request(62, 56);
+min_box.set_halign(Align::Center);
+min_box.set_valign(Align::Center);
+let lbl_clock_min = Label::new(Some("00"));
+lbl_clock_min.add_css_class("sm-clock-digit");
+lbl_clock_min.set_xalign(0.5);
+lbl_clock_min.set_halign(Align::Center);
+lbl_clock_min.set_valign(Align::Center);
+lbl_clock_min.set_hexpand(true);
+min_box.append(&lbl_clock_min);
+
+clock_digits_row.append(&hr_box);
+clock_digits_row.append(&lbl_clock_colon);
+clock_digits_row.append(&min_box);
+
+let date_pill = GtkBox::new(Orientation::Horizontal, 0);
+date_pill.add_css_class("sm-clock-date-pill");
+date_pill.set_halign(Align::Center);
 let lbl_clock_date = Label::new(Some("Sunday, Dec 27"));
 lbl_clock_date.add_css_class("sm-bento-date");
 lbl_clock_date.set_xalign(0.5);
 lbl_clock_date.set_halign(Align::Center);
+date_pill.append(&lbl_clock_date);
+
 w_clock.append(&lbl_clock_hdr);
-w_clock.append(&lbl_clock_time);
-w_clock.append(&lbl_clock_date);
+w_clock.append(&clock_digits_row);
+w_clock.append(&date_pill);
+{
+    let (w_c, hr_c, min_c, dt_c) = (win.clone(), lbl_clock_hr.clone(), lbl_clock_min.clone(), lbl_clock_date.clone());
+    let sync_clock = move || {
+        if let Ok(now) = glib::DateTime::now_local() {
+            if let Ok(h) = now.format("%H") { hr_c.set_text(&h); }
+            if let Ok(mi) = now.format("%M") { min_c.set_text(&mi); }
+            if let Ok(d) = now.format("%a, %b %d · %Ss") { dt_c.set_text(&d); }
+        }
+    };
+    sync_clock();
+    glib::timeout_add_local(Duration::from_millis(450), move || {
+        if w_c.is_visible() {
+            sync_clock();
+        }
+        glib::ControlFlow::Continue
+    });
+}
 
 let w_sys = GtkBox::new(Orientation::Vertical, 8);
 w_sys.add_css_class("sm-bento-card");
@@ -1241,43 +1321,79 @@ lbl_sys_hdr.add_css_class("sm-bento-hdr");
 lbl_sys_hdr.set_xalign(0.5);
 lbl_sys_hdr.set_halign(Align::Center);
 
-let make_meter = |name: &str| -> (GtkBox, Label, gtk4::ProgressBar) {
-    let col = GtkBox::new(Orientation::Vertical, 3);
-    let top = GtkBox::new(Orientation::Horizontal, 4);
-    let k = Label::new(Some(name));
-    k.add_css_class("sm-sys-row-lbl");
-    k.set_xalign(0.0);
-    k.set_hexpand(true);
-    let v = Label::new(Some("0%"));
-    v.add_css_class("sm-sys-row-val");
-    v.set_xalign(1.0);
-    top.append(&k);
-    top.append(&v);
-    let bar = gtk4::ProgressBar::new();
-    bar.add_css_class("sm-sys-bar");
-    bar.set_fraction(0.2);
-    col.append(&top);
-    col.append(&bar);
-    (col, v, bar)
+let cpu_frac = Rc::new(Cell::new(0.25f64));
+let ram_frac = Rc::new(Cell::new(0.45f64));
+let bat_frac = Rc::new(Cell::new(1.0f64));
+let up_frac = Rc::new(Cell::new(0.65f64));
+
+let make_glass_gauge = |title: &str, init_val: &str, frac_rc: Rc<Cell<f64>>, tint: (f64, f64, f64)| -> (gtk4::Overlay, Label, gtk4::DrawingArea) {
+    let ov = gtk4::Overlay::new();
+    ov.add_css_class("sm-pin-ico-box");
+    ov.set_size_request(72, 72);
+    ov.set_halign(Align::Center);
+    ov.set_valign(Align::Center);
+
+    let da = gtk4::DrawingArea::new();
+    da.set_size_request(72, 72);
+    let f_draw = frac_rc.clone();
+    da.set_draw_func(move |_, cr, w, h| {
+        let cx = w as f64 * 0.5;
+        let cy = h as f64 * 0.5;
+        let r = (w.min(h) as f64 * 0.5) - 6.5;
+        let pi = std::f64::consts::PI;
+        let start = -pi * 0.5;
+        let frac = f_draw.get().clamp(0.03, 1.0);
+
+        cr.set_line_width(4.2);
+        cr.set_line_cap(gtk4::cairo::LineCap::Round);
+        cr.set_source_rgba(1.0, 1.0, 1.0, 0.14);
+        cr.arc(cx, cy, r, 0.0, 2.0 * pi);
+        let _ = cr.stroke();
+
+        cr.set_source_rgba(tint.0, tint.1, tint.2, 0.92);
+        cr.arc(cx, cy, r, start, start + 2.0 * pi * frac);
+        let _ = cr.stroke();
+    });
+    ov.set_child(Some(&da));
+
+    let vb = GtkBox::new(Orientation::Vertical, 1);
+    vb.set_halign(Align::Center);
+    vb.set_valign(Align::Center);
+    let val_lbl = Label::new(Some(init_val));
+    val_lbl.add_css_class("sm-sys-row-val");
+    val_lbl.set_xalign(0.5);
+    let sub_lbl = Label::new(Some(title));
+    sub_lbl.add_css_class("sm-sys-row-lbl");
+    sub_lbl.set_xalign(0.5);
+    vb.append(&val_lbl);
+    vb.append(&sub_lbl);
+    ov.add_overlay(&vb);
+    (ov, val_lbl, da)
 };
 
-let (cpu_box, lbl_cpu, bar_cpu) = make_meter("CPU LOAD");
-let (ram_box, lbl_ram, bar_ram) = make_meter("MEMORY");
-let (bat_box, lbl_bat, bar_bat) = make_meter("BATTERY");
+let (g_cpu, lbl_cpu, da_cpu) = make_glass_gauge("CPU", "0%", cpu_frac.clone(), (0.54, 0.71, 0.98));
+let (g_ram, lbl_ram, da_ram) = make_glass_gauge("RAM", "0%", ram_frac.clone(), (0.80, 0.65, 0.97));
+let (g_bat, lbl_bat, da_bat) = make_glass_gauge("BAT", "AC", bat_frac.clone(), (0.65, 0.89, 0.63));
+let (g_up, lbl_up, da_up) = make_glass_gauge("UP", "0h", up_frac.clone(), (0.98, 0.70, 0.53));
 
-let sys_sp = GtkBox::new(Orientation::Vertical, 0);
-sys_sp.set_vexpand(true);
-let lbl_up = Label::new(Some("Uptime: 0h 0m"));
-lbl_up.add_css_class("sm-bento-sub");
-lbl_up.set_xalign(0.5);
-lbl_up.set_halign(Align::Center);
+let sys_grid = gtk4::FlowBox::new();
+sys_grid.set_max_children_per_line(2);
+sys_grid.set_min_children_per_line(2);
+sys_grid.set_homogeneous(true);
+sys_grid.set_column_spacing(10);
+sys_grid.set_row_spacing(10);
+sys_grid.set_selection_mode(SelectionMode::None);
+sys_grid.set_halign(Align::Center);
+sys_grid.set_valign(Align::Center);
+sys_grid.set_hexpand(true);
+sys_grid.set_vexpand(true);
+sys_grid.insert(&g_cpu, -1);
+sys_grid.insert(&g_ram, -1);
+sys_grid.insert(&g_bat, -1);
+sys_grid.insert(&g_up, -1);
 
 w_sys.append(&lbl_sys_hdr);
-w_sys.append(&cpu_box);
-w_sys.append(&ram_box);
-w_sys.append(&bat_box);
-w_sys.append(&sys_sp);
-w_sys.append(&lbl_up);
+w_sys.append(&sys_grid);
 
 bento_col_l.append(&w_clock);
 bento_col_l.append(&w_sys);
@@ -1418,10 +1534,6 @@ backdrop.set_vexpand(true);
 backdrop.set_can_target(false);
 
 type MenuGlassCache = (i32, i32, i32, i32, String, gtk4::cairo::ImageSurface);
-let live_behind_ref: Rc<RefCell<Option<Rc<Vec<u8>>>>> = Rc::new(RefCell::new(None));
-let live_behind_draw = live_behind_ref.clone();
-let live_behind_show = live_behind_ref.clone();
-let live_behind_tick = live_behind_ref.clone();
 let menu_cache: Rc<RefCell<Vec<MenuGlassCache>>> = Rc::new(RefCell::new(Vec::new()));
 let menu_cache_show = menu_cache.clone();
 {
@@ -1467,6 +1579,7 @@ let menu_cache_show = menu_cache.clone();
         let mut search_pills: Vec<(f64, f64, f64, f64)> = Vec::new();
         let mut sel_items: Vec<(f64, f64, f64, f64, bool)> = Vec::new();
         let mut dock_btns: Vec<(f64, f64, f64, f64)> = Vec::new();
+        let mut icon_droplets: Vec<(f64, f64, f64, f64, f64, bool)> = Vec::new();
         let mut list_vp: Option<(f64, f64, f64, f64)> = None;
 
         let mut stack: Vec<gtk4::Widget> = vec![card_ref.clone().upcast()];
@@ -1499,6 +1612,18 @@ let menu_cache_show = menu_cache.clone();
                         if let Some(b) = child.compute_bounds(area) {
                             if b.width() >= 20.0 && b.height() >= 20.0 {
                                 sel_items.push((b.x() as f64, b.y() as f64, b.width() as f64, b.height() as f64, false));
+                            }
+                        }
+                    } else if child.has_css_class("sm-pin-ico-box") {
+                        if let Some(b) = child.compute_bounds(area) {
+                            if b.width() >= 20.0 && b.height() >= 20.0 {
+                                let r = if b.width() >= 70.0 && (b.width() - b.height()).abs() < 2.0 { (b.width() as f64) * 0.5 } else { 14.0 }; icon_droplets.push((b.x() as f64, b.y() as f64, b.width() as f64, b.height() as f64, r, false));
+                            }
+                        }
+                    } else if child.has_css_class("sm-app-ico-box") {
+                        if let Some(b) = child.compute_bounds(area) {
+                            if b.width() >= 18.0 && b.height() >= 18.0 {
+                                icon_droplets.push((b.x() as f64, b.y() as f64, b.width() as f64, b.height() as f64, 9.0, true));
                             }
                         }
                     } else if child.has_css_class("sm-dock-btn") {
@@ -1610,6 +1735,25 @@ let menu_cache_show = menu_cache.clone();
             draw_specular_rim(cr, dx, dy, dw_p, dh_p, drad, 0.78);
         }
 
+        for &(ix, iy, iw, ih, irad, in_list) in &icon_droplets {
+            if in_list {
+                if let Some((vx, vy, vw, vh)) = list_vp {
+                    if iy + ih <= vy || iy >= vy + vh {
+                        continue;
+                    }
+                    cr.save().ok();
+                    draw_rrect(cr, vx, vy, vw, vh, 14.0);
+                    cr.clip();
+                    render_droplet(cr, ix, iy, iw, ih, irad);
+                    draw_specular_rim(cr, ix, iy, iw, ih, irad, 0.72);
+                    cr.restore().ok();
+                }
+            } else {
+                render_droplet(cr, ix, iy, iw, ih, irad);
+                draw_specular_rim(cr, ix, iy, iw, ih, irad, 0.80);
+            }
+        }
+
         for &(tx, ty, tw_p, th_p, is_row) in &sel_items {
             if is_row {
                 if let Some((vx, vy, vw, vh)) = list_vp {
@@ -1670,7 +1814,7 @@ if c.is_visible() {
 && (c.has_focus() || c.state_flags().contains(gtk4::StateFlags::PRELIGHT)));
 if c.has_css_class("sm-bento-card") || c.has_css_class("sm-dock-rail") || c.has_css_class("sm-list-rail")
 || c.has_css_class("sm-search-pill") || c.has_css_class("sm-dock-shelf")
-|| c.has_css_class("sm-dock-btn")
+|| c.has_css_class("sm-dock-btn") || c.has_css_class("sm-pin-ico-box") || c.has_css_class("sm-app-ico-box")
 || is_active_sel
 {
 if let Some(b) = c.compute_bounds(area) {
@@ -1838,20 +1982,24 @@ let hide = hide_panel.clone();
 { let h = hide_panel.clone(); btn_profile.connect_clicked(move |_| { h(); spawn_bg("lizard-settings", &[]); }); }
 { let h = hide_panel.clone(); btn_settings.connect_clicked(move |_| { h(); spawn_bg("lizard-settings", &["--appearance"]); }); }
 { let h = hide_panel.clone(); btn_restart.connect_clicked(move |_| { h(); spawn_bg("sh", &["-c", "pkill -9 lizard-bar lizard-widgets 2>/dev/null; nohup ~/.local/bin/lizard-bar >/dev/null 2>&1 & nohup ~/.local/bin/lizard-widgets >/dev/null 2>&1 &"]); }); }
+let refresh_bento_slot: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
 let refresh_bento: Rc<dyn Fn()> = {
-    let (lc_t, ld_t, lcpu_t, bcpu_t, lram_t, bram_t, lbat_t, bbat_t, lup_t, lmed_t) = (
-        lbl_clock_time.clone(), lbl_clock_date.clone(),
-        lbl_cpu.clone(), bar_cpu.clone(),
-        lbl_ram.clone(), bar_ram.clone(),
-        lbl_bat.clone(), bar_bat.clone(),
-        lbl_up.clone(), lbl_med_title.clone()
+    let (lhr_t, lmin_t, ld_t, lcpu_t, fcpu_t, dcpu_t, lram_t, fram_t, dram_t, lbat_t, fbat_t, dbat_t, lup_t, fup_t, dup_t, lmed_t) = (
+        lbl_clock_hr.clone(), lbl_clock_min.clone(), lbl_clock_date.clone(),
+        lbl_cpu.clone(), cpu_frac.clone(), da_cpu.clone(),
+        lbl_ram.clone(), ram_frac.clone(), da_ram.clone(),
+        lbl_bat.clone(), bat_frac.clone(), da_bat.clone(),
+        lbl_up.clone(), up_frac.clone(), da_up.clone(),
+        lbl_med_title.clone()
     );
     Rc::new(move || {
-        if let Ok(out) = std::process::Command::new("date").args(["+%H:%M|%A, %b %d"]).output() {
+        if let Ok(out) = std::process::Command::new("date").args(["+%H|%M|%a, %b %d · %Ss"]).output() {
             let s = String::from_utf8_lossy(&out.stdout);
-            if let Some((tm_s, dt_s)) = s.trim().split_once('|') {
-                lc_t.set_text(tm_s);
-                ld_t.set_text(dt_s);
+            let parts: Vec<&str> = s.trim().split('|').collect();
+            if parts.len() == 3 {
+                lhr_t.set_text(parts[0]);
+                lmin_t.set_text(parts[1]);
+                ld_t.set_text(parts[2]);
             }
         }
         if let Ok(mem) = fs::read_to_string("/proc/meminfo") {
@@ -1866,22 +2014,32 @@ let refresh_bento: Rc<dyn Fn()> = {
             if tot > 0 {
                 let used = tot.saturating_sub(avail);
                 let frac = (used as f64 / tot as f64).clamp(0.0, 1.0);
-                lram_t.set_text(&format!("{:.1}/{:.0}G", used as f64 / 1048576.0, tot as f64 / 1048576.0));
-                bram_t.set_fraction(frac);
+                lram_t.set_text(&format!("{:.0}%", frac * 100.0));
+                fram_t.set(frac);
+                dram_t.queue_draw();
             }
         }
         if let Ok(load) = fs::read_to_string("/proc/loadavg") {
             if let Some(l1) = load.split_whitespace().next().and_then(|v| v.parse::<f64>().ok()) {
                 let ncpu = std::thread::available_parallelism().map(|n| n.get() as f64).unwrap_or(4.0);
-                let frac = (l1 / ncpu).clamp(0.02, 1.0);
+                let frac = (l1 / ncpu).clamp(0.04, 1.0);
                 lcpu_t.set_text(&format!("{:.0}%", frac * 100.0));
-                bcpu_t.set_fraction(frac);
+                fcpu_t.set(frac);
+                dcpu_t.queue_draw();
             }
         }
         if let Ok(up) = fs::read_to_string("/proc/uptime") {
             if let Some(secs_s) = up.split_whitespace().next() {
                 let secs = secs_s.parse::<f64>().unwrap_or(0.0) as u64;
-                lup_t.set_text(&format!("Uptime: {}h {}m", secs / 3600, (secs % 3600) / 60));
+                let hrs = secs / 3600;
+                let mins = (secs % 3600) / 60;
+                if hrs > 0 {
+                    lup_t.set_text(&format!("{}h{}m", hrs, mins));
+                } else {
+                    lup_t.set_text(&format!("{}m", mins));
+                }
+                fup_t.set(((mins as f64) / 60.0).clamp(0.08, 1.0));
+                dup_t.queue_draw();
             }
         }
         let mut found_bat = false;
@@ -1889,7 +2047,8 @@ let refresh_bento: Rc<dyn Fn()> = {
             if let Ok(cap) = fs::read_to_string(format!("/sys/class/power_supply/{}/capacity", bat)) {
                 if let Ok(pct) = cap.trim().parse::<f64>() {
                     lbat_t.set_text(&format!("{:.0}%", pct));
-                    bbat_t.set_fraction((pct / 100.0).clamp(0.0, 1.0));
+                    fbat_t.set((pct / 100.0).clamp(0.0, 1.0));
+                    dbat_t.queue_draw();
                     found_bat = true;
                     break;
                 }
@@ -1897,7 +2056,8 @@ let refresh_bento: Rc<dyn Fn()> = {
         }
         if !found_bat {
             lbat_t.set_text("AC");
-            bbat_t.set_fraction(1.0);
+            fbat_t.set(1.0);
+            dbat_t.queue_draw();
         }
         if let Ok(med) = std::process::Command::new("playerctl").args(["metadata", "--format", "{{title}}"]).output() {
             let t = String::from_utf8_lossy(&med.stdout).trim().to_string();
@@ -1909,11 +2069,12 @@ let refresh_bento: Rc<dyn Fn()> = {
         }
     })
 };
+*refresh_bento_slot.borrow_mut() = Some(refresh_bento.clone());
 refresh_bento();
 {
     let win_t = win.clone();
     let rb = refresh_bento.clone();
-    glib::timeout_add_local(Duration::from_millis(1200), move || {
+    glib::timeout_add_local(Duration::from_millis(400), move || {
         if win_t.is_visible() {
             rb();
         }
@@ -2088,21 +2249,8 @@ let show_panel = {
         slide_rev.set_reveal_child(false);
         win.set_margin(Edge::Left, 0);
         win.set_keyboard_mode(KeyboardMode::Exclusive);
-        let (mut csw, mut csh) = (1920, 1080);
-        if let Some(d) = gtk4::gdk::Display::default() {
-            if let Some(mon) = d.monitors().item(0).and_downcast::<gtk4::gdk::Monitor>() {
-                let g = mon.geometry();
-                if g.width() > 0 && g.height() > 0 { csw = g.width(); csh = g.height(); }
-            }
-        }
                 menu_cache_show.borrow_mut().clear();
-        if let Ok(out) = std::process::Command::new("date").args(["+%H:%M|%A, %b %d"]).output() {
-            let s = String::from_utf8_lossy(&out.stdout);
-            if let Some((tm_s, dt_s)) = s.trim().split_once('|') {
-                lbl_clock_time.set_text(tm_s);
-                lbl_clock_date.set_text(dt_s);
-            }
-        }
+
         win.set_visible(true);
         win.present();
         let sr = slide_rev.clone();

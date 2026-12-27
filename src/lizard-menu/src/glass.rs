@@ -298,7 +298,7 @@ pub fn render_cc_droplet_glass(
                 let (_, _, bb) = sample(base_sx + nx * disp, base_sy + ny * disp);
 
                 let px_luma = (0.28 * rr + 0.44 * gg + 0.28 * bb) / 255.0;
-                let smoke = if px_luma > 0.34 {
+                let _smoke = if px_luma > 0.34 {
                     (0.82 - (px_luma - 0.34) * 0.54).clamp(0.46, 0.82)
                 } else {
                     0.88
