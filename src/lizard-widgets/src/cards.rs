@@ -293,7 +293,7 @@ let glass_bg = DrawingArea::new();
 glass_bg.set_hexpand(true);
 glass_bg.set_vexpand(true);
 glass_bg.set_can_target(false);
-let is_mond = key == "mond";
+let is_mond = false;
 {
     let (pos_c, k_c, cache_c) = (pos.clone(), key.to_string(), cached_surf.clone());
     glass_bg.set_draw_func(move |_area, cr, full_w, full_h| {
