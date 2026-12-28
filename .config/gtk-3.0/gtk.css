@@ -7833,35 +7833,35 @@ XfdesktopIconView.view .rubberband {
 }
 
 /**********
- * Thunar *
+ * lizard-files *
  **********/
-.thunar #location-toolbar {
+.lizard-files #location-toolbar {
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-.thunar .standard-view.frame {
+.lizard-files .standard-view.frame {
   border-style: none;
 }
 
-.thunar .sidebar .view:not(:selected) {
+.lizard-files .sidebar .view:not(:selected) {
   background-color: transparent;
 }
 
-.thunar statusbar {
+.lizard-files statusbar {
   margin: 0 -10px;
   padding: 0 4px;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-.thunar > grid.horizontal > paned.horizontal > scrolledwindow.frame.sidebar.shortcuts-pane {
+.lizard-files > grid.horizontal > paned.horizontal > scrolledwindow.frame.sidebar.shortcuts-pane {
   border-top: none;
 }
 
-window.background.csd.thunar > grid.horizontal > paned.horizontal > scrolledwindow.frame.sidebar.shortcuts-pane {
+window.background.csd.lizard-files > grid.horizontal > paned.horizontal > scrolledwindow.frame.sidebar.shortcuts-pane {
   border-bottom-left-radius: 12px;
 }
 
-window.background.csd.thunar > grid.horizontal > paned.horizontal > scrolledwindow.frame.sidebar.shortcuts-pane treeview.view:not(:hover):not(:selected) {
+window.background.csd.lizard-files > grid.horizontal > paned.horizontal > scrolledwindow.frame.sidebar.shortcuts-pane treeview.view:not(:hover):not(:selected) {
   background-color: transparent;
 }
 

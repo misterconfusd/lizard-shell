@@ -3,7 +3,7 @@
   <object class="GtkMenu" id="menu">
     <child>
       <object class="GtkMenuItem" id="files">
-        <property name="label">Files (Thunar)</property>
+        <property name="label">Files (lizard-files)</property>
       </object>
     </child>
     <child>

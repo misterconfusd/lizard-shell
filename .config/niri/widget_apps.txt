@@ -1,6 +1,6 @@
 Term|utilities-terminal|foot
 Brave|brave-browser|brave
-Files|system-file-manager|thunar
+Files|system-file-manager|lizard-files
 Settings|preferences-system|lizard-settings
 Btop|utilities-system-monitor|foot -e btop
 Code|visual-studio-code|code

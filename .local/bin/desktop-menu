@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-choice=$(printf "  Files (Thunar)\n  Terminal\n  Wallpaper\n  Qt6 Settings\n  Power Menu" | rofi -dmenu -i -p "Menu" \
+choice=$(printf "  Files (lizard-files)\n  Terminal\n  Wallpaper\n  Qt6 Settings\n  Power Menu" | rofi -dmenu -i -p "Menu" \
     -theme-str '
         window { width: 240px; background-color: #1E1E2E; border: 2px; border-color: #CBA6F7; border-radius: 12px; padding: 8px; }
         mainbox { background-color: transparent; children: [ listview ]; }
@@ -9,7 +9,7 @@ choice=$(printf "  Files (Thunar)\n  Terminal\n  Wallpaper\n  Qt6 Se
     ')
 
 case "$choice" in
-    *"Files"*) thunar & ;;
+    *"Files"*) lizard-files & ;;
     *"Terminal"*) foot & ;;
     *"Wallpaper"*) "$HOME/.local/bin/wallpaper-picker" & ;;
     *"Qt6 Settings"*) qt6ct & ;;

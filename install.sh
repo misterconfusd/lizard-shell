@@ -55,7 +55,7 @@ sudo pacman -S --needed --noconfirm \
 
 echo "==> 2. Installing File Manager, Screenshot & Audio/System Essentials..."
 sudo pacman -S --needed --noconfirm \
-    thunar gvfs-mtp tumbler ffmpegthumbnailer grim slurp \
+    gvfs-mtp tumbler ffmpegthumbnailer grim slurp \
     pipewire pipewire-pulse pipewire-alsa wireplumber pavucontrol brightnessctl \
     blueman polkit-gnome gnome-keyring libnotify playerctl \
     python-pillow python-gobject
@@ -244,6 +244,7 @@ NoDisplay=false
 Categories=Settings;System;
 Keywords=Settings;Theme;Layout;Wallpaper;Display;Bar;Storage;Updates;About;
 EOF
+    cp -f "$HOME/.local/share/applications/lizard-files.desktop" "$HOME/.local/share/applications/lizard-files.desktop" 2>/dev/null || true
     update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
     rm -rf "$BUILD_DIR" "$REPO_DIR"/src/*/target
 fi

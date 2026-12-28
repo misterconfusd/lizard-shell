@@ -5,7 +5,7 @@
     <name>Open Folder As Root</name>
     <submenu />
     <unique-id>1795676216867320-1</unique-id>
-    <command>/usr/local/bin/thunar-root %f</command>
+    <command>/usr/local/bin/lizard-files-root %f</command>
     <description>Open the selected directory with root privileges</description>
     <range>*</range>
     <patterns>*</patterns>
