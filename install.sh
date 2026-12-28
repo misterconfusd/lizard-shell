@@ -108,6 +108,7 @@ install_tree_safe() {
         esac
         local dst="$dst_root/$rel"
         if [ -d "$src" ]; then
+            [ -L "$dst" ] && rm -f "$dst"
             mkdir -p "$dst"
         elif [ -f "$src" ]; then
             [ "$src" -ef "$dst" ] && continue
@@ -181,6 +182,7 @@ else
         "lizard-memboost"
         "lizard-shot"
         "lizard-installer"
+        "lizard-files"
     )
 
     INSTALL_IME=0
@@ -191,7 +193,7 @@ else
     fi
 
     INSTALL_WIDGETS=0
-    read -rp "Install optional desktop widgets suite (lizard-widgets: 20 Matugen-reactive widgets — Weather Station, Orbit Install optional desktop widgets suite (lizard-widgets: Mond clock, audio visualizer, telemetry rings, scratchpad)? Glow Rings, Network Graph, Clocks, Spectrum)? [y/N]: " wdg_choice
+    read -rp "Install optional desktop widgets suite (lizard-widgets: Mond clock, audio visualizer, telemetry rings, scratchpad)? [y/N]: " wdg_choice
     if [[ "${wdg_choice:-N}" =~ ^[Yy]$ ]]; then
         INSTALL_WIDGETS=1
         RUST_APPS+=("lizard-widgets")
@@ -266,6 +268,13 @@ find ~/.config ~/.local/bin -type f -exec grep -Iq . {} \; \
     -exec sed -i "s|\$HOME|$HOME|g; s|/home/confusd|$HOME|g" {} + 2>/dev/null || true
 
 if [ "$INIT_SYS" = "systemd" ]; then
+    mkdir -p ~/.config/environment.d
+    printf 'PATH=%s/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/bin\nXDG_CURRENT_DESKTOP=niri\n' "$HOME" > ~/.config/environment.d/10-lizard-shell.conf
+    if [ -f ~/.config/niri/config.kdl ]; then
+        grep -q 'dbus-update-activation-environment' ~/.config/niri/config.kdl || \
+            sed -i '1i spawn-at-startup "dbus-update-activation-environment" "--systemd" "WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP" "PATH"
+spawn-at-startup "systemctl" "--user" "import-environment" "WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP" "PATH"' ~/.config/niri/config.kdl
+    fi
     sed -i '/spawn-at-startup "pipewire"/d; /spawn-at-startup "wireplumber"/d; /spawn-at-startup "pipewire-pulse"/d' ~/.config/niri/config.kdl 2>/dev/null || true
     systemctl --user enable --now pipewire pipewire-pulse wireplumber 2>/dev/null || true
     find ~/.config ~/.local/bin -type f -exec grep -Iq . {} \; \
@@ -277,10 +286,27 @@ fi
 
 # 7. Matugen Theme & Root Symlinks
 echo "==> 8. Initializing Dynamic Matugen Theme & Root Symlinks..."
-mkdir -p ~/.config/matugen ~/.themes/Graphite-Dynamic
+mkdir -p ~/.config/matugen ~/.config/lizard-shell ~/.themes/Graphite-Dynamic
+if ! command -v matugen >/dev/null 2>&1 && [ -n "$AUR_HELPER" ]; then
+    "$AUR_HELPER" -S --needed --noconfirm matugen-bin 2>/dev/null || "$AUR_HELPER" -S --needed --noconfirm matugen 2>/dev/null || true
+fi
 if command -v matugen >/dev/null 2>&1; then
-    matugen color hex -m dark "#cba6f7"
+    matugen color hex -m dark "#cba6f7" || true
     echo 'matugen color hex -m dark "#cba6f7"' > ~/.config/matugen/last-theme.sh
+fi
+if [ ! -f ~/.config/lizard-shell/colors.css ]; then
+    cat << 'CSS_EOF' > ~/.config/lizard-shell/colors.css
+@define-color base #11111b;
+@define-color bg #11111b;
+@define-color surface #1e1e2e;
+@define-color surface-hi #313244;
+@define-color border #45475a;
+@define-color text #cdd6f4;
+@define-color dim #6c7086;
+@define-color blue #cba6f7;
+@define-color mauve #cba6f7;
+@define-color red #f38ba8;
+CSS_EOF
 fi
 
 sudo bash -c "

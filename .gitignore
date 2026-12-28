@@ -12,6 +12,7 @@
 .local/bin/theme-studio
 .local/bin/lizard-menu
 .local/bin/lizard-bar
+.local/bin/lizard-files
 .local/bin/lizard-notify
 .local/bin/lizard-super
 .local/bin/makoctl

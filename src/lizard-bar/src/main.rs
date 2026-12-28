@@ -2759,6 +2759,7 @@ win.set_child(Some(&bar_overlay));
             let dt = isl_dot.clone();
             let rv = isl_rev.clone();
             move |c: &BarCfg| {
+                if c.dot_pos >= 4 { w.set_visible(false); return; } else { w.set_visible(true); }
                 let is_left = c.dot_pos == 1 || c.dot_pos == 3;
                 let is_bottom = c.dot_pos == 2 || c.dot_pos == 3;
                 let bar_offset = if c.mode != 2 { c.bar_h + c.margin_v } else { 0 };
@@ -2839,8 +2840,8 @@ win.set_child(Some(&bar_overlay));
             });
         }
 
-        isl_win.set_visible(init_cfg.titlebars);
-        if init_cfg.titlebars {
+        isl_win.set_visible(init_cfg.titlebars && init_cfg.dot_pos < 4);
+        if init_cfg.titlebars && init_cfg.dot_pos < 4 {
             isl_win.present();
         }
 
@@ -2870,7 +2871,7 @@ let (ws_list, win_list) = query_niri_state();
 let fs_hidden = win_list.iter().any(|w| w.focused && (w.fullscreen || (w.win_w >= 1919.0 && w.win_h >= 1079.0)));
 win.set_visible(!fs_hidden);
 let has_focused_win = win_list.iter().any(|w| w.focused);
-isl_win.set_visible(has_focused_win);
+let cur_tb = read_bar_cfg(); isl_win.set_visible(has_focused_win && cur_tb.titlebars && cur_tb.dot_pos < 4);
 let pins = load_pinned_apps();
 if *prev_ws.borrow() != ws_list {
 *prev_ws.borrow_mut() = ws_list.clone();
