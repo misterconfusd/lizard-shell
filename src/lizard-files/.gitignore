@@ -4,3 +4,10 @@
 *.rs.bak*
 *.c.bak*
 *~
+
+# backup and editor noise
+target/
+*.bak.*
+*.rs.bak*
+*.c.bak*
+*~
