@@ -235,18 +235,18 @@ fn apply_live_css(provider: &CssProvider) {
         }}
 
         scrollbar, scrollbar trough, scrollbar slider {{ min-width: 0; min-height: 0; opacity: 0; background: transparent; border: none; }}
-        .sm-card {{ background-color: transparent; background-image: none; color: {fg}; border: none; border-radius: 22px; }}
+        .sm-card {{ background-color: #0a0a0d; background-image: none; color: #f4f4f6; border: 1px solid rgba(255, 255, 255, 0.11); border-radius: 10px; }}
         .sm-ascii-pill {{ background-color: {acc_soft}; color: {acc}; border: 1px solid {acc_mid}; }}
         .sm-search-badge {{ background: transparent; border: none; color: {fg}; opacity: 0.55; font-size: 8.5pt; padding: 0 4px; }}
         .sm-page-dot {{ min-width: 7px; min-height: 7px; padding: 0; border-radius: 999px; background-color: rgba(255,255,255,0.22); border: none; }}
 .sm-page-dot.active {{ background-color: rgba(255,255,255,0.85); }}
 .sm-clear-btn {{ color: {fg}; opacity: 0.7; }}
         .sm-clear-btn:hover {{ background-color: {surf_hover}; opacity: 1.0; }}
-        .sm-section-card {{ background-color: transparent; background-image: none; border: none; border-radius: 20px; padding: 12px; }}
-        .sm-dock-shelf {{ background-color: transparent; background-image: none; border: none; border-radius: 16px; padding: 6px 8px; }}
-        .sm-bento-card {{ background-color: transparent; background-image: none; border: none; border-radius: 20px; padding: 14px; }}
-        .sm-dock-rail {{ background-color: transparent; background-image: none; border: none; border-radius: 999px; padding: 10px 7px; }}
-        .sm-list-rail {{ background-color: transparent; background-image: none; border: none; border-radius: 20px; padding: 10px 8px; }}
+        .sm-section-card {{ background-color: #131317; background-image: none; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; border-radius: 20px; padding: 12px; }}
+        .sm-dock-shelf {{ background-color: #131317; background-image: none; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; border-radius: 16px; padding: 6px 8px; }}
+        .sm-bento-card {{ background-color: #131317; background-image: none; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; border-radius: 20px; padding: 14px; }}
+        .sm-dock-rail {{ background-color: #131317; background-image: none; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; border-radius: 999px; padding: 10px 7px; }}
+        .sm-list-rail {{ background-color: #131317; background-image: none; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; border-radius: 20px; padding: 10px 8px; }}
         .sm-app-ico-box {{ background: transparent; border: none; min-width: 30px; max-width: 30px; min-height: 30px; max-height: 30px; }}
         .sm-pin-ico-box {{ background: transparent; border: none; min-width: 44px; min-height: 44px; }}
         .sm-row {{ background-color: transparent; background-image: none; border: none; border-radius: 12px; padding: 4px 8px; }}
@@ -1677,7 +1677,7 @@ let menu_cache_show = menu_cache.clone();
                 .iter()
                 .find(|(ox, oy, ow, oh, ws, _)| *ox == cx && *oy == cy && *ow == cw && *oh == ch && ws == &wstamp)
                 .map(|(_, _, _, _, _, s)| s.clone())
-                .or_else(|| crate::glass::render_cc_liquid_glass(wall_opt.as_deref().map(|v| v.as_slice()), sw, sh, cx, cy, cw, ch, 20.0))
+                .or_else(|| crate::glass::render_cc_liquid_glass(wall_opt.as_deref(), sw, sh, cx, cy, cw, ch, 20.0))
             {
                 cr.save().ok();
                 draw_rrect(cr, sx, sy, sw_c, sh_c, 20.0);
@@ -1705,7 +1705,7 @@ let menu_cache_show = menu_cache.clone();
                 .find(|(ox, oy, ow, oh, ws, _)| *ox == qx && *oy == qy && *ow == dcw && *oh == dch && ws == &wstamp)
             {
                 s.clone()
-            } else if let Some(s) = crate::glass::render_cc_droplet_glass(wall_opt.as_deref().map(|v| v.as_slice()), sw, sh, qx, qy, dcw, dch, ir) {
+            } else if let Some(s) = crate::glass::render_cc_droplet_glass(wall_opt.as_deref(), sw, sh, qx, qy, dcw, dch, ir) {
                 s
             } else {
                 return;
@@ -2081,8 +2081,8 @@ refresh_bento();
         glib::ControlFlow::Continue
     });
 }
-{ let h = hide_panel.clone(); btn_sleep.connect_clicked(move |_| { h(); spawn_bg("systemctl", &["suspend"]); }); }
-{ let h = hide_panel.clone(); btn_reboot.connect_clicked(move |_| { h(); spawn_bg("loginctl", &["reboot"]); }); }
+{ let h = hide_panel.clone(); btn_sleep.connect_clicked(move |_| { h(); spawn_bg("lizard-power", &["suspend"]); }); }
+{ let h = hide_panel.clone(); btn_reboot.connect_clicked(move |_| { h(); spawn_bg("lizard-power", &["reboot"]); }); }
 let p_btn = btn_power.clone();
 let pop_flag = popover_open.clone();
 btn_power.connect_clicked(move |_btn| {
@@ -2109,15 +2109,15 @@ box_p.append(&b_out);
 pop.set_child(Some(&box_p));
 {
 let pop = pop.clone(); let h = hide.clone();
-b_susp.connect_clicked(move |_btn| { pop.popdown(); h(); spawn_bg("sh", &["-c", "systemctl suspend || loginctl suspend"]); });
+b_susp.connect_clicked(move |_btn| { pop.popdown(); h(); spawn_bg("lizard-power", &["suspend"]); });
 }
 {
 let pop = pop.clone(); let h = hide.clone();
-b_reb.connect_clicked(move |_btn| { pop.popdown(); h(); spawn_bg("sh", &["-c", "systemctl reboot || loginctl reboot"]); });
+b_reb.connect_clicked(move |_btn| { pop.popdown(); h(); spawn_bg("lizard-power", &["reboot"]); });
 }
 {
 let pop = pop.clone(); let h = hide.clone();
-b_off.connect_clicked(move |_btn| { pop.popdown(); h(); spawn_bg("sh", &["-c", "systemctl poweroff || loginctl poweroff"]); });
+b_off.connect_clicked(move |_btn| { pop.popdown(); h(); spawn_bg("lizard-power", &["poweroff"]); });
 }
 {
 let pop = pop.clone(); let h = hide.clone();

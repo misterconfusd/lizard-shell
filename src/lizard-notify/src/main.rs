@@ -322,7 +322,40 @@ fn handle_cli_args() -> bool {
         _ => false,
     }
 }
+
+fn ensure_session_dbus() {
+    if std::env::var("DBUS_SESSION_BUS_ADDRESS").map(|v| !v.is_empty()).unwrap_or(false) { return; }
+    let uid = unsafe { libc::getuid() };
+    let run_bus = format!("/run/user/{}/bus", uid);
+    if std::path::Path::new(&run_bus).exists() {
+        std::env::set_var("DBUS_SESSION_BUS_ADDRESS", format!("unix:path={}", run_bus));
+        return;
+    }
+    let addr_file = format!("/tmp/lizard-dbus-{}.addr", uid);
+    if let Ok(saved) = std::fs::read_to_string(&addr_file) {
+        let addr = saved.trim();
+        if !addr.is_empty() {
+            if let Some(p) = addr.strip_prefix("unix:path=") {
+                if std::path::Path::new(p).exists() {
+                    std::env::set_var("DBUS_SESSION_BUS_ADDRESS", addr);
+                    return;
+                }
+            }
+        }
+    }
+    if let Ok(out) = std::process::Command::new("dbus-daemon").args(["--session", "--fork", "--print-address"]).output() {
+        if out.status.success() {
+            let addr = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            if !addr.is_empty() {
+                let _ = std::fs::write(&addr_file, &addr);
+                std::env::set_var("DBUS_SESSION_BUS_ADDRESS", addr);
+            }
+        }
+    }
+}
+
 fn start_dbus_server(tx: mpsc::Sender<DaemonCmd>) -> Option<gio::DBusConnection> {
+    ensure_session_dbus();
     let conn = gio::bus_get_sync(BusType::Session, gio::Cancellable::NONE).ok()?;
     let node = gio::DBusNodeInfo::for_xml(INTROSPECTION_XML).ok()?;
     let iface_info = node.lookup_interface("org.freedesktop.Notifications")?;

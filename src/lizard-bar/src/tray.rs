@@ -311,7 +311,7 @@ fn show_tray_context_menu(anchor_btn: &Button, bus: &str, obj_path: &str, menu_p
             pop.set_has_arrow(false);
             pop.set_offset(0, -10);
 
-            let menu_box = GtkBox::new(Orientation::Vertical, 4);
+            let menu_box = GtkBox::new(Orientation::Vertical, 3);
             menu_box.add_css_class("tray-menu-box");
             let tip_owned = anchor_btn.tooltip_text().map(|s| s.to_string()).unwrap_or_else(|| "Tray App".into());
             let hdr = Label::new(Some(if tip_owned.is_empty() { "Tray App" } else { &tip_owned }));
@@ -319,7 +319,7 @@ fn show_tray_context_menu(anchor_btn: &Button, bus: &str, obj_path: &str, menu_p
             hdr.set_xalign(0.0);
             menu_box.append(&hdr);
 
-            let items_scroll_box = GtkBox::new(Orientation::Vertical, 4);
+            let items_scroll_box = GtkBox::new(Orientation::Vertical, 3);
             collect_dbusmenu_items(&root_node, &items_scroll_box, &pop, bus, menu_path, 0);
             if items_scroll_box.first_child().is_some() {
                 let sc = gtk4::ScrolledWindow::builder()
@@ -339,9 +339,42 @@ fn show_tray_context_menu(anchor_btn: &Button, bus: &str, obj_path: &str, menu_p
     invoke_sni(bus, obj_path, "ContextMenu");
 }
 
+
+fn ensure_session_dbus() {
+    if std::env::var("DBUS_SESSION_BUS_ADDRESS").map(|v| !v.is_empty()).unwrap_or(false) { return; }
+    let uid = unsafe { libc::getuid() };
+    let run_bus = format!("/run/user/{}/bus", uid);
+    if std::path::Path::new(&run_bus).exists() {
+        std::env::set_var("DBUS_SESSION_BUS_ADDRESS", format!("unix:path={}", run_bus));
+        return;
+    }
+    let addr_file = format!("/tmp/lizard-dbus-{}.addr", uid);
+    if let Ok(saved) = std::fs::read_to_string(&addr_file) {
+        let addr = saved.trim();
+        if !addr.is_empty() {
+            if let Some(p) = addr.strip_prefix("unix:path=") {
+                if std::path::Path::new(p).exists() {
+                    std::env::set_var("DBUS_SESSION_BUS_ADDRESS", addr);
+                    return;
+                }
+            }
+        }
+    }
+    if let Ok(out) = std::process::Command::new("dbus-daemon").args(["--session", "--fork", "--print-address"]).output() {
+        if out.status.success() {
+            let addr = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            if !addr.is_empty() {
+                let _ = std::fs::write(&addr_file, &addr);
+                std::env::set_var("DBUS_SESSION_BUS_ADDRESS", addr);
+            }
+        }
+    }
+}
+
 pub fn build_tray_pill() -> GtkBox {
+    ensure_session_dbus();
     let pill = GtkBox::new(Orientation::Horizontal, 2);
-    pill.add_css_class("nb-group-pill");
+    pill.add_css_class("nb-tray-item");
     pill.set_valign(Align::Center);
     pill.set_visible(false);
 
@@ -427,6 +460,8 @@ pub fn build_tray_pill() -> GtkBox {
                 center.set_hexpand(true); center.set_vexpand(true);
                 center.set_halign(Align::Center); center.set_valign(Align::Center);
                 center.append(&build_real_tray_icon(it, cur_sz));
+                b.set_hexpand(true); b.set_vexpand(true);
+                b.set_halign(Align::Center); b.set_valign(Align::Center);
                 b.set_child(Some(&center));
 
                 let (bus1, path1, menu1, is_menu1) = (it.bus_name.clone(), it.obj_path.clone(), it.menu_path.clone(), it.item_is_menu);
@@ -445,7 +480,13 @@ pub fn build_tray_pill() -> GtkBox {
                 rclick.set_button(3);
                 rclick.connect_pressed(move |_g, _n, _x, _y| show_tray_context_menu(&btn_r, &bus2, &path2, &menu2));
                 b.add_controller(rclick);
-                pill_c.append(&b);
+                let card = GtkBox::new(Orientation::Horizontal, 0);
+                card.add_css_class("nb-pill");
+                card.add_css_class("nb-ring-pill");
+                card.set_valign(Align::Center);
+                card.set_halign(Align::Center);
+                card.append(&b);
+                pill_c.append(&card);
             }
         }
         pill_c.set_visible(!live_items.is_empty());

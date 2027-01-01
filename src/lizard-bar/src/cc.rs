@@ -330,7 +330,7 @@ pub fn mount(app: &Application) {
         let (wb, wl) = (w_box.clone(), w_lbl.clone());
         w_btn.connect_clicked(move |_| {
             let on = !wb.has_css_class("active");
-            spawn_bg("nmcli", &["radio", "wifi", if on { "on" } else { "off" }]);
+            spawn_bg("lizard-radio", &[if on { "wifi-on" } else { "wifi-off" }]);
             set_tile(&wb, &wl, on, if on { "Wi-Fi On" } else { "Wi-Fi Off" });
         });
         grid.attach(&w_box, 0, 0, 1, 1);
@@ -339,7 +339,7 @@ pub fn mount(app: &Application) {
         let (bb, bl) = (b_box.clone(), b_lbl.clone());
         b_btn.connect_clicked(move |_| {
             let on = !bb.has_css_class("active");
-            spawn_bg("bluetoothctl", &["power", if on { "on" } else { "off" }]);
+            spawn_bg("lizard-radio", &[if on { "bt-on" } else { "bt-off" }]);
             set_tile(&bb, &bl, on, if on { "Bluetooth" } else { "BT Off" });
         });
         grid.attach(&b_box, 1, 0, 1, 1);
@@ -558,10 +558,10 @@ pub fn mount(app: &Application) {
         };
         let (v_mute, v_m_lbl) = make_sq_btn("audio-volume-high-symbolic");
         let v_s = Scale::with_range(Orientation::Horizontal, 0.0, 100.0, 2.0); v_s.set_hexpand(true);
-        v_s.connect_value_changed(|s| spawn_bg("wpctl", &["set-volume", "@DEFAULT_AUDIO_SINK@", &format!("{}%", s.value() as i32)]));
+        v_s.connect_value_changed(|s| spawn_bg("lizard-vol", &["set", &format!("{}", s.value() as i32)]));
         let (vm_c, vm_l) = (v_mute.clone(), v_m_lbl.clone());
         v_mute.connect_clicked(move |_| {
-            spawn_bg("wpctl", &["set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]);
+            spawn_bg("lizard-vol", &["mute"]);
             let m = !vm_c.has_css_class("muted");
             if m { vm_c.add_css_class("muted"); vm_l.set_icon_name(Some("audio-volume-muted-symbolic")); }
             else { vm_c.remove_css_class("muted"); vm_l.set_icon_name(Some("audio-volume-muted-symbolic")); }
@@ -571,10 +571,10 @@ pub fn mount(app: &Application) {
         let m_row = GtkBox::new(Orientation::Horizontal, 10);
         let (m_mute, m_m_lbl) = make_sq_btn("audio-input-microphone-symbolic");
         let m_s = Scale::with_range(Orientation::Horizontal, 0.0, 100.0, 2.0); m_s.set_hexpand(true);
-        m_s.connect_value_changed(|s| spawn_bg("wpctl", &["set-volume", "@DEFAULT_AUDIO_SOURCE@", &format!("{}%", s.value() as i32)]));
+        m_s.connect_value_changed(|s| spawn_bg("lizard-vol", &["mic-set", &format!("{}", s.value() as i32)]));
         let (mm_c, mm_l) = (m_mute.clone(), m_m_lbl.clone());
         m_mute.connect_clicked(move |_| {
-            spawn_bg("wpctl", &["set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"]);
+            spawn_bg("lizard-vol", &["mic-mute"]);
             let m = !mm_c.has_css_class("muted");
             if m { mm_c.add_css_class("muted"); mm_l.set_icon_name(Some("microphone-sensitivity-muted-symbolic")); }
             else { mm_c.remove_css_class("muted"); mm_l.set_icon_name(Some("audio-input-microphone-symbolic")); }
@@ -587,7 +587,7 @@ pub fn mount(app: &Application) {
         let b_img = GtkImage::from_icon_name("display-brightness-symbolic"); b_img.set_pixel_size(16);
         b_ico.set_child(Some(&b_img));
         let b_s = Scale::with_range(Orientation::Horizontal, 5.0, 100.0, 2.0); b_s.set_hexpand(true);
-        b_s.connect_value_changed(|s| spawn_bg("brightnessctl", &["s", &format!("{}%", s.value() as i32)]));
+        b_s.connect_value_changed(|s| spawn_bg("lizard-bright", &["set", &format!("{}", s.value() as i32)]));
         b_row.append(&b_ico); b_row.append(&b_s); sliders.append(&b_row);
         body.append(&sliders);
 
@@ -632,8 +632,8 @@ pub fn mount(app: &Application) {
             row1.append(&b);
         }
         for (ico, lbl, prog, args) in [
-            ("system-reboot-symbolic", "Reboot", "loginctl", &["reboot"][..]),
-            ("system-shutdown-symbolic", "Off", "loginctl", &["poweroff"][..]),
+            ("system-reboot-symbolic", "Reboot", "lizard-power", &["reboot"][..]),
+            ("system-shutdown-symbolic", "Off", "lizard-power", &["poweroff"][..]),
         ] {
             let b = make_act(ico, lbl);
             let hp = hide_panel.clone();
@@ -664,19 +664,19 @@ pub fn mount(app: &Application) {
                 if !win_vis.is_visible() { return; }
                 let (tx, rx) = mpsc::channel();
                 thread::spawn(move || {
-                    let wifi_on = run_out("nmcli", &["radio", "wifi"]) == "enabled";
+                    let wifi_on = run_out("lizard-radio", &["wifi-state"]) == "enabled";
                     let ssid = run_out("nmcli", &["-t", "-f", "ACTIVE,SSID", "dev", "wifi"]).lines().find_map(|l| l.strip_prefix("yes:")).unwrap_or("Wi-Fi").to_string();
-                    let bt_on = run_out("bluetoothctl", &["show"]).to_uppercase().contains("POWERED: YES");
+                    let bt_on = run_out("lizard-radio", &["bt-state"]).trim() == "yes";
                     let dnd_on = run_out("makoctl", &["mode"]).contains("do-not-disturb");
                     let nl_on = !run_out("pgrep", &["-x", "gammastep"]).is_empty();
-                    let v_out = run_out("wpctl", &["get-volume", "@DEFAULT_AUDIO_SINK@"]);
+                    let v_out = run_out("lizard-vol", &["get"]);
                     let v_muted = v_out.contains("[MUTED]");
                     let vol = v_out.split_whitespace().nth(1).and_then(|s| s.parse::<f64>().ok()).map(|v| v * 100.0).unwrap_or(50.0);
-                    let m_out = run_out("wpctl", &["get-volume", "@DEFAULT_AUDIO_SOURCE@"]);
+                    let m_out = run_out("lizard-vol", &["mic-get"]);
                     let m_muted = m_out.contains("[MUTED]");
                     let mic = m_out.split_whitespace().nth(1).and_then(|s| s.parse::<f64>().ok()).map(|v| v * 100.0).unwrap_or(65.0);
-                    let cur_b = run_out("brightnessctl", &["g"]).parse::<f64>().unwrap_or(80.0);
-                    let max_b = run_out("brightnessctl", &["m"]).parse::<f64>().unwrap_or(100.0).max(1.0);
+                    let cur_b = run_out("lizard-bright", &["get"]).parse::<f64>().unwrap_or(80.0);
+                    let max_b = run_out("lizard-bright", &["max"]).parse::<f64>().unwrap_or(100.0).max(1.0);
                     let _ = tx.send((wifi_on, ssid, bt_on, dnd_on, nl_on, vol, v_muted, mic, m_muted, (cur_b * 100.0 / max_b).clamp(5.0, 100.0), read_battery(), check_vpn(), check_rec(), read_notifs()));
                 });
                 let (wb, wl, bb, bl, db, dl, nb, nl, vs, vm, vml, ms, mm, mml, bs, bat_l, vpn_l, rec_l, n_l) = (

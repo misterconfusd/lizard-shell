@@ -2081,8 +2081,8 @@ refresh_bento();
         glib::ControlFlow::Continue
     });
 }
-{ let h = hide_panel.clone(); btn_sleep.connect_clicked(move |_| { h(); spawn_bg("systemctl", &["suspend"]); }); }
-{ let h = hide_panel.clone(); btn_reboot.connect_clicked(move |_| { h(); spawn_bg("loginctl", &["reboot"]); }); }
+{ let h = hide_panel.clone(); btn_sleep.connect_clicked(move |_| { h(); spawn_bg("lizard-power", &["suspend"]); }); }
+{ let h = hide_panel.clone(); btn_reboot.connect_clicked(move |_| { h(); spawn_bg("lizard-power", &["reboot"]); }); }
 let p_btn = btn_power.clone();
 let pop_flag = popover_open.clone();
 btn_power.connect_clicked(move |_btn| {
@@ -2109,15 +2109,15 @@ box_p.append(&b_out);
 pop.set_child(Some(&box_p));
 {
 let pop = pop.clone(); let h = hide.clone();
-b_susp.connect_clicked(move |_btn| { pop.popdown(); h(); spawn_bg("sh", &["-c", "systemctl suspend || loginctl suspend"]); });
+b_susp.connect_clicked(move |_btn| { pop.popdown(); h(); spawn_bg("lizard-power", &["suspend"]); });
 }
 {
 let pop = pop.clone(); let h = hide.clone();
-b_reb.connect_clicked(move |_btn| { pop.popdown(); h(); spawn_bg("sh", &["-c", "systemctl reboot || loginctl reboot"]); });
+b_reb.connect_clicked(move |_btn| { pop.popdown(); h(); spawn_bg("lizard-power", &["reboot"]); });
 }
 {
 let pop = pop.clone(); let h = hide.clone();
-b_off.connect_clicked(move |_btn| { pop.popdown(); h(); spawn_bg("sh", &["-c", "systemctl poweroff || loginctl poweroff"]); });
+b_off.connect_clicked(move |_btn| { pop.popdown(); h(); spawn_bg("lizard-power", &["poweroff"]); });
 }
 {
 let pop = pop.clone(); let h = hide.clone();

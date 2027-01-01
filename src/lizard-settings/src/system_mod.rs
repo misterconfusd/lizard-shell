@@ -409,9 +409,9 @@ pub fn build_display_power_page() -> ScrolledWindow {
 
     let row1 = GtkBox::new(Orientation::Horizontal, 10); row1.set_homogeneous(true);
     let b_lock = Button::with_label("Lock Screen"); b_lock.add_css_class("ms-btn");
-    b_lock.connect_clicked(|_| spawn_sh("swaylock -f || loginctl lock-session"));
+    b_lock.connect_clicked(|_| spawn_sh("lizard-power lock"));
     let b_susp = Button::with_label("Suspend"); b_susp.add_css_class("ms-btn");
-    b_susp.connect_clicked(|_| spawn_sh("systemctl suspend"));
+    b_susp.connect_clicked(|_| spawn_sh("lizard-power suspend"));
     let b_exit = Button::with_label("Log Out"); b_exit.add_css_class("ms-btn");
     b_exit.connect_clicked(|_| spawn_sh("niri msg action quit --skip-confirmation"));
     for b in [&b_lock, &b_susp, &b_exit] { row1.append(b); }
@@ -419,9 +419,9 @@ pub fn build_display_power_page() -> ScrolledWindow {
 
     let row2 = GtkBox::new(Orientation::Horizontal, 10); row2.set_homogeneous(true);
     let b_reb = Button::with_label("Reboot System"); b_reb.add_css_class("ms-btn");
-    b_reb.connect_clicked(|_| spawn_sh("systemctl reboot"));
+    b_reb.connect_clicked(|_| spawn_sh("lizard-power reboot"));
     let b_off = Button::with_label("Power Off"); b_off.add_css_class("ms-btn"); b_off.add_css_class("ms-danger");
-    b_off.connect_clicked(|_| spawn_sh("systemctl poweroff"));
+    b_off.connect_clicked(|_| spawn_sh("lizard-power poweroff"));
     for b in [&b_reb, &b_off] { row2.append(b); }
     p_card.append(&row2);
     root.append(&p_card);

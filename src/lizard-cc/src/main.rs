@@ -904,10 +904,10 @@ fn main() {
                     }
                     "confirm_sleep" | "confirm_lock" | "confirm_reboot" | "confirm_poweroff" => {
                         let (label, prog, arg): (&str, &'static str, &'static str) = match mode {
-                            "confirm_sleep" => ("  Confirm Sleep", "systemctl", "suspend"),
+                            "confirm_sleep" => ("  Confirm Sleep", "lizard-power", "suspend"),
                             "confirm_lock" => ("  Confirm Lock Screen", "swaylock", ""),
-                            "confirm_reboot" => ("  Confirm Reboot", "loginctl", "reboot"),
-                            _ => ("⏻  Confirm Power Off", "loginctl", "poweroff"),
+                            "confirm_reboot" => ("  Confirm Reboot", "lizard-power", "reboot"),
+                            _ => ("⏻  Confirm Power Off", "lizard-power", "poweroff"),
                         };
                         let row = GtkBox::new(Orientation::Horizontal, 6);
                         let ok_b = left_btn(label, "cc-mgr-btn");

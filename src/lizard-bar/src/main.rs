@@ -7,7 +7,7 @@ use gtk4::gdk::Display;
 use gtk4::gio::ApplicationFlags;
 use gtk4::prelude::*;
 use gtk4::{
-    Align, Application, Box as GtkBox, Button, CenterBox, CssProvider, DragSource, DropTarget, EventControllerMotion, Switch,
+    Align, Application, Box as GtkBox, Button, CenterBox, CssProvider, DragSource, DropTarget, EventControllerMotion,
     EventControllerScroll, EventControllerScrollFlags, GestureClick, Image as GtkImage, Label,
     Orientation, Revealer, RevealerTransitionType, Window,
 };
@@ -83,7 +83,7 @@ button.nb-ws-dot:focus-visible,
 button.nb-ws-dot:active {
     min-width: 8px; max-width: 8px;
     min-height: 8px; max-height: 8px;
-    border-radius: 999px;
+    border-radius: 10px;
     padding: 0; margin: 10px 3px;
     border: none; outline: none;
     box-shadow: none; background-image: none;
@@ -96,7 +96,7 @@ button.nb-task-btn:focus-visible,
 button.nb-task-btn:active {
     min-width: 22px;
     min-height: 20px; max-height: 22px;
-    border: 1px solid transparent;
+    border: none;
     padding: 0; margin: 0 2px;
     border: none; outline: none;
     box-shadow: none; background-image: none;
@@ -105,7 +105,7 @@ button.nb-task-btn:active {
 .nb-task-dot {
     min-width: 4px; max-width: 4px;
     min-height: 3px; max-height: 3px;
-    border-radius: 999px;
+    border-radius: 10px;
     margin-top: 2px;
     background: transparent;
     transition: all 180ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -430,6 +430,7 @@ fn apply_hex_alpha(hex: &str, app_id: &str) -> String {
 
 fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
     let pill_h = (c.bar_h - (c.bar_pad * 2 + 6).max(18)).clamp(30, 48);
+    let pad = 7;
     let bar_pad_x = (((c.bar_h - pill_h) / 2) - 2).max(4);
     let pill_pad_x = ((pill_h as f32 * 0.38).round() as i32).clamp(7, 16);
     let scale_ratio = (c.bar_h as f32 / 41.0).clamp(0.80, 1.35);
@@ -456,39 +457,63 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             color: {text};
             border: none;
             box-shadow: none;
-            min-height: {bar_h}px;
-            padding: 0 {bar_pad_x}px;
+            padding: {pad}px {bar_pad_x}px {pad}px {bar_pad_x}px;
         }}
-        .nb-pill, .nb-group-pill, box.nb-pill, box.nb-group-pill {{
-            background-color: transparent;
+        .nb-pill, .nb-group-pill, box.nb-pill, box.nb-group-pill,
+        .nb-chip, box.nb-chip, .nb-circle-pill, box.nb-circle-pill {{
+            background-color: rgba(255, 255, 255, 0.055);
             background-image: none;
-            color: {text};
+            color: #f4f4f6;
             border: none;
             box-shadow: none;
-            border-radius: {pill_r}px;
+            border-radius: 999px;
             min-height: {pill_h}px; max-height: {pill_h}px;
             padding: 0 {pill_pad_x}px;
-            margin: 0 2px;
+            margin: 0 4px;
             overflow: hidden;
             transition: background-color 140ms ease;
         }}
-        .nb-pill:hover, .nb-group-pill:hover {{
-            background-color: rgba(255, 255, 255, 0.08);
+        .nb-pill:hover, .nb-group-pill:hover, .nb-chip:hover, box.nb-chip:hover {{
+            background-color: rgba(255, 255, 255, 0.12);
+            border: none;
         }}
-        .nb-chip, box.nb-chip {{
+        .nb-clock-pill {{
+            background-color: rgba(255, 255, 255, 0.055);
+            border: none;
+        }}
+        .nb-ring-pill, box.nb-pill.nb-ring-pill, .nb-tray-wrap box.nb-ring-pill {{
+            background-color: rgba(255, 255, 255, 0.055);
+            min-width: {pill_h}px; max-width: {pill_h}px;
+            min-height: {pill_h}px; max-height: {pill_h}px;
+            padding: 0;
+            margin: 0 4px;
+            border-radius: 999px;
+        }}
+        .nb-ring-pill:hover, box.nb-pill.nb-ring-pill:hover, .nb-tray-wrap box.nb-ring-pill:hover {{
+            background-color: rgba(255, 255, 255, 0.12);
+        }}
+        .nb-pill .nb-pill, .nb-pill .nb-chip,
+        .nb-chip .nb-pill, .nb-chip .nb-chip,
+        .nb-group-pill .nb-pill, .nb-group-pill .nb-chip {{
             background-color: transparent;
             background-image: none;
-            color: {text};
+            border: none;
+            border-radius: 999px;
+            padding: 0 7px;
+            margin: 0 1px;
+        }}
+        .nb-tray-wrap, box.nb-tray-wrap,
+        .nb-tray-wrap > box.nb-tray-item {{
+            background-color: transparent;
+            background-image: none;
             border: none;
             box-shadow: none;
-            border-radius: {pill_r}px;
-            min-height: {pill_h}px; max-height: {pill_h}px;
-            padding: 0 9px;
-            margin: 0 2px;
-            transition: background-color 140ms ease;
+            padding: 0;
+            margin: 0;
         }}
-        .nb-chip:hover, box.nb-chip:hover {{
-            background-color: rgba(255, 255, 255, 0.08);
+        .nb-tray-wrap image {{
+            margin: 0;
+            padding: 0;
         }}
         .nb-pill image, .nb-group-pill image, .nb-chip image {{
             color: {blue};
@@ -511,7 +536,7 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             min-width: {ws_dot_act_w}px; max-width: {ws_dot_act_w}px;
         }}
         .nb-clock-pill {{
-            background-color: transparent;
+            background-color: rgba(255, 255, 255, 0.055);
             background-image: none;
             border: none;
             box-shadow: none;
@@ -544,8 +569,18 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             box-shadow: inset 0 0 0 1.5px {blue};
         }}
         .nb-zone-hover {{
-            background-color: alpha({blue}, 0.14);
+            background-color: rgba(255, 255, 255, 0.06);
+            border-style: dashed;
+            border-width: 1.5px;
+            border-color: rgba(255, 255, 255, 0.32);
             border-radius: 999px;
+            min-height: {pill_h}px; max-height: {pill_h}px;
+            padding: 0 6px;
+        }}
+        .nb-drop-hover {{
+            background-color: rgba(255, 255, 255, 0.14);
+            border: none;
+            border-radius: 10px;
         }}
         button.nb-icon-btn,
         button.nb-icon-btn:hover,
@@ -581,7 +616,7 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             min-width: 6px; max-width: 6px;
             min-height: 6px; max-height: 6px;
             padding: 0; margin: 0 3px;
-            border-radius: 999px;
+            border-radius: 10px;
             background-color: alpha({text}, 0.28);
             background-image: none;
             border: none;
@@ -644,132 +679,193 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             background-color: {surface_hi};
         }}
 
-        popover.tray-pop {{ background: transparent; border: none; box-shadow: none; margin-bottom: 10px; }}
-        popover.tray-pop > contents {{
-            background-color: {base};
-            background-image: none;
-            color: {text};
-            border: 2px solid {border};
-            border-radius: 14px;
-            padding: 7px;
-            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
-        }}
-        .tray-menu-box {{ padding: 0; min-width: 184px; }}
-        .tray-menu-hdr {{
-            color: {blue};
-            font-size: 8pt;
-            font-weight: 700;
-            padding: 1px 8px 3px 8px;
-            opacity: 0.92;
-        }}
-        .tray-group-card {{
-            background-color: {surface};
-            border: 1.5px solid {border};
-            border-radius: 10px;
-            padding: 3px;
-        }}
-        .tray-ind {{ color: {blue}; font-size: 9pt; font-weight: 700; }}
-        .tray-toggle-row {{
-            padding: 3px 8px;
-            min-height: 24px;
-        }}
-        .tray-toggle-lbl {{
-            color: {text};
-            font-size: 8.3pt;
-            font-weight: 500;
-        }}
-        switch.tray-sw {{
-            min-width: 30px; min-height: 16px;
-            background-color: alpha({dim}, 0.35);
-            border: 1.5px solid {border};
-            border-radius: 999px;
-            padding: 1px;
-        }}
-        switch.tray-sw:checked {{
-            background-color: {blue};
-            border-color: {blue};
-        }}
-        switch.tray-sw slider {{
-            min-width: 12px; min-height: 12px;
-            border-radius: 999px;
-            background-color: {text};
-        }}
-        switch.tray-sw:checked slider {{
-            background-color: {base};
-        }}
-        tooltip, tooltip.background {{
-            background-color: {base};
-            color: {text};
-            border: 1.5px solid {border};
-            border-radius: 8px;
-            padding: 4px 9px;
-            font-size: 8.2pt;
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
-        }}
-        popover.tray-pop button.tray-menu-btn,
-        popover.tray-pop button.tray-menu-btn:focus,
-        popover.tray-pop button.tray-menu-btn:focus-visible {{
+        popover.tray-pop, .tray-pop,
+        popover.bar-ctx-pop, .bar-ctx-pop {{
             background: transparent;
             background-color: transparent;
             background-image: none;
             border: none;
-            border-radius: 6px;
-            padding: 2px 8px;
-            margin: 0;
-            min-height: 20px;
-            font-size: 8.3pt;
-            font-weight: 500;
-            color: {text};
             box-shadow: none;
-            outline: none;
-            transition: background-color 120ms ease, color 120ms ease;
+            padding: 0;
+            margin: 0;
         }}
-        button.tray-menu-btn:hover {{
-            background-color: {surface_hi};
-            color: {blue};
+        popover.tray-pop *, .tray-pop *,
+        popover.bar-ctx-pop *, .bar-ctx-pop * {{
+            font-family: system-ui, -apple-system, 'Inter', 'Cantarell', 'Noto Sans', sans-serif;
         }}
-        button.tray-menu-btn.tray-checked {{
-            color: {blue};
+        popover.tray-pop > contents, .tray-pop > contents {{
+            background-color: rgba(24, 24, 27, 0.94);
+            background-image: none;
+            color: #f4f4f6;
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 18px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.48);
+            padding: 5px;
+            min-width: 152px;
         }}
-        button.tray-menu-btn.tray-danger:hover {{
-            background-color: alpha({red}, 0.16);
-            color: {red};
+        popover.bar-ctx-pop > contents, .bar-ctx-pop > contents {{
+            background-color: rgba(24, 24, 27, 0.94);
+            background-image: none;
+            color: #f4f4f6;
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 18px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.48);
+            padding: 6px;
+            min-width: 172px;
         }}
-        button.tray-menu-btn:disabled {{
+        .tray-pop arrow, .bar-ctx-pop arrow {{
             background: transparent;
-            color: {dim};
-            opacity: 0.9;
-            font-size: 7.8pt;
-            min-height: 19px;
-            padding: 2px 9px;
+            border: none;
+            min-width: 0;
+            min-height: 0;
         }}
-        .tray-sub-box {{
-            background-color: {base};
-            border: 1.5px solid {border};
-            border-radius: 10px;
-            padding: 3px;
-            margin: 3px 4px;
+        .tray-pop .tray-group-card,
+        .bar-ctx-pop .tray-group-card,
+        .bar-mod-card {{
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            padding: 0;
+            margin: 0;
         }}
-        button.island-dot,
-        button.island-dot:focus,
-        button.island-dot:focus-visible,
-        button.island-dot:active {{
-            min-width: 14px; max-width: 14px;
-            min-height: 14px; max-height: 14px;
+        .tray-pop separator, .bar-ctx-pop separator {{
+            background-color: rgba(255, 255, 255, 0.07);
+            min-height: 1px;
+            margin: 3px 6px;
+        }}
+        .tray-pop > contents > box > label,
+        .tray-pop label.tray-title {{
+            color: rgba(244, 244, 246, 0.45);
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            padding: 2px 9px 4px 9px;
+            margin-bottom: 2px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        }}
+        .tray-pop button {{
+            background-color: transparent;
+            background-image: none;
+            color: #f4f4f6;
+            border: none;
+            box-shadow: none;
             border-radius: 999px;
-            padding: 0; margin: 0;
-            background-color: {base};
-            border: 2px solid {border};
-            box-shadow: none; background-image: none; outline: none;
-            transition: all 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            padding: 0 10px;
+            margin: 1px 0;
+            min-height: 23px;
+            max-height: 23px;
+            font-size: 11px;
+            font-weight: 500;
+            transition: background-color 120ms ease;
         }}
-        button.island-dot:hover, button.island-dot.open {{
-            background-color: {blue};
+        .tray-pop button label {{
+            color: inherit;
+            font-size: 11px;
+            font-weight: 500;
+            padding: 0;
+            margin: 0;
+            border: none;
         }}
-        .island-pill {{ background: transparent; background-color: transparent; border: none; box-shadow: none; padding: 0; margin: 0; }}
-        .island-title {{ color: {text}; }}
-        .island-sep {{ background: transparent; min-width: 0; min-height: 0; margin: 0; }}
-        .island-app-badge {{ background-color: {surface}; border: 1.5px solid {border}; border-radius: 999px; min-width: 34px; max-width: 34px; min-height: 34px; max-height: 34px; padding: 0; margin: 2px 0; }}
+        .tray-pop button:hover {{
+            background-color: rgba(255, 255, 255, 0.09);
+        }}
+        .bar-ctx-hdr {{
+            color: rgba(244, 244, 246, 0.45);
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.7px;
+            padding: 1px 8px 3px 8px;
+            border-bottom: none;
+        }}
+        .bar-mod-row {{
+            background-color: rgba(255, 255, 255, 0.045);
+            border-radius: 999px;
+            padding: 2px 5px 2px 10px;
+            margin: 1.5px 0;
+            min-height: 22px;
+            transition: background-color 120ms ease;
+        }}
+        .bar-mod-row:hover {{
+            background-color: rgba(255, 255, 255, 0.10);
+        }}
+        .bar-ctx-pop label {{
+            font-size: 10.5px;
+            font-weight: 500;
+            color: #f4f4f6;
+            margin-right: 6px;
+        }}
+        .bar-ctx-pop scrolledwindow, .bar-ctx-pop viewport {{
+            background: transparent;
+            border: none;
+        }}
+        .bar-ctx-pop scrollbar {{
+            opacity: 0.45;
+            min-width: 3px;
+        }}
+        /* Deterministic macOS Pill Toggle */
+        .mac-sw-track {{
+            min-width: 26px; max-width: 26px;
+            min-height: 15px; max-height: 15px;
+            border-radius: 999px;
+            background-color: rgba(120, 120, 128, 0.36);
+            padding: 1.5px;
+            transition: background-color 150ms ease;
+        }}
+        .mac-sw-track.on {{
+            background-color: #34c759;
+        }}
+        .mac-sw-knob {{
+            min-width: 12px; max-width: 12px;
+            min-height: 12px; max-height: 12px;
+            border-radius: 999px;
+            background-color: #ffffff;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+        }}
+
+        /* Mini macOS Pill Toggle Switch */
+        .bar-ctx-pop switch.tray-sw {{
+            min-width: 26px; max-width: 26px;
+            min-height: 15px; max-height: 15px;
+            border-radius: 999px;
+            background-color: rgba(120, 120, 128, 0.36);
+            background-image: none;
+            border: none;
+            box-shadow: none;
+            padding: 1.5px;
+            transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+        }}
+        .bar-ctx-pop switch.tray-sw:checked {{
+            background-color: #34c759;
+        }}
+        .bar-ctx-pop switch.tray-sw > slider {{
+            min-width: 12px; max-width: 12px;
+            min-height: 12px; max-height: 12px;
+            border-radius: 999px;
+            background-color: #ffffff;
+            background-image: none;
+            border: none;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+            margin: 0;
+            padding: 0;
+        }}
+        .bar-ctx-pop .tray-menu-btn, .bar-act-btn {{
+            background-color: rgba(255, 255, 255, 0.075);
+            background-image: none;
+            color: #f4f4f6;
+            border: none;
+            box-shadow: none;
+            border-radius: 999px;
+            padding: 2px 8px;
+            margin-top: 3px;
+            min-height: 22px;
+            font-size: 10.5px;
+            font-weight: 600;
+            transition: background-color 120ms ease;
+        }}
+        .bar-ctx-pop .tray-menu-btn:hover, .bar-act-btn:hover {{
+            background-color: rgba(255, 255, 255, 0.14);
+        }}
+        .island-app-badge {{ background-color: {surface}; border: 1.5px solid {border}; border-radius: 10px; min-width: 34px; max-width: 34px; min-height: 34px; max-height: 34px; padding: 0; margin: 2px 0; }}
         button.island-btn,
         button.island-btn:focus,
         button.island-btn:focus-visible,
@@ -777,7 +873,7 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             background-color: {surface};
             color: {text};
             border: 1.5px solid {border};
-            border-radius: 999px;
+            border-radius: 10px;
             min-width: 34px; max-width: 34px;
             min-height: 34px; max-height: 34px;
             padding: 0; margin: 2px 0;
@@ -785,6 +881,18 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
             transition: all 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }}
         button.island-btn:hover {{ background-color: {surface_hi}; border-color: {blue}; color: {blue}; }}
+        window.nb-win .nb-bar,
+        window.nb-win .nb-pill, window.nb-win .nb-group-pill, window.nb-win .nb-chip,
+        window.nb-win .nb-circle-pill, window.nb-win .nb-ring-pill,
+        window.nb-win box.nb-pill, window.nb-win box.nb-group-pill, window.nb-win box.nb-chip,
+        window.nb-win button.nb-icon-btn {{
+            border: none;
+            box-shadow: none;
+            border-radius: 999px;
+        }}
+        window.nb-win .nb-bar {{
+            border-radius: 999px;
+        }}
         button.island-btn.island-close:hover {{ background-color: {red}; border-color: {red}; color: {base}; }}
         ",
         base = apply_hex_alpha(&c.base, "lizard-bar"),
@@ -792,10 +900,10 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         surface_hi = "rgba(255, 255, 255, 0.11)".to_string(),
         border = c.border,
         text = c.text,
-        dim = c.dim,
+        
         blue = c.blue,
         red = c.red,
-        pill_r = c.pill_r,
+        
         pill_h = pill_h,
         bar_pad_x = bar_pad_x,
         pill_pad_x = pill_pad_x,
@@ -804,7 +912,7 @@ fn apply_theme_css(provider: &CssProvider, c: &BarCfg) {
         ws_dot_sz = ws_dot_sz,
         ws_dot_act_w = ws_dot_act_w,
         ws_dot_mv = ws_dot_mv,
-        bar_h = c.bar_h,
+        
         font_family = c.font_family,
         bar_font_pt = c.bar_font_pt,
         clock_pt = c.clock_pt,
@@ -944,7 +1052,7 @@ struct WsInfo {
 }
 
 #[derive(Clone, PartialEq)]
-struct WinInfo { id: u64, title: String, app_id: String, focused: bool, fullscreen: bool, win_w: f64, win_h: f64 }
+struct WinInfo { id: u64, ws_id: u64, title: String, app_id: String, focused: bool, fullscreen: bool, win_w: f64, win_h: f64 }
 
 fn niri_socket_req(req: &str) -> Option<serde_json::Value> {
     use std::io::{BufRead, BufReader, Write};
@@ -994,7 +1102,7 @@ fn query_niri_state() -> (Vec<WsInfo>, Vec<WinInfo>) {
                 let wsz = item.get("layout").and_then(|l| l.get("window_size")).and_then(|s| s.as_array());
                 let win_w = wsz.and_then(|a| a.first()).and_then(|v| v.as_f64()).unwrap_or(0.0);
                 let win_h = wsz.and_then(|a| a.get(1)).and_then(|v| v.as_f64()).unwrap_or(0.0);
-                if id > 0 && app_id != "waypaper" { windows.push(WinInfo { id, title, app_id, focused, fullscreen, win_w, win_h }); }
+                if id > 0 && app_id != "waypaper" { windows.push(WinInfo { ws_id: item.get("workspace_id").and_then(|v| v.as_u64()).unwrap_or(0), id, title, app_id, focused, fullscreen, win_w, win_h }); }
             }
         }
     }
@@ -1216,6 +1324,7 @@ const ONEUI_APPS_SVG: &str = r#"<rect x="2.2" y="2.2" width="4.6" height="4.6" r
 const CPU_SVG: &str = r#"<rect x="3.5" y="3.5" width="9" height="9" rx="3"/><circle cx="8" cy="8" r="1.6"/><line x1="6" y1="1.5" x2="6" y2="3.5"/><line x1="10" y1="1.5" x2="10" y2="3.5"/><line x1="6" y1="12.5" x2="6" y2="14.5"/><line x1="10" y1="12.5" x2="10" y2="14.5"/><line x1="1.5" y1="6" x2="3.5" y2="6"/><line x1="1.5" y1="10" x2="3.5" y2="10"/><line x1="12.5" y1="6" x2="14.5" y2="6"/><line x1="12.5" y1="10" x2="14.5" y2="10"/>"#;
 const RAM_SVG: &str = r#"<rect x="2" y="4" width="12" height="7" rx="2.5"/><line x1="5.2" y1="6.3" x2="5.2" y2="8.7"/><line x1="8" y1="6.3" x2="8" y2="8.7"/><line x1="10.8" y1="6.3" x2="10.8" y2="8.7"/><line x1="4.5" y1="11" x2="4.5" y2="13"/><line x1="8" y1="11" x2="8" y2="13"/><line x1="11.5" y1="11" x2="11.5" y2="13"/>"#;
 const VOL_SVG: &str = r#"<path d="M3 5.5h2.4L9 2.2v11.6L5.4 10.5H3a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z"/><path d="M11.4 5.5a3.5 3.5 0 0 1 0 5"/><path d="M13.4 3.5a6.2 6.2 0 0 1 0 9"/>"#;
+#[allow(dead_code)]
 const MUTE_SVG: &str = r#"<path d="M4 5.5h2.4L10 2.2v11.6L6.4 10.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z"/><line x1="2.6" y1="2.6" x2="13.4" y2="13.4"/>"#;
 const MIC_SVG: &str = r#"<rect x="6" y="1.8" width="4" height="7.2" rx="2"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0"/><line x1="8" y1="12" x2="8" y2="14.4"/><line x1="5.5" y1="14.4" x2="10.5" y2="14.4"/>"#;
 const MIC_MUTE_SVG: &str = r#"<rect x="6" y="2.2" width="4" height="7" rx="2"/><line x1="8" y1="11.5" x2="8" y2="14.2"/><line x1="5.6" y1="14.2" x2="10.4" y2="14.2"/><line x1="2.8" y1="2.8" x2="13.2" y2="13.2"/>"#;
@@ -1376,6 +1485,7 @@ fn main() {
         // ================= MODE 0 & 1: FULL BAR =================
         let bar_box = CenterBox::new();
         bar_box.add_css_class("nb-bar");
+        bar_box.set_valign(Align::Center);
         bar_box.set_hexpand(true);
 
         let left_box = GtkBox::new(Orientation::Horizontal, 3);
@@ -1442,7 +1552,7 @@ fn main() {
         task_pill.set_valign(Align::Center);
         left_box.append(&task_pill);
 
-        let make_stat_pill = |icons: &[&str], show_ico: bool, init_txt: &str| -> (GtkBox, GtkImage, Label) {
+        let _make_stat_pill = |icons: &[&str], show_ico: bool, init_txt: &str| -> (GtkBox, GtkImage, Label) {
             let p = GtkBox::new(Orientation::Horizontal, 6);
             p.add_css_class("nb-chip");
             p.set_valign(Align::Center);
@@ -1458,31 +1568,118 @@ fn main() {
             (p, img, l)
         };
 
-        let (net_pill, net_ico, net_lbl) = make_stat_pill(&["network-transmit-receive-symbolic"], false, "↑ 0B  ↓ 0B");
-        let (vol_pill, _vol_tmp, vol_lbl) = make_stat_pill(&["audio-volume-high-symbolic"], false, "50%"); let vol_ico = make_svg_icon(VOL_SVG, &init_cfg.blue, 14); vol_pill.prepend(&vol_ico);
-        let cpu_pill = GtkBox::new(Orientation::Horizontal, 6);
-        cpu_pill.add_css_class("nb-chip");
-        cpu_pill.set_valign(Align::Center);
-        let cpu_ico = make_svg_icon(CPU_SVG, &init_cfg.blue, 15);
-        let cpu_lbl = Label::new(Some("0%"));
-        cpu_lbl.add_css_class("nb-stat");
-        cpu_lbl.set_valign(Align::Center);
-        cpu_pill.append(&cpu_ico);
-        cpu_pill.append(&cpu_lbl);
+        let make_radial_pill = || -> (GtkBox, gtk4::DrawingArea) {
+            let pill = GtkBox::new(Orientation::Horizontal, 0);
+            pill.add_css_class("nb-pill");
+            pill.add_css_class("nb-ring-pill");
+            pill.set_valign(Align::Center);
+            pill.set_halign(Align::Center);
+            let da = gtk4::DrawingArea::new();
+            da.set_hexpand(true);
+            da.set_vexpand(true);
+            da.set_halign(Align::Fill);
+            da.set_valign(Align::Fill);
+            pill.append(&da);
+            (pill, da)
+        };
 
-        let mem_pill = GtkBox::new(Orientation::Horizontal, 6);
-        mem_pill.add_css_class("nb-chip");
-        mem_pill.set_valign(Align::Center);
-        let mem_ico = make_svg_icon(RAM_SVG, &init_cfg.blue, 15);
-        let mem_lbl = Label::new(Some("0%"));
-        mem_lbl.add_css_class("nb-stat");
-        mem_lbl.set_valign(Align::Center);
-        mem_pill.append(&mem_ico);
-        mem_pill.append(&mem_lbl);
+        let draw_radial = |cr: &gtk4::cairo::Context, w: i32, h: i32, frac: f64, col: (f64, f64, f64), muted_or_off: bool, slash: bool| {
+            cr.set_antialias(gtk4::cairo::Antialias::Best);
+            cr.set_line_cap(gtk4::cairo::LineCap::Round);
+            let cx = w as f64 * 0.5;
+            let cy = h as f64 * 0.5;
+            let pi = std::f64::consts::PI;
+            let rad = 6.8;
 
-        let vol_click = GestureClick::new();
-        vol_click.connect_pressed(|_, _, _, _| spawn_bg("wpctl", &["set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]));
-        vol_pill.add_controller(vol_click);
+            cr.new_sub_path();
+            cr.arc(cx, cy, rad, 0.0, 2.0 * pi);
+            cr.set_source_rgba(1.0, 1.0, 1.0, if muted_or_off { 0.10 } else { 0.16 });
+            cr.set_line_width(2.0);
+            let _ = cr.stroke();
+
+            if muted_or_off {
+                cr.new_sub_path();
+                cr.arc(cx, cy, 1.8, 0.0, 2.0 * pi);
+                cr.set_source_rgba(1.0, 1.0, 1.0, 0.16);
+                let _ = cr.fill();
+                if slash {
+                    cr.new_sub_path();
+                    cr.move_to(cx - 4.4, cy - 4.4);
+                    cr.line_to(cx + 4.4, cy + 4.4);
+                    cr.set_source_rgba(0.97, 0.44, 0.44, 0.92);
+                    cr.set_line_width(1.6);
+                    let _ = cr.stroke();
+                }
+            } else {
+                let a0 = -0.5 * pi;
+                let a1 = a0 + frac.clamp(0.05, 1.0) * 2.0 * pi;
+                cr.new_sub_path();
+                cr.arc(cx, cy, rad, a0, a1);
+                cr.set_source_rgba(col.0, col.1, col.2, 0.96);
+                cr.set_line_width(2.0);
+                let _ = cr.stroke();
+
+                cr.new_sub_path();
+                cr.arc(cx, cy, 1.8, 0.0, 2.0 * pi);
+                cr.set_source_rgba(col.0, col.1, col.2, 0.80);
+                let _ = cr.fill();
+            }
+        };
+
+        let net_rings_state: Rc<RefCell<(f64, f64, bool)>> = Rc::new(RefCell::new((0.0, 0.0, false)));
+        let (dn_pill, dn_ring) = make_radial_pill();
+        let (up_pill, up_ring) = make_radial_pill();
+        {
+            let st = net_rings_state.clone();
+            dn_ring.set_draw_func(move |_, cr, w, h| {
+                let (dn_bps, _, online) = *st.borrow();
+                let frac = if dn_bps <= 256.0 { 0.05 } else { ((dn_bps.log10() - 2.4) / 4.6).clamp(0.10, 1.0) };
+                draw_radial(cr, w, h, frac, (0.22, 0.74, 0.97), !online, false);
+            });
+        }
+        {
+            let st = net_rings_state.clone();
+            up_ring.set_draw_func(move |_, cr, w, h| {
+                let (_, up_bps, online) = *st.borrow();
+                let frac = if up_bps <= 256.0 { 0.05 } else { ((up_bps.log10() - 2.4) / 4.6).clamp(0.10, 1.0) };
+                draw_radial(cr, w, h, frac, (0.98, 0.58, 0.24), !online, false);
+            });
+        }
+
+        let vol_tri_state: Rc<RefCell<(u32, bool)>> = Rc::new(RefCell::new((50, false)));
+        let (vol_pill, vol_da) = make_radial_pill();
+        let vol_ico = make_svg_icon(VOL_SVG, "#f4f4f6", 14);
+        {
+            let st = vol_tri_state.clone();
+            vol_da.set_draw_func(move |_, cr, w, h| {
+                let (vol, muted) = *st.borrow();
+                draw_radial(cr, w, h, (vol as f64 / 100.0).max(0.05), (0.30, 0.88, 0.64), muted, true);
+            });
+        }
+        {
+            let vst_c = vol_tri_state.clone();
+            let vda_c = vol_da.clone();
+            let vp_c = vol_pill.clone();
+            let gc = GestureClick::new();
+            gc.set_button(1);
+            gc.connect_pressed(move |_, _, _, _| {
+                let _ = std::process::Command::new("wpctl")
+                    .args(["set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
+                    .spawn();
+                let (vol, new_muted) = {
+                    let mut st = vst_c.borrow_mut();
+                    st.1 = !st.1;
+                    (st.0, st.1)
+                };
+                vda_c.queue_draw();
+                vp_c.set_tooltip_text(Some(&if new_muted {
+                    "Volume: Muted (Click to unmute)".to_string()
+                } else {
+                    format!("Volume: {}%", vol)
+                }));
+            });
+            vol_pill.add_controller(gc);
+        }
 
         let vol_scroll = EventControllerScroll::new(EventControllerScrollFlags::VERTICAL);
         vol_scroll.connect_scroll(|_, _, dy| {
@@ -1492,12 +1689,80 @@ fn main() {
         });
         vol_pill.add_controller(vol_scroll);
 
-        let sys_click1 = GestureClick::new();
-        sys_click1.connect_pressed(|_, _, _, _| spawn_bg("foot", &["-e", "btop"]));
-        cpu_pill.add_controller(sys_click1);
-        let sys_click2 = GestureClick::new();
-        sys_click2.connect_pressed(|_, _, _, _| spawn_bg("foot", &["-e", "btop"]));
-        mem_pill.add_controller(sys_click2);
+        let cpu_pct_state: Rc<RefCell<f64>> = Rc::new(RefCell::new(0.0));
+        let mem_pct_state: Rc<RefCell<f64>> = Rc::new(RefCell::new(0.0));
+        let (cpu_pill, cpu_da) = make_radial_pill();
+        let (mem_pill, mem_da) = make_radial_pill();
+        let cpu_ico = make_svg_icon(CPU_SVG, "#f4f4f6", 15);
+        let mem_ico = make_svg_icon(CPU_SVG, "#f4f4f6", 15);
+        {
+            let st = cpu_pct_state.clone();
+            cpu_da.set_draw_func(move |_, cr, w, h| {
+                draw_radial(cr, w, h, (*st.borrow() / 100.0).max(0.04), (0.24, 0.86, 0.94), false, false);
+            });
+        }
+        {
+            let st = mem_pct_state.clone();
+            mem_da.set_draw_func(move |_, cr, w, h| {
+                draw_radial(cr, w, h, (*st.borrow() / 100.0).max(0.04), (0.76, 0.54, 0.98), false, false);
+            });
+        }
+        {
+            let cp = cpu_pill.clone();
+            let cs = cpu_pct_state.clone();
+            let gc = GestureClick::new();
+            gc.connect_pressed(move |_, _, _, _| {
+                let pct = *cs.borrow();
+                let load = std::fs::read_to_string("/proc/loadavg").ok()
+                    .and_then(|s| {
+                        let p: Vec<&str> = s.split_whitespace().take(3).collect();
+                        if p.len() == 3 { Some(p.join(" ")) } else { None }
+                    })
+                    .unwrap_or_else(|| "N/A".to_string());
+                let pop = gtk4::Popover::new();
+                pop.set_parent(&cp);
+                pop.add_css_class("bar-ctx-pop");
+                let bv = GtkBox::new(Orientation::Vertical, 4);
+                bv.set_margin_top(6); bv.set_margin_bottom(6); bv.set_margin_start(10); bv.set_margin_end(10);
+                let l1 = Label::new(Some(&format!("CPU Load: {:.0}%", pct)));
+                l1.set_halign(Align::Start);
+                let l2 = Label::new(Some(&format!("Avg: {}", load)));
+                l2.set_halign(Align::Start);
+                bv.append(&l1); bv.append(&l2);
+                pop.set_child(Some(&bv));
+                pop.popup();
+            });
+            cpu_pill.add_controller(gc);
+        }
+        {
+            let mp = mem_pill.clone();
+            let ms = mem_pct_state.clone();
+            let gc = GestureClick::new();
+            gc.connect_pressed(move |_, _, _, _| {
+                let pct = *ms.borrow();
+                let (used_gb, tot_gb) = std::fs::read_to_string("/proc/meminfo").ok().map(|raw| {
+                    let (mut tk, mut ak) = (0.0f64, 0.0f64);
+                    for line in raw.lines() {
+                        if let Some(r) = line.strip_prefix("MemTotal:") { tk = r.split_whitespace().next().and_then(|v| v.parse().ok()).unwrap_or(0.0); }
+                        else if let Some(r) = line.strip_prefix("MemAvailable:") { ak = r.split_whitespace().next().and_then(|v| v.parse().ok()).unwrap_or(0.0); }
+                    }
+                    ((tk - ak).max(0.0) / 1048576.0, tk / 1048576.0)
+                }).unwrap_or((0.0, 0.0));
+                let pop = gtk4::Popover::new();
+                pop.set_parent(&mp);
+                pop.add_css_class("tray-pop");
+                let bv = GtkBox::new(Orientation::Vertical, 4);
+                bv.set_margin_top(6); bv.set_margin_bottom(6); bv.set_margin_start(10); bv.set_margin_end(10);
+                let l1 = Label::new(Some(&format!("RAM Usage: {:.0}%", pct)));
+                l1.set_halign(Align::Start);
+                let l2 = Label::new(Some(&format!("Used: {:.1} / {:.1} GB", used_gb, tot_gb)));
+                l2.set_halign(Align::Start);
+                bv.append(&l1); bv.append(&l2);
+                pop.set_child(Some(&bv));
+                pop.popup();
+            });
+            mem_pill.add_controller(gc);
+        }
 
                 // 8-Band Dotted Spectrum Visualizer Pill (dots only, wider & lower profile)
         let music_pill = GtkBox::new(Orientation::Horizontal, 0);
@@ -1523,7 +1788,8 @@ fn main() {
         });
         music_pill.add_controller(m_scroll);
 
-        right_box.append(&net_pill);
+        right_box.append(&dn_pill);
+        right_box.append(&up_pill);
         right_box.append(&vol_pill);
         right_box.append(&cpu_pill);
         right_box.append(&mem_pill);
@@ -1694,7 +1960,8 @@ layout={}
         left_box.remove(&launcher_pill);
         left_box.remove(&ws_pill);
         left_box.remove(&task_pill);
-        right_box.remove(&net_pill);
+        right_box.remove(&dn_pill);
+        right_box.remove(&up_pill);
         right_box.remove(&vol_pill);
         right_box.remove(&cpu_pill);
         right_box.remove(&mem_pill);
@@ -1704,13 +1971,13 @@ layout={}
         right_box.remove(&clock_pill);
         right_box.remove(&cc_pill);
 
-        let all_mod_meta: [(&str, &str); 20] = [
+        let all_mod_meta: [(&str, &str); 19] = [
             ("mic", "Microphone"), ("bt", "Bluetooth"), ("loc", "Location"), ("bat", "Battery / Power"), ("night", "Night Light"), ("dnd", "Do Not Disturb"),
             ("menu", "App Menu Button"),
             ("ws", "Workspaces"),
             ("task", "Open Apps Taskbar"),
             ("app", "Active App Title"),
-            ("net", "Network Speed"),
+            
             ("vol", "Volume"),
             ("cpu", "CPU Usage"),
             ("mem", "RAM Usage"),
@@ -1727,7 +1994,8 @@ layout={}
             ("ws".to_string(), ws_pill.clone().upcast::<gtk4::Widget>()),
             ("task".to_string(), task_pill.clone().upcast::<gtk4::Widget>()),
             ("app".to_string(), center_pill.clone().upcast::<gtk4::Widget>()),
-            ("net".to_string(), net_pill.clone().upcast::<gtk4::Widget>()),
+            ("net_dn".to_string(), dn_pill.clone().upcast::<gtk4::Widget>()),
+            ("net_up".to_string(), up_pill.clone().upcast::<gtk4::Widget>()),
             ("vol".to_string(), vol_pill.clone().upcast::<gtk4::Widget>()),
             ("cpu".to_string(), cpu_pill.clone().upcast::<gtk4::Widget>()),
             ("mem".to_string(), mem_pill.clone().upcast::<gtk4::Widget>()),
@@ -1744,7 +2012,7 @@ layout={}
             let mut zones = [
                 vec!["menu".into(), "ws".into(), "task".into()],
                 vec!["app".into()],
-                vec!["net".into(), "vol".into(), "cpu".into(), "mem".into(), "music".into(), "dev".into(), "tray".into(), "clock".into(), "cc".into()],
+                vec!["net_dn".into(), "net_up".into(), "vol".into(), "cpu".into(), "mem".into(), "music".into(), "dev".into(), "tray".into(), "clock".into(), "cc".into()],
             ];
             let mut hidden: std::collections::HashSet<String> = ["bt", "mic", "loc", "bat", "night", "dnd"].iter().map(|s| s.to_string()).collect();
             if let Ok(raw) = std::fs::read_to_string(p) {
@@ -1775,7 +2043,7 @@ layout={}
                     }
                 }
                 if has_any_line {
-                    for def_item in ["menu", "ws", "task", "app", "net", "vol", "cpu", "mem", "music", "dev", "tray", "clock", "cc"] {
+                    for def_item in ["menu", "ws", "task", "app", "net_dn", "net_up", "vol", "cpu", "mem", "music", "dev", "tray", "clock", "cc"] {
                         if !seen.contains(def_item) {
                             parsed[2].push(def_item.to_string());
                         }
@@ -1878,6 +2146,34 @@ hidden={}
             });
             let w_leave = w.clone();
             drop.connect_leave(move |_| { w_leave.remove_css_class("nb-drop-hover"); });
+            let w_motion = w.clone();
+            drop.connect_motion(move |_, x, _| {
+                if let Some(parent_box) = w_motion.parent().and_then(|p| p.downcast::<GtkBox>().ok()) {
+                    let mut dragged_w: Option<gtk4::Widget> = None;
+                    let mut ch = parent_box.first_child();
+                    while let Some(sib) = ch {
+                        if sib.has_css_class("nb-dragging") {
+                            dragged_w = Some(sib);
+                            break;
+                        }
+                        ch = sib.next_sibling();
+                    }
+                    if let Some(dw) = dragged_w {
+                        if dw != w_motion {
+                            let half = w_motion.width() as f64 * 0.5;
+                            if x < half {
+                                let prev = w_motion.prev_sibling();
+                                if prev.as_ref() != Some(&dw) {
+                                    parent_box.reorder_child_after(&dw, prev.as_ref());
+                                }
+                            } else if w_motion.next_sibling().as_ref() != Some(&dw) {
+                                parent_box.reorder_child_after(&dw, Some(&w_motion));
+                            }
+                        }
+                    }
+                }
+                gtk4::gdk::DragAction::MOVE
+            });
             let target_id = id.clone();
             let di_drop = dropped_inside.clone();
             let zs_drop = zones_state.clone();
@@ -1978,7 +2274,8 @@ hidden={}
                     "ws" => "Workspaces",
                     "task" => "Open Apps Taskbar",
                     "app" => "Active Window",
-                    "net" => "Network Speed",
+                    "net_dn" => "Download Speed",
+                    "net_up" => "Upload Speed",
                     "vol" => "Volume & Audio",
                     "mic" => "Microphone",
                     "bt" => "Bluetooth",
@@ -2043,7 +2340,7 @@ hidden={}
                         add_action(&act_card, "Toggle Floating", false, Box::new(|| niri_action(&["toggle-window-floating"])));
                         add_action(&act_card, "Close Active App", true, Box::new(|| niri_action(&["close-window"])));
                     }
-                    "net" => {
+                    "net_dn" | "net_up" => {
                         add_action(&act_card, "Wi-Fi & Network Settings", false, Box::new(|| spawn_bg("lizard-cc", &[])));
                         add_action(&act_card, "Open Network Monitor", false, Box::new(|| spawn_bg("foot", &["-e", "btop"])));
                     }
@@ -2212,6 +2509,7 @@ hidden={}
         let rb_menu = rebuild_bar_zones.clone();
         bar_rclick.connect_pressed(move |_, _, x, y| {
             let pop = Popover::new();
+            pop.add_css_class("bar-ctx-pop");
             pop.add_css_class("tray-pop");
             pop.set_parent(&bar_for_pop);
             pop.set_has_arrow(false);
@@ -2224,29 +2522,61 @@ hidden={}
             let mod_card = GtkBox::new(Orientation::Vertical, 1);
             mod_card.add_css_class("tray-group-card");
             for (mid, mlabel) in all_mod_meta {
-                let is_shown = !hs_menu.borrow().contains(mid);
+                let is_shown = !hs_menu.borrow().contains(mid)
+                    && mod_widgets.get(mid).map(|w| w.parent().is_some() && w.is_visible()).unwrap_or(false);
                 let row = GtkBox::new(Orientation::Horizontal, 8);
                 row.add_css_class("tray-toggle-row");
+                row.add_css_class("bar-mod-row");
+
                 let lbl = Label::new(Some(mlabel));
                 lbl.add_css_class("tray-toggle-lbl");
                 lbl.set_xalign(0.0);
                 lbl.set_hexpand(true);
-                let sw = Switch::new();
-                sw.add_css_class("tray-sw");
-                sw.set_active(is_shown);
-                sw.set_valign(Align::Center);
-                sw.set_can_focus(false);
-                row.append(&lbl);
-                row.append(&sw);
 
+                // Deterministic macOS pill toggle (no GTK Switch internal state quirks)
+                let track = GtkBox::new(Orientation::Horizontal, 0);
+                track.add_css_class("mac-sw-track");
+                if is_shown { track.add_css_class("on"); }
+                track.set_valign(Align::Center);
+
+                let knob = GtkBox::new(Orientation::Horizontal, 0);
+                knob.add_css_class("mac-sw-knob");
+                knob.set_valign(Align::Center);
+                knob.set_halign(if is_shown { Align::End } else { Align::Start });
+                knob.set_hexpand(true);
+                track.append(&knob);
+
+                row.append(&lbl);
+                row.append(&track);
+
+                let state_cell = Rc::new(Cell::new(is_shown));
                 let id_s = mid.to_string();
                 let zs_c = zs_menu.clone();
                 let hs_c = hs_menu.clone();
                 let rb_c = rb_menu.clone();
-                sw.connect_state_set(move |_, active| {
+                let mw_c = mod_widgets.clone();
+                let track_c = track.clone();
+                let knob_c = knob.clone();
+
+                let rgc = GestureClick::new();
+                rgc.connect_released(move |_, _, _, _| {
+                    let next = !state_cell.get();
+                    state_cell.set(next);
+
+                    if next {
+                        track_c.add_css_class("on");
+                        knob_c.set_halign(Align::End);
+                    } else {
+                        track_c.remove_css_class("on");
+                        knob_c.set_halign(Align::Start);
+                    }
+
                     let mut h = hs_c.borrow_mut();
-                    if active {
+                    if next {
                         h.remove(&id_s);
+                        if let Some(w) = mw_c.get(&id_s) {
+                            w.set_visible(true);
+                        }
                         let mut z = zs_c.borrow_mut();
                         let present = (0..3).any(|i| z[i].contains(&id_s));
                         if !present {
@@ -2255,22 +2585,26 @@ hidden={}
                         }
                     } else {
                         h.insert(id_s.clone());
+                        if let Some(w) = mw_c.get(&id_s) {
+                            w.set_visible(false);
+                        }
                     }
                     std::mem::drop(h);
                     rb_c(true);
-                    glib::Propagation::Proceed
                 });
+                row.add_controller(rgc);
                 mod_card.append(&row);
             }
             root_box.append(&mod_card);
 
-            let act_card = GtkBox::new(Orientation::Vertical, 1);
+            let act_card = GtkBox::new(Orientation::Horizontal, 5);
+            act_card.set_homogeneous(true);
             act_card.add_css_class("tray-group-card");
 
             let btn_rst = Button::new();
             btn_rst.add_css_class("tray-menu-btn");
             btn_rst.set_can_focus(false);
-            let r_lbl = Label::new(Some("↺ Reset Bar Layout"));
+            let r_lbl = Label::new(Some("↺ Reset"));
             r_lbl.set_xalign(0.5);
             r_lbl.set_halign(Align::Center);
             btn_rst.set_child(Some(&r_lbl));
@@ -2278,22 +2612,31 @@ hidden={}
             let hs_r = hs_menu.clone();
             let rb_r = rb_menu.clone();
             let pop_r = pop.clone();
+            let mw_r = mod_widgets.clone();
             btn_rst.connect_clicked(move |_| {
                 pop_r.popdown();
                 hs_r.borrow_mut().clear();
                 *zs_r.borrow_mut() = [
                     vec!["menu".into(), "ws".into(), "task".into()],
                     vec!["app".into()],
-                    vec!["net".into(), "vol".into(), "cpu".into(), "mem".into(), "music".into(), "dev".into(), "tray".into(), "clock".into(), "cc".into()],
+                    vec!["net_dn".into(), "net_up".into(), "vol".into(), "cpu".into(), "mem".into(), "music".into(), "dev".into(), "tray".into(), "clock".into(), "cc".into()],
                 ];
                 rb_r(true);
+                {
+                    let mut h = hs_r.borrow_mut();
+                    for (k, w) in mw_r.iter() {
+                        if w.parent().is_none() || !w.is_visible() {
+                            h.insert(k.clone());
+                        }
+                    }
+                }
             });
             act_card.append(&btn_rst);
 
             let btn_lt = Button::new();
             btn_lt.add_css_class("tray-menu-btn");
             btn_lt.set_can_focus(false);
-            let l_lbl = Label::new(Some("⚙ Layout Studio"));
+            let l_lbl = Label::new(Some("⚙ Studio"));
             l_lbl.set_xalign(0.5);
             l_lbl.set_halign(Align::Center);
             btn_lt.set_child(Some(&l_lbl));
@@ -2305,7 +2648,22 @@ hidden={}
             act_card.append(&btn_lt);
 
             root_box.append(&act_card);
-            pop.set_child(Some(&root_box));
+            let outer_v = GtkBox::new(Orientation::Vertical, 6);
+
+
+            let sc = gtk4::ScrolledWindow::new();
+            sc.set_policy(gtk4::PolicyType::Never, gtk4::PolicyType::Automatic);
+            sc.set_max_content_height(178);
+            sc.set_propagate_natural_height(true);
+            sc.set_child(Some(&root_box));
+            outer_v.append(&sc);
+
+            if act_card.parent().is_some() {
+                root_box.remove(&act_card);
+            }
+            act_card.set_spacing(6);
+            outer_v.append(&act_card);
+            pop.set_child(Some(&outer_v));
             pop.popup();
         });
         bar_box.add_controller(bar_rclick);
@@ -2477,7 +2835,7 @@ let bar_glass_cache: Rc<RefCell<Option<(i32, i32, i32, i32, String, gtk4::cairo:
         let hf = h as f64;
         if wf <= 2.0 || hf <= 2.0 { return; }
         let cfg = read_bar_cfg();
-        let r = (cfg.bar_r_tl as f64).min((hf - 2.0) * 0.5).max(2.0);
+        let r = 15.0f64.min((hf - 2.0) * 0.5).max(2.0);
         cr.set_antialias(gtk4::cairo::Antialias::Best);
 
         let (mut sw, mut sh) = (1920, 1080);
@@ -2541,11 +2899,11 @@ let bar_glass_cache: Rc<RefCell<Option<(i32, i32, i32, i32, String, gtk4::cairo:
         rim.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.40);
         let _ = cr.set_source(&rim);
         cr.set_line_width(1.0);
-        let _ = cr.stroke();
+        // borderless
         cr.restore().ok();
 
         // Render true Optical Liquid Glass droplets under every visible module using exact compute_bounds(_area)
-        let pill_r = (cfg.pill_r as f64).max(6.0);
+        let _pill_r = (cfg.pill_r as f64).max(6.0);
         let wall_opt = glass::bar_get_wallpaper(sw, sh);
         if let Some(overlay_w) = _area.parent() {
             let mut stack: Vec<gtk4::Widget> = vec![overlay_w];
@@ -2553,11 +2911,7 @@ let bar_glass_cache: Rc<RefCell<Option<(i32, i32, i32, i32, String, gtk4::cairo:
                 let mut ch = node.first_child();
                 while let Some(child) = ch {
                     if child.is_visible() && &child != _area.upcast_ref::<gtk4::Widget>() {
-                        let is_pill = child.has_css_class("nb-pill")
-                            || child.has_css_class("nb-group-pill")
-                            || child.has_css_class("nb-chip")
-                            || child.has_css_class("nb-clock-pill")
-                            || child.has_css_class("nb-circle-pill");
+                        let is_pill = false;
                         if is_pill {
                             if let Some(bounds) = child.compute_bounds(_area) {
                                 let px = bounds.x() as f64;
@@ -2593,7 +2947,7 @@ let bar_glass_cache: Rc<RefCell<Option<(i32, i32, i32, i32, String, gtk4::cairo:
                                     prim.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.58);
                                     let _ = cr.set_source(&prim);
                                     cr.set_line_width(1.0);
-                                    let _ = cr.stroke();
+                                    // borderless
                                     cr.restore().ok();
                                 }
                             }
@@ -2610,7 +2964,7 @@ let bar_glass_cache: Rc<RefCell<Option<(i32, i32, i32, i32, String, gtk4::cairo:
 bar_overlay.set_child(Some(&bar_bg));
 {
     let bg_poll = bar_bg.clone();
-    let last_w_stamp = Rc::new(RefCell::new(glass::bar_wall_stamp()));
+    let _last_w_stamp = Rc::new(RefCell::new(glass::bar_wall_stamp()));
     {
         let bg_init = bg_poll.clone();
         gtk4::glib::timeout_add_local_once(Duration::from_millis(120), move || {
@@ -2633,7 +2987,7 @@ bar_overlay.set_child(Some(&bar_bg));
                 let mut ch = nd.first_child();
                 while let Some(c) = ch {
                     if c.is_visible() && &c != bg_w.upcast_ref::<gtk4::Widget>() {
-                        if c.has_css_class("nb-pill") || c.has_css_class("nb-group-pill") || c.has_css_class("nb-chip") || c.has_css_class("nb-clock-pill") {
+                        if false {
                             if let Some(b) = c.compute_bounds(bg_w) {
                                 sig.push_str(&format!("|{:.1},{:.1},{:.1}x{:.1}", b.x(), b.y(), b.width(), b.height()));
                             }
@@ -2847,7 +3201,8 @@ win.set_child(Some(&bar_overlay));
 
         launcher::mount(app);
         // cc::mount(app);
-        net_pill.set_visible(init_cfg.show_net);
+        dn_pill.set_visible(init_cfg.show_net);
+        up_pill.set_visible(init_cfg.show_net);
         vol_pill.set_visible(init_cfg.show_vol);
         cpu_pill.set_visible(init_cfg.show_sys);
         mem_pill.set_visible(init_cfg.show_sys);
@@ -2991,11 +3346,12 @@ center_pill_c.set_visible(false);
                     ico.set_hexpand(true); ico.set_vexpand(true);
                     ico.set_halign(Align::Center); ico.set_valign(Align::Center);
                     isl_icon_c.append(&ico);
-}
-// Update Full Bar running windows pill
-task_bar_c.set_visible(!win_list.is_empty());
-while let Some(c) = task_bar_c.first_child() { task_bar_c.remove(&c); }
-for w in &win_list {
+}            // Update Full Bar running windows pill (active workspace only)
+            let cur_ws_id = win_list.iter().find(|w| w.focused).map(|w| w.ws_id).unwrap_or(0);
+            let ws_wins: Vec<&WinInfo> = win_list.iter().filter(|w| cur_ws_id == 0 || w.ws_id == cur_ws_id).collect();
+            task_bar_c.set_visible(!ws_wins.is_empty());
+            while let Some(c) = task_bar_c.first_child() { task_bar_c.remove(&c); }
+            for w in ws_wins {
 let b = Button::new();
 b.add_css_class("nb-task-btn");
 b.set_can_focus(false);
@@ -3205,8 +3561,7 @@ apply_theme_css(&dyn_prov, &cfg);
                 if let Some(p) = make_svg_icon(DND_SVG, &cfg.blue, cfg.sys_icon_sz).paintable() { dnd_ico.set_paintable(Some(&p)); }
                 let h_scale = (cfg.bar_h as f32 / 41.0).clamp(0.80, 1.35);
                 let eff_sys_ico = ((cfg.sys_icon_sz as f32 * h_scale).round() as i32).clamp(11, 22);
-                net_ico.set_pixel_size(eff_sys_ico);
-                vol_ico.set_pixel_size(eff_sys_ico);
+                                vol_ico.set_pixel_size(eff_sys_ico);
                 dev_ico.set_pixel_size(eff_sys_ico);
                 bt_ico.set_pixel_size(eff_sys_ico);
                 mic_ico.set_pixel_size(eff_sys_ico);
@@ -3220,7 +3575,8 @@ if mode_changed {
 apply_mode(&cfg);
 apply_isl_corner(&cfg);
 }
-net_pill.set_visible(cfg.show_net);
+dn_pill.set_visible(cfg.show_net);
+up_pill.set_visible(cfg.show_net);
 vol_pill.set_visible(cfg.show_vol);
 cpu_pill.set_visible(cfg.show_sys);
 mem_pill.set_visible(cfg.show_sys);
@@ -3234,40 +3590,70 @@ prev_cpu.set((idle2, tot2));
 let dt = tot2.saturating_sub(tot1);
 let di = idle2.saturating_sub(idle1);
 let cpu_pct = if dt > 0 { ((dt.saturating_sub(di)) * 100) / dt } else { 0 };
-cpu_lbl.set_text(&format!("{}%", cpu_pct));
-mem_lbl.set_text(&format!("{}%", read_mem_pct()));
+let mem_pct = read_mem_pct();
+{
+    let cv = cpu_pct as f64;
+    if (*cpu_pct_state.borrow() - cv).abs() > 0.4 {
+        *cpu_pct_state.borrow_mut() = cv;
+        cpu_da.queue_draw();
+    }
+    cpu_pill.set_tooltip_text(Some(&format!("CPU: {}%", cpu_pct)));
+
+    let mv = mem_pct as f64;
+    if (*mem_pct_state.borrow() - mv).abs() > 0.4 {
+        *mem_pct_state.borrow_mut() = mv;
+        mem_da.queue_draw();
+    }
+    mem_pill.set_tooltip_text(Some(&format!("RAM: {}%", mem_pct)));
+}
 let now = Instant::now();
 let cur_net = read_net_bytes();
 let mut prev_n = prev_net.borrow_mut();
 match (prev_n.0, cur_net) {
 (Some((rx1, tx1)), Some((rx2, tx2))) => {
-let secs = now.duration_since(prev_n.1).as_secs_f64().max(0.2);
-let up = fmt_rate(tx2.saturating_sub(tx1) as f64 / secs);
-let dn = fmt_rate(rx2.saturating_sub(rx1) as f64 / secs);
-net_lbl.set_text(&format!("↑ {}  ↓ {}", up, dn));
+    let secs = now.duration_since(prev_n.1).as_secs_f64().max(0.2);
+    let up_bps = tx2.saturating_sub(tx1) as f64 / secs;
+    let dn_bps = rx2.saturating_sub(rx1) as f64 / secs;
+    {
+        let mut s = net_rings_state.borrow_mut();
+        s.0 = dn_bps;
+        s.1 = up_bps;
+        s.2 = true;
+    }
+    dn_ring.queue_draw();
+    up_ring.queue_draw();
+    dn_pill.set_tooltip_text(Some(&format!("Download: ↓ {}", fmt_rate(dn_bps))));
+    up_pill.set_tooltip_text(Some(&format!("Upload: ↑ {}", fmt_rate(up_bps))));
 }
-(_, None) => net_lbl.set_text("Off"),
+(_, None) => {
+    {
+        let mut s = net_rings_state.borrow_mut();
+        s.0 = 0.0;
+        s.1 = 0.0;
+        s.2 = false;
+    }
+    dn_ring.queue_draw();
+    up_ring.queue_draw();
+    dn_pill.set_tooltip_text(Some("Download: Offline"));
+    up_pill.set_tooltip_text(Some("Upload: Offline"));
+}
 _ => {}
 }
 *prev_n = (cur_net, now);
 let mprops = read_mod_props();
 let (vol, muted) = read_volume();
+{
+    let mut vst = vol_tri_state.borrow_mut();
+    if vst.0 != vol || vst.1 != muted {
+        vst.0 = vol;
+        vst.1 = muted;
+        vol_da.queue_draw();
+    }
+}
 if muted || vol == 0 {
-if let Some(p) = make_svg_icon(MUTE_SVG, &cfg.red, 14).paintable() { vol_ico.set_paintable(Some(&p)); }
-vol_ico.set_hexpand(true);
-vol_ico.set_halign(Align::Center);
-vol_lbl.set_visible(false);
-vol_pill.set_spacing(0);
-vol_pill.add_css_class("nb-circle-pill");
-vol_pill.set_tooltip_text(Some("Volume: Muted (Click to unmute)"));
+    vol_pill.set_tooltip_text(Some("Volume: Muted (Click to unmute)"));
 } else {
-if let Some(p) = make_svg_icon(VOL_SVG, &cfg.blue, 14).paintable() { vol_ico.set_paintable(Some(&p)); }
-vol_ico.set_hexpand(false);
-vol_lbl.set_text(&format!("{}%", vol));
-vol_lbl.set_visible(mprops.vol_pct);
-vol_pill.set_spacing(if mprops.vol_pct { 6 } else { 0 });
-if mprops.vol_pct { vol_pill.remove_css_class("nb-circle-pill"); } else { vol_pill.add_css_class("nb-circle-pill"); }
-vol_pill.set_tooltip_text(Some(&format!("Volume: {}%", vol)));
+    vol_pill.set_tooltip_text(Some(&format!("Volume: {}%", vol)));
 }
                 let playing = active_music_title().is_some();
                 audio_active_flag.store(playing, std::sync::atomic::Ordering::Relaxed);
@@ -3332,6 +3718,6 @@ vol_pill.set_tooltip_text(Some(&format!("Volume: {}%", vol)));
 }
 glib::ControlFlow::Continue
 });
-});
-app.run();
+    });
+    app.run();
 }

@@ -1,0 +1,6 @@
+
+# editor/backup noise
+*.bak.*
+*.rs.bak*
+*.c.bak*
+*~
