@@ -33,3 +33,7 @@ target/
 
 # Machine-specific desktop entry
 .local/share/applications/mocha-settings.desktop
+
+# built binaries and icon caches are not source
+bin/
+icons/*/icon-theme.cache
