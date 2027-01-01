@@ -40,6 +40,7 @@ struct ChooserConfig {
     out_file: Option<PathBuf>, filename_buf: String, 
 }
 
+#[allow(dead_code)]
 struct AppState {
     this_pc_view: bool, quick_access_view: bool, sidebar_mode: usize, modal_alert: Option<(String, String)>, pending_sudo_cmd: Option<String>, open_with_path: Option<PathBuf>, open_with_apps: Vec<(String, String, String)>, cached_desktop_apps: Vec<(String, String, String, String)>, open_with_scroll: usize, open_with_default: bool, trash_count: usize, undo_stack: Vec<Vec<file_ops::OpEntry>>, redo_stack: Vec<Vec<file_ops::OpEntry>>, drag_press_time: Option<Instant>, zoom: f64, show_thumbs: bool, thumbs: std::collections::HashMap<PathBuf, Option<ImageSurface>>, thumb_dir: PathBuf, thumb_busy: bool, button_fade: [f64; 10], tile_fade: std::collections::HashMap<usize, f64>, typed: String, typed_at: Option<Instant>, scroll_left: f64,
     hover_tab_close: Option<usize>, drag_rects_cache: Vec<(usize, f64, f64, f64, f64)>,
@@ -668,7 +669,7 @@ impl AppState {
             let z = self.zoom;
             let (base_tw, th) = ((46.0 * z + 72.0).max(104.0).round(), (36.0 * z + 68.0).round());
             let cols = (((mw - 32.0).max(base_tw) + 10.0) / (base_tw + 10.0)).floor().max(1.0) as usize;
-            let tw = ((mw - 32.0 - (cols as f64 - 1.0) * 10.0) / (cols as f64)).floor().max(base_tw);
+            let _tw = ((mw - 32.0 - (cols as f64 - 1.0) * 10.0) / (cols as f64)).floor().max(base_tw);
             let folders = self.filtered_indices.partition_point(|&i| self.items[i].is_dir);
             let both = folders > 0 && folders < n;
             if !both {
@@ -2156,6 +2157,7 @@ impl AppState {
         cr.set_source_rgba(1.0, 1.0, 1.0, 0.88); cr.set_font_size(9.4);
         cr.move_to(x + w - 58.0, y + 19.0); let _ = cr.show_text("Cancel");
     }
+    #[allow(dead_code)]
     fn type_to_jump(&mut self, ch: char) {
         let now = Instant::now();
         if self.typed_at.is_none_or(|t| now.duration_since(t).as_millis() > 800) { self.typed.clear(); }

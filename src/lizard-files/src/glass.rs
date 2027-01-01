@@ -126,6 +126,7 @@ pub fn draw_rrect(cr: &Context, x: f64, y: f64, w: f64, h: f64, r: f64) {
     cr.close_path();
 }
 
+#[allow(dead_code)]
 pub fn draw_chrome_tab(cr: &Context, x: f64, y: f64, w: f64, h: f64) {
     let (r, sk) = (10.0, 6.0);
     cr.new_sub_path();
